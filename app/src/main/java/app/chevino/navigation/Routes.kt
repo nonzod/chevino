@@ -15,3 +15,4 @@ import kotlinx.serialization.Serializable
 @Serializable data class PhotoRoute(val sha256: String)
 @Serializable object CellarsRoute
 @Serializable object ScanRoute
+@Serializable object SyncRoute

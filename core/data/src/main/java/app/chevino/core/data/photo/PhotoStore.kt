@@ -69,6 +69,31 @@ class PhotoStore @Inject constructor(
         StoredPhoto(sha, bitmap.width, bitmap.height).also { bitmap.recycle() }
     }
 
+    /**
+     * Adotta un file ricevuto da un amico, se il contenuto corrisponde davvero a [sha256].
+     * Il file sorgente viene spostato o cancellato.
+     */
+    suspend fun adopt(sha256: String, source: File): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val actual = source.inputStream().use { input ->
+                val md = MessageDigest.getInstance("SHA-256")
+                val buf = ByteArray(64 * 1024)
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    md.update(buf, 0, n)
+                }
+                md.digest().joinToString("") { "%02x".format(it) }
+            }
+            if (actual != sha256) return@withContext false
+            val target = file(sha256)
+            if (!target.exists() && !source.renameTo(target)) source.copyTo(target, overwrite = true)
+            true
+        } finally {
+            source.delete()
+        }
+    }
+
     private fun rotate(src: Bitmap, orientation: Int): Bitmap {
         val m = Matrix()
         when (orientation) {

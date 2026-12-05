@@ -18,10 +18,11 @@ import androidx.room.TypeConverters
         CellarMemberEntity::class,
         CellarMovementEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
+        AutoMigration(from = 2, to = 3),
     ],
 )
 @TypeConverters(Converters::class)
@@ -31,6 +32,7 @@ abstract class ChevinoDatabase : RoomDatabase() {
     abstract fun tastingDao(): TastingDao
     abstract fun descriptorDao(): DescriptorDao
     abstract fun cellarDao(): CellarDao
+    abstract fun syncDao(): SyncDao
 
     companion object {
         const val NAME = "chevino.db"

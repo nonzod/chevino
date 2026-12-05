@@ -1,5 +1,6 @@
 package app.chevino.navigation
 
+import app.chevino.ui.sync.SyncScreen
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
@@ -44,6 +45,7 @@ fun ChevinoNavHost(viewModel: StartViewModel = hiltViewModel()) {
                 composable<HomeRoute> {
                     HomeScreen(
                         onOpenProfile = { nav.navigate(ProfileRoute) },
+                        onOpenSync = { nav.navigate(SyncRoute) },
                         onOpenWine = { nav.navigate(WineDetailRoute(it)) },
                         onAddWine = { nav.navigate(ScanRoute) },
                         onManageCellars = { nav.navigate(CellarsRoute) },
@@ -58,6 +60,9 @@ fun ChevinoNavHost(viewModel: StartViewModel = hiltViewModel()) {
                 }
                 composable<CellarsRoute> {
                     CellarsScreen(onBack = { nav.popBackStack() })
+                }
+                composable<SyncRoute> {
+                    SyncScreen(onBack = { nav.popBackStack() })
                 }
                 composable<ProfileRoute> {
                     ProfileScreen(onBack = { nav.popBackStack() })

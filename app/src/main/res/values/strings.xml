@@ -151,4 +151,37 @@
     <string name="search_resume">Resume</string>
     <string name="search_from_gallery">Search from a photo</string>
     <string name="search_bottles_in_cellar">%1$s in the cellar</string>
+    <string name="sync_title">Find a friend</string>
+    <string name="sync_intro">Sync your wines with a friend nearby. Both of you open this screen and tap the button: phones talk over Bluetooth and Wi-Fi, no internet needed.</string>
+    <string name="sync_start">Start searching</string>
+    <string name="sync_privacy">Your personal cellar stays on your phone. Shared cellars go only to their members. Each tasting keeps its author and only they can edit it.</string>
+    <string name="sync_searching">Searching for friends nearby…</string>
+    <string name="sync_searching_help">Your friend must have this screen open too. Tap their name to connect.</string>
+    <string name="sync_tap_to_connect">Tap to connect</string>
+    <string name="sync_connecting">Connecting to %1$s…</string>
+    <string name="sync_confirm_title">Connect with %1$s?</string>
+    <string name="sync_confirm_help">Check that the same code appears on both phones, then accept on both.</string>
+    <string name="sync_accept">Accept</string>
+    <string name="sync_reject">Reject</string>
+    <string name="sync_step_exchanging">Exchanging data with %1$s…</string>
+    <string name="sync_step_photos">Photos: %1$d of %2$d</string>
+    <string name="sync_step_finishing">Finishing…</string>
+    <string name="sync_keep_close">Keep the phones close and this screen open.</string>
+    <string name="sync_done">Synced with %1$s</string>
+    <string name="sync_nothing_new">Nothing new: you were already up to date.</string>
+    <string name="sync_again">Sync with someone else</string>
+    <string name="sync_retry">Try again</string>
+    <string name="sync_err_rejected">The connection was rejected.</string>
+    <string name="sync_err_lost">The connection was lost.</string>
+    <string name="sync_err_timeout">The other phone stopped responding.</string>
+    <string name="sync_err_protocol">The two apps are not compatible: update Chevino on both phones.</string>
+    <string name="sync_err_nearby">Bluetooth or Wi-Fi are not available. Check they are on and try again.</string>
+    <string name="sync_err_safe">No data was lost: what arrived is saved, the rest will come next time.</string>
+    <plurals name="sync_new_wines"><item quantity="one">%d wine updated</item><item quantity="other">%d wines updated</item></plurals>
+    <plurals name="sync_new_tastings"><item quantity="one">%d tasting updated</item><item quantity="other">%d tastings updated</item></plurals>
+    <plurals name="sync_new_photos"><item quantity="one">%d photo received</item><item quantity="other">%d photos received</item></plurals>
+    <string name="dup_title">Possible duplicates</string>
+    <string name="dup_help">The same wine may have been added by two people. Merging keeps all vintages, photos, tastings and bottles.</string>
+    <string name="dup_merge">Merge</string>
+    <string name="dup_not_same">Different wines</string>
 </resources>

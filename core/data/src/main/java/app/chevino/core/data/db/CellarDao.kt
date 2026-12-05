@@ -22,13 +22,17 @@ data class VintageCellarStock(val vintageId: String, val cellarId: String, val q
 
 data class MemberWithName(val cellarId: String, val userId: String, val displayName: String?, val isSelf: Boolean?)
 
+/** Cantine visibili: personali, o condivise di cui l'utente è ancora membro. */
+private const val VISIBLE = """(c.shared = 0 OR EXISTS (SELECT 1 FROM cellar_members cm
+    WHERE cm.cellarId = c.id AND cm.userId = :selfId AND cm.deleted = 0))"""
+
 @Dao
 interface CellarDao {
-    @Query("SELECT * FROM cellars WHERE deleted = 0 ORDER BY shared, name COLLATE NOCASE")
-    fun observeCellars(): Flow<List<CellarEntity>>
+    @Query("SELECT * FROM cellars c WHERE c.deleted = 0 AND $VISIBLE ORDER BY c.shared, c.name COLLATE NOCASE")
+    fun observeCellars(selfId: String): Flow<List<CellarEntity>>
 
-    @Query("SELECT * FROM cellars WHERE deleted = 0 ORDER BY shared, name COLLATE NOCASE")
-    suspend fun cellars(): List<CellarEntity>
+    @Query("SELECT * FROM cellars c WHERE c.deleted = 0 AND $VISIBLE ORDER BY c.shared, c.name COLLATE NOCASE")
+    suspend fun cellars(selfId: String): List<CellarEntity>
 
     @Query("SELECT * FROM cellars WHERE id = :id") suspend fun get(id: String): CellarEntity?
     @Upsert suspend fun upsert(cellar: CellarEntity)
@@ -65,25 +69,25 @@ interface CellarDao {
             SELECT cellarId, vintageId, SUM(delta) AS quantity FROM cellar_movements
             WHERE deleted = 0 GROUP BY cellarId, vintageId HAVING SUM(delta) > 0
         ) s
-        JOIN cellars c ON c.id = s.cellarId AND c.deleted = 0
+        JOIN cellars c ON c.id = s.cellarId AND c.deleted = 0 AND $VISIBLE
         JOIN vintages v ON v.id = s.vintageId AND v.deleted = 0
         JOIN wines w ON w.id = v.wineId AND w.deleted = 0
         ORDER BY w.producer COLLATE NOCASE, w.name COLLATE NOCASE, v.year
         """,
     )
-    fun observeStock(): Flow<List<StockRow>>
+    fun observeStock(selfId: String): Flow<List<StockRow>>
 
     /** Bottiglie di ogni annata di un vino, per cantina (solo cantine non eliminate). */
     @Query(
         """
         SELECT m.vintageId, m.cellarId, SUM(m.delta) AS quantity FROM cellar_movements m
         JOIN vintages v ON v.id = m.vintageId
-        JOIN cellars c ON c.id = m.cellarId AND c.deleted = 0
+        JOIN cellars c ON c.id = m.cellarId AND c.deleted = 0 AND $VISIBLE
         WHERE v.wineId = :wineId AND m.deleted = 0
         GROUP BY m.vintageId, m.cellarId
         """,
     )
-    fun observeStockForWine(wineId: String): Flow<List<VintageCellarStock>>
+    fun observeStockForWine(wineId: String, selfId: String): Flow<List<VintageCellarStock>>
 
     @Query("SELECT COALESCE(SUM(delta), 0) FROM cellar_movements WHERE cellarId = :cellarId AND vintageId = :vintageId AND deleted = 0")
     suspend fun quantity(cellarId: String, vintageId: String): Int
@@ -97,9 +101,9 @@ interface CellarDao {
         """
         SELECT COALESCE(SUM(m.delta), 0) FROM cellar_movements m
         JOIN vintages v ON v.id = m.vintageId AND v.deleted = 0
-        JOIN cellars c ON c.id = m.cellarId AND c.deleted = 0
+        JOIN cellars c ON c.id = m.cellarId AND c.deleted = 0 AND $VISIBLE
         WHERE v.wineId = :wineId AND m.deleted = 0
         """,
     )
-    suspend fun bottlesForWine(wineId: String): Int
+    suspend fun bottlesForWine(wineId: String, selfId: String): Int
 }

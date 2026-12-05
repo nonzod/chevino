@@ -41,6 +41,7 @@ class CellarDaoTest {
         db.wineDao().upsertVintage(VintageEntity("v2", "w1", 2019, "u1", "1"))
         cellars.upsert(CellarEntity("c1", "Casa", false, "u1", "1"))
         cellars.upsert(CellarEntity("c2", "Condivisa", true, "u1", "1"))
+        cellars.upsertMember(CellarMemberEntity("c2:u1", "c2", "u1", "1"))
     }
 
     @Test
@@ -53,7 +54,7 @@ class CellarDaoTest {
         move("c1", "v2", 1)
         move("c1", "v2", -1) // finita: non compare in lista
 
-        val stock = cellars.observeStock().first()
+        val stock = cellars.observeStock("u1").first()
         assertEquals(listOf("c1:v1:5", "c2:v1:2"), stock.map { "${it.cellarId}:${it.vintageId}:${it.quantity}" }.sorted())
         assertEquals("Barbaresco", stock.first().wine.name)
         assertEquals(2016, stock.first().year)
@@ -67,8 +68,8 @@ class CellarDaoTest {
         seed()
         move("c2", "v1", 3)
         cellars.upsert(CellarEntity("c2", "Condivisa", true, "u1", "2", deleted = true))
-        assertEquals(emptyList<StockRow>(), cellars.observeStock().first())
-        assertEquals(listOf("c1"), cellars.cellars().map { it.id })
+        assertEquals(emptyList<StockRow>(), cellars.observeStock("u1").first())
+        assertEquals(listOf("c1"), cellars.cellars("u1").map { it.id })
     }
 
     @Test
@@ -77,8 +78,17 @@ class CellarDaoTest {
         move("c1", "v1", 3)
         move("c2", "v1", 1)
         move("c1", "v2", 2)
-        val rows = cellars.observeStockForWine("w1").first().map { "${it.vintageId}:${it.cellarId}:${it.quantity}" }.sorted()
+        val rows = cellars.observeStockForWine("w1", "u1").first().map { "${it.vintageId}:${it.cellarId}:${it.quantity}" }.sorted()
         assertEquals(listOf("v1:c1:3", "v1:c2:1", "v2:c1:2"), rows)
+    }
+
+    @Test
+    fun `cantina condivisa nascosta a chi non è più membro`() = runTest {
+        seed()
+        move("c2", "v1", 2)
+        cellars.upsertMember(CellarMemberEntity("c2:u1", "c2", "u1", "2", deleted = true))
+        assertEquals(listOf("c1"), cellars.cellars("u1").map { it.id })
+        assertEquals(0, cellars.bottlesForWine("w1", "u1"))
     }
 
     @Test

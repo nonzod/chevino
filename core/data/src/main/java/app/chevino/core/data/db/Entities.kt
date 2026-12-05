@@ -10,6 +10,8 @@ import app.chevino.core.model.DescriptorKind
 import app.chevino.core.model.MovementReason
 import app.chevino.core.model.PhotoKind
 import app.chevino.core.model.WineType
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /*
  * Convenzione per tutte le entità sincronizzabili:
@@ -20,17 +22,21 @@ import app.chevino.core.model.WineType
  */
 
 @Entity(tableName = "users")
+@Serializable
 data class UserEntity(
     @PrimaryKey val id: String,
     val displayName: String,
     val isSelf: Boolean,
     val updatedAt: String,
+    /** Ultimo sync riuscito con questo amico (dato locale, non sincronizzato). */
+    @Transient val lastSyncAt: Long? = null,
 )
 
 @Entity(
     tableName = "wines",
     indices = [Index("deleted"), Index("mergedInto")],
 )
+@Serializable
 data class WineEntity(
     @PrimaryKey val id: String,
     val producer: String,
@@ -63,6 +69,7 @@ data class WineFts(
     tableName = "vintages",
     indices = [Index("wineId"), Index(value = ["wineId", "year"])],
 )
+@Serializable
 data class VintageEntity(
     @PrimaryKey val id: String,
     val wineId: String,
@@ -77,6 +84,7 @@ data class VintageEntity(
     tableName = "photos",
     indices = [Index("wineId"), Index("vintageId"), Index("sha256")],
 )
+@Serializable
 data class PhotoEntity(
     @PrimaryKey val id: String,
     val wineId: String,
@@ -88,8 +96,8 @@ data class PhotoEntity(
     val height: Int,
     /** Testo OCR dell'etichetta (milestone 4). */
     val ocrText: String? = null,
-    /** Embedding visivo (milestone 5). */
-    @ColumnInfo(typeAffinity = ColumnInfo.BLOB) val embedding: ByteArray? = null,
+    /** Impronta visiva: calcolata da ogni telefono per conto suo, non viaggia nel sync. */
+    @Transient @ColumnInfo(typeAffinity = ColumnInfo.BLOB) val embedding: ByteArray? = null,
     val createdBy: String,
     val updatedAt: String,
     val deleted: Boolean = false,
@@ -102,6 +110,7 @@ data class PhotoEntity(
     tableName = "tastings",
     indices = [Index("vintageId"), Index("authorId"), Index("date")],
 )
+@Serializable
 data class TastingEntity(
     @PrimaryKey val id: String,
     val vintageId: String,
@@ -120,6 +129,7 @@ data class TastingEntity(
 )
 
 @Entity(tableName = "descriptors", indices = [Index("kind")])
+@Serializable
 data class DescriptorEntity(
     /** Predefiniti: id stabile (es. "o.frutta.ciliegia"), uguale su tutti i telefoni. Custom: id casuale. */
     @PrimaryKey val id: String,
@@ -134,6 +144,7 @@ data class DescriptorEntity(
 )
 
 @Entity(tableName = "cellars")
+@Serializable
 data class CellarEntity(
     @PrimaryKey val id: String,
     val name: String,
@@ -145,6 +156,7 @@ data class CellarEntity(
 )
 
 @Entity(tableName = "cellar_members", indices = [Index("cellarId"), Index("userId")])
+@Serializable
 data class CellarMemberEntity(
     /** Deterministico (`cellarId:userId`): due telefoni che aggiungono lo stesso membro convergono. */
     @PrimaryKey val id: String,
@@ -166,6 +178,7 @@ data class CellarMemberEntity(
     tableName = "cellar_movements",
     indices = [Index("cellarId"), Index("vintageId"), Index("tastingId")],
 )
+@Serializable
 data class CellarMovementEntity(
     @PrimaryKey val id: String,
     val cellarId: String,

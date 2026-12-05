@@ -149,4 +149,37 @@
     <string name="search_resume">Riprendi</string>
     <string name="search_from_gallery">Cerca da una foto</string>
     <string name="search_bottles_in_cellar">%1$s in cantina</string>
+    <string name="sync_title">Cerca amico</string>
+    <string name="sync_intro">Sincronizza i vini con un amico vicino. Aprite entrambi questa schermata e toccate il pulsante: i telefoni si parlano via Bluetooth e Wi-Fi, senza internet.</string>
+    <string name="sync_start">Inizia a cercare</string>
+    <string name="sync_privacy">La cantina personale resta sul tuo telefono. Le cantine condivise vanno solo ai loro membri. Ogni bevuta resta firmata da chi l\'ha scritta, e solo chi l\'ha scritta può modificarla.</string>
+    <string name="sync_searching">Cerco amici nelle vicinanze…</string>
+    <string name="sync_searching_help">Anche l\'altro telefono deve avere questa schermata aperta. Tocca il nome per collegarti.</string>
+    <string name="sync_tap_to_connect">Tocca per collegarti</string>
+    <string name="sync_connecting">Collegamento con %1$s…</string>
+    <string name="sync_confirm_title">Collegarsi con %1$s?</string>
+    <string name="sync_confirm_help">Controlla che sui due telefoni compaia lo stesso codice, poi accetta su entrambi.</string>
+    <string name="sync_accept">Accetta</string>
+    <string name="sync_reject">Rifiuta</string>
+    <string name="sync_step_exchanging">Scambio dati con %1$s…</string>
+    <string name="sync_step_photos">Foto: %1$d di %2$d</string>
+    <string name="sync_step_finishing">Quasi fatto…</string>
+    <string name="sync_keep_close">Tieni i telefoni vicini e questa schermata aperta.</string>
+    <string name="sync_done">Sincronizzazione con %1$s completata</string>
+    <string name="sync_nothing_new">Niente di nuovo: eravate già allineati.</string>
+    <string name="sync_again">Sincronizza con qualcun altro</string>
+    <string name="sync_retry">Riprova</string>
+    <string name="sync_err_rejected">Il collegamento è stato rifiutato.</string>
+    <string name="sync_err_lost">Il collegamento si è interrotto.</string>
+    <string name="sync_err_timeout">L\'altro telefono ha smesso di rispondere.</string>
+    <string name="sync_err_protocol">Le due app non sono compatibili: aggiorna Chevino su entrambi i telefoni.</string>
+    <string name="sync_err_nearby">Bluetooth o Wi-Fi non disponibili. Controlla che siano attivi e riprova.</string>
+    <string name="sync_err_safe">Nessun dato perso: quello che è arrivato è salvato, il resto arriverà la prossima volta.</string>
+    <plurals name="sync_new_wines"><item quantity="one">%d vino aggiornato</item><item quantity="other">%d vini aggiornati</item></plurals>
+    <plurals name="sync_new_tastings"><item quantity="one">%d bevuta aggiornata</item><item quantity="other">%d bevute aggiornate</item></plurals>
+    <plurals name="sync_new_photos"><item quantity="one">%d foto ricevuta</item><item quantity="other">%d foto ricevute</item></plurals>
+    <string name="dup_title">Possibili doppioni</string>
+    <string name="dup_help">Lo stesso vino potrebbe essere stato inserito da due persone. Unendoli si mantengono annate, foto, bevute e bottiglie.</string>
+    <string name="dup_merge">Unisci</string>
+    <string name="dup_not_same">Vini diversi</string>
 </resources>

@@ -34,6 +34,20 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun `migrazione 2 a 3 aggiunge la data dell'ultimo sync agli utenti`() {
+        helper.createDatabase(DB, 2).use { db ->
+            db.execSQL("INSERT INTO users (id, displayName, isSelf, updatedAt) VALUES ('u1', 'Anna', 1, '1')")
+        }
+        helper.runMigrationsAndValidate(DB, 3, true).use { db ->
+            db.query("SELECT displayName, lastSyncAt FROM users WHERE id = 'u1'").use { c ->
+                c.moveToFirst()
+                assertEquals("Anna", c.getString(0))
+                assertEquals(true, c.isNull(1))
+            }
+        }
+    }
+
     private companion object {
         const val DB = "migration-test"
     }

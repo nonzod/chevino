@@ -22,4 +22,5 @@ object DataModule {
     @Provides fun tastingDao(db: ChevinoDatabase) = db.tastingDao()
     @Provides fun descriptorDao(db: ChevinoDatabase) = db.descriptorDao()
     @Provides fun cellarDao(db: ChevinoDatabase) = db.cellarDao()
+    @Provides fun syncDao(db: ChevinoDatabase) = db.syncDao()
 }

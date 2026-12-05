@@ -13,6 +13,8 @@ import app.chevino.core.data.db.VintageCellarStock
 import app.chevino.core.model.Ids
 import app.chevino.core.model.MovementReason
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -25,14 +27,15 @@ class CellarRepository @Inject constructor(
     private val dao: CellarDao,
     private val clock: ChangeClock,
 ) {
-    fun observeCellars(): Flow<List<CellarEntity>> = dao.observeCellars()
-    fun observeStock(): Flow<List<StockRow>> = dao.observeStock()
-    fun observeStockForWine(wineId: String): Flow<List<VintageCellarStock>> = dao.observeStockForWine(wineId)
+    fun observeCellars(): Flow<List<CellarEntity>> = flow { emitAll(dao.observeCellars(clock.selfId())) }
+    fun observeStock(): Flow<List<StockRow>> = flow { emitAll(dao.observeStock(clock.selfId())) }
+    fun observeStockForWine(wineId: String): Flow<List<VintageCellarStock>> =
+        flow { emitAll(dao.observeStockForWine(wineId, clock.selfId())) }
     fun observeAllMembers(): Flow<List<MemberWithName>> = dao.observeAllMembers()
 
     /** Crea la cantina personale al primo avvio, se l'utente non ne ha nessuna. */
     suspend fun ensureDefaultCellar(defaultName: String) {
-        if (dao.cellars().any { !it.shared }) return
+        if (dao.cellars(clock.selfId()).any { !it.shared }) return
         createCellar(defaultName, shared = false)
     }
 

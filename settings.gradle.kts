@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Chevino"
-include(":app", ":core:model", ":core:data", ":core:recognition")
+include(":app", ":core:model", ":core:data", ":core:recognition", ":core:sync")

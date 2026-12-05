@@ -1,5 +1,6 @@
 package app.chevino.core.data.search
 
+import app.chevino.core.data.ChangeClock
 import app.chevino.core.data.db.CellarDao
 import app.chevino.core.data.db.TastingDao
 import app.chevino.core.data.db.TastingWithContext
@@ -22,6 +23,7 @@ class SearchRepository @Inject constructor(
     private val wines: WineDao,
     private val tastings: TastingDao,
     private val cellars: CellarDao,
+    private val clock: ChangeClock,
 ) {
     /** Indice in memoria, ricostruito quando cambiano vini o foto. */
     fun observeMatcher(): Flow<WineMatcher> =
@@ -51,7 +53,7 @@ class SearchRepository @Inject constructor(
             SearchHit(
                 summary = summary,
                 score = s.score,
-                bottles = cellars.bottlesForWine(s.wineId),
+                bottles = cellars.bottlesForWine(s.wineId, clock.selfId()),
                 latestTastings = if (i == 0) tastings.latestForWine(s.wineId, tastingsForFirst) else emptyList(),
             )
         }
