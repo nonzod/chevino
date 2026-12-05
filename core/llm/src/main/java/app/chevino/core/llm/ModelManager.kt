@@ -27,9 +27,11 @@ sealed interface ModelState {
 }
 
 data class DeviceCheck(val supported: Boolean, val ramBytes: Long, val freeBytes: Long) {
-    val enoughRam: Boolean get() = ramBytes >= VlmModel.MIN_RAM_BYTES
-    val enoughSpace: Boolean get() = freeBytes >= VlmModel.totalBytes + VlmModel.SPARE_BYTES
+    fun enoughRam(v: VlmVariant) = ramBytes >= v.minRamBytes
+    fun enoughSpace(v: VlmVariant) = freeBytes >= v.totalBytes + VlmModel.SPARE_BYTES
 }
+
+data class VariantStatus(val variant: VlmVariant, val state: ModelState, val active: Boolean)
 
 @Singleton
 class ModelManager @Inject constructor(@ApplicationContext private val context: Context) {
@@ -41,35 +43,53 @@ class ModelManager @Inject constructor(@ApplicationContext private val context: 
     /** L'utente può tenere il modello ma non usarlo in automatico. */
     val enabled: Flow<Boolean> = _enabled
 
-    val state: Flow<ModelState> = combine(work.getWorkInfosForUniqueWorkFlow(WORK), refresh) { infos, _ ->
-        val info = infos.firstOrNull()
-        when {
-            isInstalled() -> ModelState.Installed
-            info == null -> ModelState.NotInstalled
-            info.state == WorkInfo.State.RUNNING || info.state == WorkInfo.State.ENQUEUED || info.state == WorkInfo.State.BLOCKED ->
-                ModelState.Downloading(
-                    bytes = info.progress.getLong(ModelDownloadWorker.KEY_BYTES, partialBytes()),
-                    total = VlmModel.totalBytes,
-                    waitingForNetwork = info.state != WorkInfo.State.RUNNING,
-                )
-            info.state == WorkInfo.State.FAILED -> ModelState.Failed(info.outputData.getString(ModelDownloadWorker.KEY_ERROR))
-            else -> ModelState.NotInstalled
+    /** Stato di ogni variante; [VariantStatus.active] = quella usata per il riconoscimento. */
+    val variants: Flow<List<VariantStatus>> = combine(
+        VlmModel.variants.map { v -> work.getWorkInfosForUniqueWorkFlow(workName(v)) },
+    ) { it.toList() }.let { infos ->
+        combine(infos, refresh) { all, _ ->
+            val active = activeVariant()
+            VlmModel.variants.mapIndexed { i, v -> VariantStatus(v, stateOf(v, all[i].firstOrNull()), v == active) }
         }
+    }
+
+    private fun stateOf(v: VlmVariant, info: WorkInfo?): ModelState = when {
+        isInstalled(context, v) -> ModelState.Installed
+        info == null -> ModelState.NotInstalled
+        info.state == WorkInfo.State.RUNNING || info.state == WorkInfo.State.ENQUEUED || info.state == WorkInfo.State.BLOCKED ->
+            ModelState.Downloading(
+                bytes = info.progress.getLong(ModelDownloadWorker.KEY_BYTES, partialBytes(v)),
+                total = v.totalBytes,
+                waitingForNetwork = info.state != WorkInfo.State.RUNNING,
+            )
+        info.state == WorkInfo.State.FAILED -> ModelState.Failed(info.outputData.getString(ModelDownloadWorker.KEY_ERROR))
+        else -> ModelState.NotInstalled
     }
 
     fun deviceCheck(): DeviceCheck {
         val am = context.getSystemService(ActivityManager::class.java)
         val mem = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
-        val dir = dir(context)
-        val already = VlmModel.files.sumOf { File(dir, it.name).takeIf(File::exists)?.length() ?: 0L } + partialBytes()
+        val root = File(context.filesDir, "models").apply { mkdirs() }
         return DeviceCheck(
             supported = "arm64-v8a" in Build.SUPPORTED_ABIS,
             ramBytes = mem.totalMem,
-            freeBytes = dir.usableSpace + already,
+            freeBytes = root.usableSpace,
         )
     }
 
-    fun isInstalled(): Boolean = isInstalled(context)
+    /** La variante in uso: quella scelta se installata, altrimenti la prima installata. */
+    fun activeVariant(): VlmVariant? {
+        val chosen = VlmModel.byId(prefs.getString(KEY_ACTIVE, null))
+        if (chosen != null && isInstalled(context, chosen)) return chosen
+        return VlmModel.variants.firstOrNull { isInstalled(context, it) }
+    }
+
+    fun setActive(v: VlmVariant) {
+        prefs.edit().putString(KEY_ACTIVE, v.id).apply()
+        refresh.value++
+    }
+
+    fun isInstalled(): Boolean = activeVariant() != null
 
     fun isEnabled(): Boolean = _enabled.value
 
@@ -78,7 +98,9 @@ class ModelManager @Inject constructor(@ApplicationContext private val context: 
         _enabled.value = value
     }
 
-    fun download(allowMobileData: Boolean) {
+    fun download(v: VlmVariant, allowMobileData: Boolean) {
+        // Appena scaricata, la nuova variante diventa quella in uso.
+        prefs.edit().putString(KEY_ACTIVE, v.id).apply()
         val request = OneTimeWorkRequestBuilder<ModelDownloadWorker>()
             .setConstraints(
                 Constraints.Builder()
@@ -87,40 +109,42 @@ class ModelManager @Inject constructor(@ApplicationContext private val context: 
                     .build(),
             )
             .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
-            .setInputData(workDataOf())
+            .setInputData(workDataOf(ModelDownloadWorker.KEY_VARIANT to v.id))
             .build()
-        work.enqueueUniqueWork(WORK, ExistingWorkPolicy.REPLACE, request)
+        work.enqueueUniqueWork(workName(v), ExistingWorkPolicy.REPLACE, request)
     }
 
-    fun cancel() {
-        work.cancelUniqueWork(WORK)
+    fun cancel(v: VlmVariant) {
+        work.cancelUniqueWork(workName(v))
     }
 
-    fun delete() {
-        work.cancelUniqueWork(WORK)
-        dir(context).deleteRecursively()
+    fun delete(v: VlmVariant) {
+        work.cancelUniqueWork(workName(v))
+        dir(context, v).deleteRecursively()
         work.pruneWork()
         refresh.value++
     }
 
-    private fun partialBytes(): Long =
-        dir(context).listFiles()?.filter { it.name.endsWith(".part") }?.sumOf { it.length() } ?: 0L
+    private fun partialBytes(v: VlmVariant): Long =
+        dir(context, v).listFiles()?.filter { it.name.endsWith(".part") || it.name.endsWith(".gguf") }?.sumOf { it.length() } ?: 0L
 
-    internal fun modelFile() = File(dir(context), VlmModel.model.name)
-    internal fun projectorFile() = File(dir(context), VlmModel.projector.name)
+    internal fun modelFile(v: VlmVariant) = File(dir(context, v), v.model.name)
+    internal fun projectorFile(v: VlmVariant) = File(dir(context, v), v.projector.name)
 
     companion object {
-        const val WORK = "ai-model-download"
         private const val KEY_ENABLED = "enabled"
+        private const val KEY_ACTIVE = "active_variant"
 
-        fun dir(context: Context) = File(context.filesDir, "models/${VlmModel.ID}").apply { mkdirs() }
+        fun workName(v: VlmVariant) = "ai-model-download-${v.id}"
+
+        fun dir(context: Context, v: VlmVariant) = File(context.filesDir, "models/${v.id}").apply { mkdirs() }
 
         /** File completo e verificato: il marcatore .ok si scrive solo dopo il controllo dello sha256. */
-        fun isVerified(context: Context, f: ModelFile): Boolean {
-            val file = File(dir(context), f.name)
-            return file.length() == f.size && File(dir(context), f.name + ".ok").exists()
+        fun isVerified(context: Context, v: VlmVariant, f: ModelFile): Boolean {
+            val file = File(dir(context, v), f.name)
+            return file.length() == f.size && File(dir(context, v), f.name + ".ok").exists()
         }
 
-        fun isInstalled(context: Context) = VlmModel.files.all { isVerified(context, it) }
+        fun isInstalled(context: Context, v: VlmVariant) = v.files.all { isVerified(context, v, it) }
     }
 }

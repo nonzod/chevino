@@ -24,16 +24,18 @@ import java.security.MessageDigest
 class ModelDownloadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+        val v = VlmModel.byId(inputData.getString(KEY_VARIANT)) ?: return@withContext Result.failure(workDataOf(KEY_ERROR to "variant"))
+        variant = v
         runCatching { setForeground(foregroundInfo(0)) }
-        val dir = ModelManager.dir(applicationContext)
-        var done = VlmModel.files.filter { ModelManager.isVerified(applicationContext, it) }.sumOf { it.size }
+        val dir = ModelManager.dir(applicationContext, v)
+        var done = v.files.filter { ModelManager.isVerified(applicationContext, v, it) }.sumOf { it.size }
         try {
-            for (f in VlmModel.files) {
-                if (ModelManager.isVerified(applicationContext, f)) continue
+            for (f in v.files) {
+                if (ModelManager.isVerified(applicationContext, v, f)) continue
                 val target = File(dir, f.name)
                 val part = File(dir, f.name + ".part")
                 if (target.exists()) target.delete()
-                fetch(f, part, base = done)
+                fetch(v, f, part, base = done)
                 if (sha256(part) != f.sha256) {
                     part.delete()
                     return@withContext Result.failure(workDataOf(KEY_ERROR to "checksum"))
@@ -49,11 +51,13 @@ class ModelDownloadWorker(context: Context, params: WorkerParameters) : Coroutin
         }
     }
 
-    private suspend fun fetch(f: ModelFile, part: File, base: Long) {
+    private var variant: VlmVariant = VlmModel.QWEN3_VL_2B
+
+    private suspend fun fetch(v: VlmVariant, f: ModelFile, part: File, base: Long) {
         var offset = part.takeIf(File::exists)?.length() ?: 0L
         if (offset > f.size) { part.delete(); offset = 0 }
         if (offset == f.size) return
-        var url = URL(f.url)
+        var url = URL(v.url(f))
         var conn: HttpURLConnection
         // Hugging Face reindirizza verso la CDN: si seguono i redirect a mano mantenendo il Range.
         var hops = 0
@@ -120,10 +124,11 @@ class ModelDownloadWorker(context: Context, params: WorkerParameters) : Coroutin
                 NotificationChannel(CHANNEL, applicationContext.getString(R.string.ai_download_channel), NotificationManager.IMPORTANCE_LOW),
             )
         }
-        val total = VlmModel.totalBytes
+        val total = variant.totalBytes
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentTitle(applicationContext.getString(R.string.ai_download_title))
+            .setContentText(variant.displayName)
             .setProgress(100, (bytes * 100 / total).toInt(), bytes == 0L)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -134,6 +139,7 @@ class ModelDownloadWorker(context: Context, params: WorkerParameters) : Coroutin
 
     companion object {
         const val KEY_BYTES = "bytes"
+        const val KEY_VARIANT = "variant"
         const val KEY_ERROR = "error"
         private const val CHANNEL = "ai-model"
         private const val NOTIFICATION_ID = 7001

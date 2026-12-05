@@ -72,8 +72,14 @@ class VlmLabelFallback @Inject constructor(
                 "\"Coop\", \"Cooperativa\", \"Cantina Sociale\", \"Consorzio\", \"Produttori\" or \"Viticoltori\" is the producer, " +
                 "even if printed small; then the biggest other text is usually the wine name. " +
                 "name = the wine's own name (e.g. \"Sassicaia\", \"La Tâche\", \"Tignanello\"); for Bordeaux châteaux it is usually empty " +
-                "or a second wine name. denomination = the appellation (e.g. \"Margaux\", \"Barolo DOCG\"), never a classification " +
-                "like \"Grand Cru Classé\" or \"Grand Vin\"."
+                "or a second wine name. " +
+                "denomination = the official appellation, ALWAYS a place name followed by its class: DOC, DOCG, IGT, IGP, DOP, " +
+                "AOC, AOP, DO, DOCa (e.g. \"Trentino DOC\", \"Chianti Classico DOCG\", \"Toscana IGT\", \"Margaux AOC\"). " +
+                "If the label writes the class in full (\"Denominazione di Origine Controllata\" = DOC, \"... e Garantita\" = DOCG, " +
+                "\"Indicazione Geografica Tipica\" = IGT, \"Appellation ... Contrôlée\" = AOC), use the place name with the short class. " +
+                "The denomination is never the wine's own name and never a grape variety alone (a grape is allowed only " +
+                "inside an official name like \"Barbera d'Asti DOCG\"). Put grape varieties in grapes. " +
+                "If no class is written on the label, denomination is \"\"."
 
         private fun typeKey(t: WineType) = when (t) {
             WineType.ROSSO -> "red"

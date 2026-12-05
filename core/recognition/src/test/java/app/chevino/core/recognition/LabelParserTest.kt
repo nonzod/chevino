@@ -234,6 +234,32 @@ class ProducerPrefixTest {
     }
 }
 
+class MarkedDenominationTest {
+    private val parser = LabelParserTest.newParser()
+
+    private fun page(vararg lines: Pair<String, Float>) = OcrPage(lines.map { OcrLine(it.first, it.second) })
+
+    @Test
+    fun `denominazione fuori dizionario con sigla sulla stessa riga`() {
+        val g = parser.parse(page("Serrabolla" to 60f, "Vallagarina I.G.T." to 20f, "Azienda Agricola Rossi" to 12f))
+        assertEquals("Vallagarina IGT", g.denomination)
+        assertEquals("Serrabolla", g.name)
+    }
+
+    @Test
+    fun `dicitura per esteso sotto il nome della zona`() {
+        val g = parser.parse(page("MONTE ALTO" to 60f, "CASTEL DEL MONTE" to 22f, "Denominazione di Origine Controllata" to 12f, "2021" to 20f))
+        assertEquals("Castel del Monte DOC", g.denomination)
+        assertEquals("Monte Alto", Text.smartCase(g.name))
+    }
+
+    @Test
+    fun `il vitigno non è la denominazione`() {
+        val g = parser.parse(page("Pinot Nero" to 40f, "Ca' dei Frati" to 50f))
+        assertTrue("denominazione: ${g.denomination}", g.denomination.isBlank())
+    }
+}
+
 class FixProducerNameTest {
     @Test
     fun `Château da solo diventa produttore completo`() {

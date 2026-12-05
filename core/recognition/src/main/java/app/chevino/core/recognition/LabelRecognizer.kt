@@ -53,7 +53,8 @@ class LabelRecognizer @Inject constructor(
         val weak = guess.confidence < LabelParser.LOW_CONFIDENCE
         if (allowAi && (weak || forceAi) && photos.isNotEmpty() && aiFallback.isAvailable()) {
             val ai = try {
-                aiFallback.recognize(photos.first(), texts.firstOrNull().orEmpty())?.let(::normalizeAi)?.completedWith(guess)
+                aiFallback.recognize(photos.first(), texts.firstOrNull().orEmpty())?.let(::normalizeAi)
+                    ?.completedWith(guess)?.withDenominationFrom(guess)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -77,7 +78,10 @@ class LabelRecognizer @Inject constructor(
         try {
             aiFallback.validate(photos.first(), proposed, ocrTexts.firstOrNull().orEmpty())?.let(::normalizeAi)
                 ?.completedWith(proposed)
-                ?.completedWith(ocrTexts.firstOrNull()?.let { parse(OcrPage(it.lines().map { l -> OcrLine(l, 1f) })) } ?: LabelGuess())
+                ?.let { g ->
+                    val ocr = ocrTexts.firstOrNull()?.let { parse(OcrPage(it.lines().map { l -> OcrLine(l, 1f) })) } ?: LabelGuess()
+                    g.completedWith(ocr).withDenominationFrom(ocr)
+                }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -90,11 +94,11 @@ class LabelRecognizer @Inject constructor(
     internal fun normalizeAi(ai: LabelGuess): LabelGuess {
         val fromDict = if (ai.denomination.isBlank()) LabelGuess()
         else parser.parse(OcrPage(listOf(OcrLine(ai.denomination, 1f))))
-        val denomination = fromDict.denomination.ifBlank {
-            ai.denomination.takeUnless {
-                GENERIC_DENOMINATION.matches(it.trim()) || Text.normalize(it) == Text.normalize(ai.name)
-            }.orEmpty()
-        }
+        // La denominazione vale solo se è nel dizionario o porta la sua classe (DOC, DOCG, IGT, AOC…):
+        // così non passano il nome del vino o un vitigno messi al suo posto.
+        val denomination = fromDict.denomination.takeUnless {
+            Text.normalize(it) == Text.normalize(ai.name) && !CLASS_SUFFIX.containsMatchIn(it)
+        }.orEmpty()
         val known = dictionary.grapes.map { it.second.name }
         val (producer, name) = fixProducerName(Text.smartCase(ai.producer), Text.smartCase(ai.name))
         return ai.copy(
@@ -120,7 +124,19 @@ class LabelRecognizer @Inject constructor(
         return copy(producer = candidate)
     }
 
+    /** La denominazione dell'OCR viene dal dizionario o da una sigla letta: è più affidabile di quella del modello. */
+    private fun LabelGuess.withDenominationFrom(ocr: LabelGuess): LabelGuess {
+        if (ocr.denomination.isBlank()) return this
+        return copy(
+            denomination = ocr.denomination,
+            region = region.ifBlank { ocr.region },
+            country = country.ifBlank { ocr.country },
+        )
+    }
+
     internal companion object {
+        private val CLASS_SUFFIX = Regex("\\b(DOCG|DOCa|DOC|IGT|IGP|DOP|AOC|AOP|DO|AVA)\\b")
+
         private val bareLegalForm = Regex(
             "(?:azienda(?: agricola| agraria| vitivinicola)?|az\\.?(?: ?agr(?:icola|aria)?\\.?)?|soc(?:ieta)?\\.? ?agr(?:icola)?\\.?|" +
                 "societa agricola|coop(?:erativa)?\\.?(?: agricola)?|cantina sociale|cantina|cantine|tenuta|fattoria|podere|" +

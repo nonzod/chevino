@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,6 +36,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -47,6 +49,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chevino.R
 import app.chevino.core.llm.ModelState
 import app.chevino.core.llm.VlmModel
+import app.chevino.core.llm.VlmVariant
 import app.chevino.ui.common.ConfirmDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -56,11 +59,19 @@ fun AiModelScreen(onBack: () -> Unit, viewModel: AiModelViewModel = hiltViewMode
     val context = LocalContext.current
     fun size(bytes: Long) = Formatter.formatShortFileSize(context, bytes)
     var mobileData by rememberSaveable { mutableStateOf(false) }
-    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf<VlmVariant?>(null) }
+    var confirmClear by rememberSaveable { mutableStateOf(false) }
+    var pending by remember { mutableStateOf<VlmVariant?>(null) }
     // Solo per mostrare l'avanzamento nella notifica: il download funziona anche senza.
-    val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.download(mobileData) }
-    val startDownload = {
-        if (Build.VERSION.SDK_INT >= 33) notifications.launch(Manifest.permission.POST_NOTIFICATIONS) else viewModel.download(mobileData)
+    val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        pending?.let { v -> viewModel.download(v, mobileData) }
+    }
+    val startDownload = { v: VlmVariant ->
+        pending = v
+        if (Build.VERSION.SDK_INT >= 33) notifications.launch(Manifest.permission.POST_NOTIFICATIONS) else viewModel.download(v, mobileData)
+    }
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        uri?.let(viewModel::export)
     }
 
     Scaffold(
@@ -81,13 +92,7 @@ fun AiModelScreen(onBack: () -> Unit, viewModel: AiModelViewModel = hiltViewMode
                 Icon(Icons.Outlined.AutoAwesome, null, tint = MaterialTheme.colorScheme.primary)
                 Text(stringResource(R.string.ai_intro))
             }
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(VlmModel.DISPLAY_NAME, style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.ai_model_info, size(VlmModel.totalBytes), VlmModel.LICENSE), style = MaterialTheme.typography.bodySmall)
-                    Text(stringResource(R.string.ai_privacy), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+            Text(stringResource(R.string.ai_privacy), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
             val device = state.device
             if (device != null && !device.supported) {
@@ -95,48 +100,110 @@ fun AiModelScreen(onBack: () -> Unit, viewModel: AiModelViewModel = hiltViewMode
                 return@Column
             }
 
-            when (val m = state.model) {
-                ModelState.NotInstalled, is ModelState.Failed -> {
-                    if (m is ModelState.Failed) {
-                        Notice(false, stringResource(if (m.reason == "checksum") R.string.ai_err_checksum else R.string.ai_err_download))
-                    }
-                    if (device != null && !device.enoughRam) Notice(false, stringResource(R.string.ai_low_ram, size(device.ramBytes)), warning = true)
-                    if (device != null && !device.enoughSpace) Notice(false, stringResource(R.string.ai_low_space, size(device.freeBytes)))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(mobileData, { mobileData = it })
-                        Text(stringResource(R.string.ai_mobile_data))
-                    }
-                    Button(onClick = startDownload, enabled = device?.enoughSpace != false) {
-                        Text(stringResource(R.string.ai_download, size(VlmModel.totalBytes)))
+            val installedCount = state.variants.count { it.state == ModelState.Installed }
+            if (installedCount > 0) {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.ai_enabled)) },
+                    supportingContent = { Text(stringResource(R.string.ai_enabled_help)) },
+                    trailingContent = { Switch(state.enabled, viewModel::setEnabled) },
+                )
+            }
+            val anyDownloadable = state.variants.any { it.state is ModelState.NotInstalled || it.state is ModelState.Failed }
+            if (anyDownloadable) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(mobileData, { mobileData = it })
+                    Text(stringResource(R.string.ai_mobile_data))
+                }
+            }
+
+            for (vs in state.variants) {
+                val v = vs.variant
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(v.displayName, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            stringResource(
+                                if (v == VlmModel.QWEN3_VL_4B) R.string.ai_variant_4b else R.string.ai_variant_2b,
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Text(
+                            stringResource(R.string.ai_model_info, size(v.totalBytes), VlmModel.LICENSE) + " · " +
+                                stringResource(R.string.ai_seconds, v.typicalSeconds.first, v.typicalSeconds.last),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        when (val m = vs.state) {
+                            ModelState.NotInstalled, is ModelState.Failed -> {
+                                if (m is ModelState.Failed) {
+                                    Notice(false, stringResource(if (m.reason == "checksum") R.string.ai_err_checksum else R.string.ai_err_download))
+                                }
+                                if (device != null && !device.enoughRam(v)) {
+                                    Notice(false, stringResource(R.string.ai_low_ram, size(device.ramBytes)), warning = true)
+                                }
+                                if (device != null && !device.enoughSpace(v)) Notice(false, stringResource(R.string.ai_low_space, size(device.freeBytes)))
+                                Button(onClick = { startDownload(v) }, enabled = device?.enoughSpace(v) != false) {
+                                    Text(stringResource(R.string.ai_download, size(v.totalBytes)))
+                                }
+                            }
+                            is ModelState.Downloading -> {
+                                Text(
+                                    if (m.waitingForNetwork) stringResource(if (mobileData) R.string.ai_waiting_network else R.string.ai_waiting_wifi)
+                                    else stringResource(R.string.ai_downloading, size(m.bytes), size(m.total)),
+                                )
+                                LinearProgressIndicator(progress = { m.bytes.toFloat() / m.total }, modifier = Modifier.fillMaxWidth())
+                                Text(stringResource(R.string.ai_download_background), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                OutlinedButton(onClick = { viewModel.cancel(v) }) { Text(stringResource(R.string.ai_pause)) }
+                            }
+                            ModelState.Installed -> {
+                                if (vs.active) {
+                                    Notice(true, stringResource(R.string.ai_in_use))
+                                } else {
+                                    Notice(true, stringResource(R.string.ai_installed))
+                                    Button(onClick = { viewModel.use(v) }) { Text(stringResource(R.string.ai_use_this)) }
+                                }
+                                OutlinedButton(onClick = { confirmDelete = v }) { Text(stringResource(R.string.ai_delete, size(v.totalBytes))) }
+                            }
+                        }
                     }
                 }
-                is ModelState.Downloading -> {
-                    Text(
-                        if (m.waitingForNetwork) stringResource(if (mobileData) R.string.ai_waiting_network else R.string.ai_waiting_wifi)
-                        else stringResource(R.string.ai_downloading, size(m.bytes), size(m.total)),
-                    )
-                    LinearProgressIndicator(progress = { m.bytes.toFloat() / m.total }, modifier = Modifier.fillMaxWidth())
-                    Text(stringResource(R.string.ai_download_background), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    OutlinedButton(onClick = viewModel::cancel) { Text(stringResource(R.string.ai_pause)) }
+            }
+
+            HorizontalDivider()
+            Text(stringResource(R.string.ai_examples_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.ai_examples_intro), style = MaterialTheme.typography.bodyMedium)
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.ai_examples_collect)) },
+                supportingContent = { Text(stringResource(R.string.ai_examples_count, state.examples.total, state.examples.corrected)) },
+                trailingContent = { Switch(state.collect, viewModel::setCollect) },
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { exportLauncher.launch("chevino-esempi.zip") }, enabled = state.examples.total > 0) {
+                    Text(stringResource(R.string.ai_examples_export))
                 }
-                ModelState.Installed -> {
-                    Notice(true, stringResource(R.string.ai_installed))
-                    ListItem(
-                        headlineContent = { Text(stringResource(R.string.ai_enabled)) },
-                        supportingContent = { Text(stringResource(R.string.ai_enabled_help)) },
-                        trailingContent = { Switch(state.enabled, viewModel::setEnabled) },
-                    )
-                    OutlinedButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.ai_delete, size(VlmModel.totalBytes))) }
+                OutlinedButton(onClick = { confirmClear = true }, enabled = state.examples.total > 0) {
+                    Text(stringResource(R.string.ai_examples_clear))
                 }
+            }
+            state.exported?.let { n ->
+                Notice(n >= 0, if (n >= 0) stringResource(R.string.ai_examples_exported, n) else stringResource(R.string.ai_examples_export_failed))
             }
         }
     }
-    if (confirmDelete) {
+    confirmDelete?.let { v ->
         ConfirmDialog(
             title = stringResource(R.string.ai_delete_confirm),
             confirmLabel = stringResource(R.string.delete),
-            onConfirm = { confirmDelete = false; viewModel.delete() },
-            onDismiss = { confirmDelete = false },
+            onConfirm = { confirmDelete = null; viewModel.delete(v) },
+            onDismiss = { confirmDelete = null },
+        )
+    }
+    if (confirmClear) {
+        ConfirmDialog(
+            title = stringResource(R.string.ai_examples_clear_confirm),
+            confirmLabel = stringResource(R.string.delete),
+            onConfirm = { confirmClear = false; viewModel.clearExamples() },
+            onDismiss = { confirmClear = false },
         )
     }
 }

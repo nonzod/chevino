@@ -52,9 +52,11 @@ class VlmEngine @Inject constructor(
             val start = System.currentTimeMillis()
             try {
                 check(LlmNative.ensureInit(context)) { "librerie native non disponibili" }
+                val variant = checkNotNull(models.activeVariant()) { "nessun modello installato" }
+                Log.i(TAG, "modello ${variant.displayName}")
                 val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)
                 val h = LlmNative.nativeLoad(
-                    models.modelFile().path, models.projectorFile().path,
+                    models.modelFile(variant).path, models.projectorFile(variant).path,
                     threads, VlmModel.CONTEXT, VlmModel.IMAGE_MAX_TOKENS,
                 )
                 check(h != 0L) { "modello non caricato" }

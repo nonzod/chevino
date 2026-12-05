@@ -222,7 +222,7 @@
     <string name="ai_model_info">Size: %1$s · Licence %2$s · by Alibaba (Qwen)</string>
     <string name="ai_privacy">The model runs entirely on the phone: photos never leave it. The internet is used only to download the model once, from Hugging Face.</string>
     <string name="ai_unsupported">This phone is not supported: the model needs a 64-bit ARM processor.</string>
-    <string name="ai_low_ram">This phone has %1$s of RAM: the model may be slow or close the app. 6 GB or more are recommended.</string>
+    <string name="ai_low_ram">This phone has %1$s of RAM: the model may be slow or close the app. It may not be enough for this model.</string>
     <string name="ai_low_space">Not enough free space: %1$s available.</string>
     <string name="ai_mobile_data">Also download on mobile data</string>
     <string name="ai_download">Download (%1$s)</string>
@@ -253,4 +253,18 @@
     <string name="scan_texts_title">Text read on the label</string>
     <string name="scan_texts_help">Tap a text to put it in the right field.</string>
     <string name="scan_move_to">Put in</string>
+    <string name="ai_variant_2b">Fast and light. Fine for most labels.</string>
+    <string name="ai_variant_4b">More accurate on hard labels (script fonts, French labels), but about twice as slow. Recommended with at least 8 GB of RAM.</string>
+    <string name="ai_seconds">%1$d–%2$d s per label</string>
+    <string name="ai_in_use">Used for recognition.</string>
+    <string name="ai_use_this">Use this model</string>
+    <string name="ai_examples_title">Examples to improve the model</string>
+    <string name="ai_examples_intro">When you save a wine from a scan, Chevino keeps the label photo, what it read and the fields you confirmed. With a few hundred examples a version of the model specialised on your labels can be trained. Examples stay on the phone until you export them.</string>
+    <string name="ai_examples_collect">Collect examples</string>
+    <string name="ai_examples_count">%1$d examples, %2$d with corrections</string>
+    <string name="ai_examples_export">Export</string>
+    <string name="ai_examples_clear">Delete examples</string>
+    <string name="ai_examples_clear_confirm">Delete all collected examples?</string>
+    <string name="ai_examples_exported">Exported %1$d examples.</string>
+    <string name="ai_examples_export_failed">Export failed.</string>
 </resources>

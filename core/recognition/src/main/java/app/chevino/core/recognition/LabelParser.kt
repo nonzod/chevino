@@ -53,16 +53,18 @@ class LabelParser(private val dict: WineDictionary, private val currentYear: Int
 
         val fullNorm = lines.joinToString(" \n ") { it.norm }
         val denomination = findDenomination(lines)
+        // Fuori dal dizionario: la riga con DOC/DOCG/IGT… (o quella sopra la dicitura per esteso).
+        val marked = if (denomination == null) findMarkedDenomination(lines) else null
         val vintage = findVintage(lines)
         val producer = findProducer(lines, denomination)
-        val grapes = findGrapes(fullNorm, denomination?.key)
-        val name = findName(lines, producer, denomination, vintage)
+        val grapes = findGrapes(fullNorm, denomination?.key ?: marked?.let { Text.normalize(it.place) })
+        val name = findName(lines, producer, denomination, vintage, exclude = marked?.lines.orEmpty())
         val type = findType(fullNorm, denomination?.value, grapes)
 
         val guess = LabelGuess(
             producer = producer?.let { Text.smartCase(it) }.orEmpty(),
             name = name?.let { Text.smartCase(it) }.orEmpty(),
-            denomination = denomination?.let { formatDenomination(it.value) }.orEmpty(),
+            denomination = denomination?.let { formatDenomination(it.value) } ?: marked?.text.orEmpty(),
             region = denomination?.value?.region.orEmpty(),
             country = denomination?.value?.country?.ifBlank { null } ?: findCountry(fullNorm),
             type = type,
@@ -130,6 +132,49 @@ class LabelParser(private val dict: WineDictionary, private val currentYear: Int
             }
         }
         return best?.let { java.util.AbstractMap.SimpleEntry(it.first, it.second) }
+    }
+
+    private class MarkedDenomination(val place: String, val cls: String, val lines: Set<Line>) {
+        val text: String get() = "$place $cls"
+    }
+
+    /** Classe della dicitura, dalla più specifica. */
+    private val classPatterns = listOf(
+        "DOCG" to Regex("\\bd\\.?\\s?o\\.?\\s?c\\.?\\s?g\\b\\.?|controllata e garantita"),
+        "DOCa" to Regex("\\bdoca\\b|denominacion de origen calificada"),
+        "DOC" to Regex("\\bd\\.?\\s?o\\.?\\s?c\\b\\.?|origine controllata"),
+        "IGT" to Regex("\\bi\\.?\\s?g\\.?\\s?t\\b\\.?|geografica tipica"),
+        "IGP" to Regex("\\bi\\.?\\s?g\\.?\\s?p\\b\\.?|geografica protetta|indication geographique protegee"),
+        "DOP" to Regex("\\bd\\.?\\s?o\\.?\\s?p\\b\\.?|origine protetta"),
+        "AOP" to Regex("\\ba\\.?\\s?o\\.?\\s?p\\b\\.?|appellation d'origine protegee"),
+        "AOC" to Regex("\\ba\\.?\\s?o\\.?\\s?c\\b\\.?|appellation .*controlee|appellation controlee"),
+        "DO" to Regex("\\bd\\.?\\s?o\\b\\.?(?!\\s?[cpg])|denominacion de origen"),
+    )
+
+    /** Tutto ciò che è dicitura di classe, da togliere per lasciare il nome della zona. */
+    private val classWords = Regex(
+        "(?i)\\b(?:denominazione di origine(?: controllata| protetta)?(?: e garantita)?|indicazione geografica(?: tipica| protetta)?|" +
+            "appellation(?: d'origine)?|contr[oô]l[ée]e|prot[ée]g[ée]e|indication g[ée]ographique prot[ée]g[ée]e|denominaci[oó]n de origen(?: calificada)?|" +
+            "d\\.?\\s?o\\.?\\s?c\\.?\\s?g\\.?|d\\.?\\s?o\\.?\\s?c\\.?|i\\.?\\s?g\\.?\\s?t\\.?|i\\.?\\s?g\\.?\\s?p\\.?|" +
+            "d\\.?\\s?o\\.?\\s?p\\.?|a\\.?\\s?o\\.?\\s?[cp]\\.?|doca|vino)(?=\\s|$|[.,;:()-])",
+    )
+
+    private fun findMarkedDenomination(lines: List<Line>): MarkedDenomination? {
+        for ((i, line) in lines.withIndex()) {
+            if (isAddressOrLegal(line.norm)) continue
+            val cls = classPatterns.firstOrNull { it.second.containsMatchIn(line.norm) }?.first ?: continue
+            val rest = clean(line.raw.replace(classWords, " ").replace(Regex("[()]"), " "))
+            if (rest.count(Char::isLetter) >= 3 && rest.length <= 40) {
+                return MarkedDenomination(Text.smartCase(rest), cls, setOf(line))
+            }
+            // Dicitura da sola ("Denominazione di Origine Controllata"): la zona è sulla riga sopra.
+            val place = sequenceOf(lines.getOrNull(i - 1), lines.getOrNull(i + 1)).filterNotNull().firstOrNull { l ->
+                !isNoise(l.norm) && !hasMarker(l.norm) && yearRegex.find(l.norm) == null &&
+                    l.norm.count(Char::isLetter) >= 3 && l.norm.length <= 40 && !producerPrefix.containsMatchIn(l.norm)
+            } ?: continue
+            return MarkedDenomination(Text.smartCase(clean(place.raw)), cls, setOf(line, place))
+        }
+        return null
     }
 
     private fun formatDenomination(d: Denomination): String =
@@ -220,10 +265,11 @@ class LabelParser(private val dict: WineDictionary, private val currentYear: Int
         producer: String?,
         denomination: Map.Entry<String, Denomination>?,
         vintage: YearHit?,
+        exclude: Set<Line> = emptySet(),
     ): String? {
         val producerNorm = producer?.let { Text.normalize(it) }
         val candidates = lines.filter { l ->
-            l !== vintage?.line &&
+            l !== vintage?.line && l !in exclude &&
                 !isNoise(l.norm) &&
                 !hasMarker(l.norm) &&
                 l.norm.length in 2..40 &&

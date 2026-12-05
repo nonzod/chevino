@@ -1,31 +1,60 @@
 package app.chevino.ui.aimodel
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.chevino.core.llm.DeviceCheck
 import app.chevino.core.llm.ModelManager
-import app.chevino.core.llm.ModelState
+import app.chevino.core.llm.TrainingExamples
+import app.chevino.core.llm.TrainingStats
+import app.chevino.core.llm.VariantStatus
+import app.chevino.core.llm.VlmVariant
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class AiModelUiState(
-    val model: ModelState = ModelState.NotInstalled,
+    val variants: List<VariantStatus> = emptyList(),
     val enabled: Boolean = true,
     val device: DeviceCheck? = null,
+    val collect: Boolean = true,
+    val examples: TrainingStats = TrainingStats(),
+    /** Esito dell'ultima esportazione: numero di esempi, -1 = errore. */
+    val exported: Int? = null,
 )
 
 @HiltViewModel
-class AiModelViewModel @Inject constructor(private val manager: ModelManager) : ViewModel() {
-    val state: StateFlow<AiModelUiState> = combine(manager.state, manager.enabled) { model, enabled ->
-        AiModelUiState(model, enabled, manager.deviceCheck())
+class AiModelViewModel @Inject constructor(
+    private val manager: ModelManager,
+    private val training: TrainingExamples,
+) : ViewModel() {
+    private val exported = MutableStateFlow<Int?>(null)
+
+    val state: StateFlow<AiModelUiState> = combine(
+        manager.variants, manager.enabled, training.enabled, training.stats, exported,
+    ) { variants, enabled, collect, stats, exp ->
+        AiModelUiState(variants, enabled, manager.deviceCheck(), collect, stats, exp)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AiModelUiState(device = manager.deviceCheck()))
 
-    fun download(allowMobileData: Boolean) = manager.download(allowMobileData)
-    fun cancel() = manager.cancel()
-    fun delete() = manager.delete()
+    init {
+        viewModelScope.launch { training.refresh() }
+    }
+
+    fun download(v: VlmVariant, allowMobileData: Boolean) = manager.download(v, allowMobileData)
+    fun cancel(v: VlmVariant) = manager.cancel(v)
+    fun delete(v: VlmVariant) = manager.delete(v)
+    fun use(v: VlmVariant) = manager.setActive(v)
     fun setEnabled(value: Boolean) = manager.setEnabled(value)
+    fun setCollect(value: Boolean) = training.setEnabled(value)
+
+    fun export(uri: Uri) = viewModelScope.launch {
+        exported.value = runCatching { training.export(uri) }.getOrDefault(-1)
+    }
+
+    fun clearExamples() = viewModelScope.launch { training.clear() }
 }

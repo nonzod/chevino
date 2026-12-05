@@ -7,6 +7,9 @@ import androidx.lifecycle.viewModelScope
 import app.chevino.core.data.db.WineEntity
 import app.chevino.core.data.repo.WineDraft
 import app.chevino.core.data.repo.WineRepository
+import app.chevino.core.llm.LabelFields
+import app.chevino.core.llm.ModelManager
+import app.chevino.core.llm.TrainingExamples
 import app.chevino.core.model.PhotoKind
 import app.chevino.core.model.WineType
 import app.chevino.core.recognition.LabelGuess
@@ -93,7 +96,14 @@ class ScanViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val recognizer: LabelRecognizer,
     private val wines: WineRepository,
+    private val training: TrainingExamples,
+    private val models: ModelManager,
 ) : ViewModel() {
+    /** Prima lettura automatica (per gli esempi di addestramento) e se l'AI è stata usata. */
+    private var firstReading: LabelGuess? = null
+    private var firstSource: RecognitionResult.Source = RecognitionResult.Source.OCR
+    private var aiUsed = false
+
     private val _state = MutableStateFlow(ScanUiState())
     val state: StateFlow<ScanUiState> = _state.asStateFlow()
 
@@ -120,6 +130,9 @@ class ScanViewModel @Inject constructor(
         _state.update { it.copy(step = ScanStep.Analyzing, aiAvailable = ai, aiMayRun = ai) }
         analysis = viewModelScope.launch {
             val result = recognizer.recognize(shots, forceAi = forceAi)
+            firstReading = result.guess
+            firstSource = result.source
+            aiUsed = result.source == RecognitionResult.Source.AI
             val draft = result.guess.toDraft()
             val matches = wines.findSimilar(draft).map { it.first }
             _state.update {
@@ -218,6 +231,7 @@ class ScanViewModel @Inject constructor(
 
     fun applyChanges() = _state.update { s ->
         val v = s.validation as? Validation.Suggestions ?: return@update s
+        aiUsed = true
         var d = s.draft
         var year = s.year
         for (c in v.changes.filter { it.accepted }) when (c.field) {
@@ -276,6 +290,7 @@ class ScanViewModel @Inject constructor(
         viewModelScope.launch {
             val wineId = s.selectedMatchId ?: wines.saveWine(null, s.draft)
             val vintageId = wines.addVintage(wineId, s.year.toIntOrNull())
+            var frontId: String? = null
             s.shots.forEachIndexed { i, uri ->
                 runCatching {
                     wines.addPhoto(
@@ -283,11 +298,49 @@ class ScanViewModel @Inject constructor(
                         if (i == 0) PhotoKind.ETICHETTA else PhotoKind.RETRO,
                         uri, s.ocrTexts.getOrNull(i),
                     )
-                }
+                }.onSuccess { if (i == 0) frontId = it }
             }
+            recordExample(s, frontId)
             deleteTempShots()
             onSaved(wineId)
         }
+    }
+
+    /** Salva foto + lettura automatica + campi confermati, per specializzare in futuro il modello. */
+    private suspend fun recordExample(s: ScanUiState, frontPhotoId: String?) {
+        val reading = firstReading ?: return
+        val photo = frontPhotoId?.let { wines.photoFile(it) } ?: return
+        val match = s.selectedMatch
+        val confirmed = if (match != null) {
+            LabelFields(match.producer, match.name, match.denomination, match.region, match.country, typeKey(match.type), s.year.toIntOrNull(),
+                match.grapes.split(',').map { it.trim() }.filter { it.isNotEmpty() })
+        } else {
+            val d = s.draft.normalized()
+            LabelFields(d.producer, d.name, d.denomination, d.region, d.country, typeKey(d.type), s.year.toIntOrNull(),
+                d.grapes.split(',').map { it.trim() }.filter { it.isNotEmpty() })
+        }
+        val recognized = LabelFields(reading.producer, reading.name, reading.denomination, reading.region, reading.country,
+            typeKey(reading.type), reading.vintage, reading.grapes)
+        runCatching {
+            training.record(
+                photo = photo,
+                ocrText = s.ocrTexts.firstOrNull().orEmpty(),
+                source = if (aiUsed) "AI" else firstSource.name,
+                model = if (aiUsed) models.activeVariant()?.displayName else null,
+                recognized = recognized,
+                confirmed = confirmed,
+            )
+        }
+    }
+
+    private fun typeKey(t: WineType?) = when (t) {
+        WineType.ROSSO -> "red"
+        WineType.BIANCO -> "white"
+        WineType.ROSATO -> "rose"
+        WineType.BOLLICINE -> "sparkling"
+        WineType.DOLCE -> "sweet"
+        WineType.FORTIFICATO -> "fortified"
+        null -> ""
     }
 
     private fun deleteTempShots() {

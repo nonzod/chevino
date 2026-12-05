@@ -139,6 +139,9 @@ class WineRepository @Inject constructor(
         return p.id
     }
 
+    /** File della foto salvata [id], se presente. */
+    suspend fun photoFile(id: String): java.io.File? = dao.getPhoto(id)?.let { photos.file(it.sha256) }?.takeIf { it.isFile }
+
     suspend fun deletePhoto(id: String) {
         val p = dao.getPhoto(id) ?: return
         dao.upsertPhoto(p.copy(deleted = true, updatedAt = clock.next()))

@@ -220,7 +220,7 @@
     <string name="ai_model_info">Dimensione: %1$s · Licenza %2$s · di Alibaba (Qwen)</string>
     <string name="ai_privacy">Il modello funziona interamente sul telefono: le foto non escono mai. Internet serve solo a scaricare il modello una volta, da Hugging Face.</string>
     <string name="ai_unsupported">Questo telefono non è supportato: il modello richiede un processore ARM a 64 bit.</string>
-    <string name="ai_low_ram">Questo telefono ha %1$s di RAM: il modello potrebbe essere lento o chiudere l\'app. Sono consigliati almeno 6 GB.</string>
+    <string name="ai_low_ram">Questo telefono ha %1$s di RAM: il modello potrebbe essere lento o chiudere l\'app. Potrebbe non bastare per questo modello.</string>
     <string name="ai_low_space">Spazio libero insufficiente: %1$s disponibili.</string>
     <string name="ai_mobile_data">Scarica anche con i dati mobili</string>
     <string name="ai_download">Scarica (%1$s)</string>
@@ -251,4 +251,18 @@
     <string name="scan_texts_title">Testi letti sull\'etichetta</string>
     <string name="scan_texts_help">Tocca un testo per metterlo nel campo giusto.</string>
     <string name="scan_move_to">Metti in</string>
+    <string name="ai_variant_2b">Veloce e leggero. Va bene per la maggior parte delle etichette.</string>
+    <string name="ai_variant_4b">Più preciso sulle etichette difficili (corsivi, francesi), ma circa due volte più lento. Consigliato con almeno 8 GB di RAM.</string>
+    <string name="ai_seconds">%1$d–%2$d s a etichetta</string>
+    <string name="ai_in_use">In uso per il riconoscimento.</string>
+    <string name="ai_use_this">Usa questo modello</string>
+    <string name="ai_examples_title">Esempi per migliorare il modello</string>
+    <string name="ai_examples_intro">Quando salvi un vino dalla scansione, Chevino conserva la foto dell\'etichetta, cosa aveva letto e i campi che hai confermato. Con qualche centinaio di esempi si potrà addestrare una versione del modello specializzata sulle tue etichette. Gli esempi restano sul telefono finché non li esporti.</string>
+    <string name="ai_examples_collect">Raccogli esempi</string>
+    <string name="ai_examples_count">%1$d esempi, di cui %2$d con correzioni</string>
+    <string name="ai_examples_export">Esporta</string>
+    <string name="ai_examples_clear">Elimina esempi</string>
+    <string name="ai_examples_clear_confirm">Eliminare tutti gli esempi raccolti?</string>
+    <string name="ai_examples_exported">Esportati %1$d esempi.</string>
+    <string name="ai_examples_export_failed">Esportazione non riuscita.</string>
 </resources>
