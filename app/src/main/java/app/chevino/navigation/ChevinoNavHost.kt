@@ -1,5 +1,7 @@
 package app.chevino.navigation
 
+import app.chevino.ui.stats.StatsScreen
+import app.chevino.ui.backup.BackupScreen
 import app.chevino.ui.sync.SyncScreen
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,6 +48,8 @@ fun ChevinoNavHost(viewModel: StartViewModel = hiltViewModel()) {
                     HomeScreen(
                         onOpenProfile = { nav.navigate(ProfileRoute) },
                         onOpenSync = { nav.navigate(SyncRoute) },
+                        onOpenStats = { nav.navigate(StatsRoute) },
+                        onOpenBackup = { nav.navigate(BackupRoute) },
                         onOpenWine = { nav.navigate(WineDetailRoute(it)) },
                         onAddWine = { nav.navigate(ScanRoute) },
                         onManageCellars = { nav.navigate(CellarsRoute) },
@@ -60,6 +64,12 @@ fun ChevinoNavHost(viewModel: StartViewModel = hiltViewModel()) {
                 }
                 composable<CellarsRoute> {
                     CellarsScreen(onBack = { nav.popBackStack() })
+                }
+                composable<StatsRoute> {
+                    StatsScreen(onBack = { nav.popBackStack() }, onOpenWine = { nav.navigate(WineDetailRoute(it)) })
+                }
+                composable<BackupRoute> {
+                    BackupScreen(onBack = { nav.popBackStack() })
                 }
                 composable<SyncRoute> {
                     SyncScreen(onBack = { nav.popBackStack() })

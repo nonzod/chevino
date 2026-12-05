@@ -13,6 +13,7 @@ interface SyncDao {
     @Query("SELECT * FROM photos") suspend fun photos(): List<PhotoEntity>
     @Query("SELECT * FROM tastings") suspend fun tastings(): List<TastingEntity>
     @Query("SELECT * FROM descriptors WHERE predefined = 0") suspend fun customDescriptors(): List<DescriptorEntity>
+    @Query("SELECT * FROM descriptors") suspend fun allDescriptors(): List<DescriptorEntity>
     @Query("SELECT * FROM cellars") suspend fun cellars(): List<CellarEntity>
     @Query("SELECT * FROM cellar_members") suspend fun members(): List<CellarMemberEntity>
     @Query("SELECT * FROM cellar_movements") suspend fun movements(): List<CellarMovementEntity>
@@ -40,6 +41,10 @@ interface SyncDao {
     /** Mantiene l'impronta visiva locale quando una foto viene aggiornata dal sync. */
     @Query("SELECT id, embedding FROM photos WHERE id IN (:ids) AND embedding IS NOT NULL")
     suspend fun embeddings(ids: List<String>): List<PhotoEmbeddingRow>
+
+    @Query("DELETE FROM users WHERE id = :id") suspend fun deleteUser(id: String)
+    @Query("DELETE FROM cellars WHERE id = :id") suspend fun deleteCellarHard(id: String)
+    @Query("DELETE FROM cellar_members WHERE userId = :userId") suspend fun deleteMembersOf(userId: String)
 
     @Query("UPDATE users SET lastSyncAt = :at WHERE id = :id") suspend fun markSynced(id: String, at: Long)
 }

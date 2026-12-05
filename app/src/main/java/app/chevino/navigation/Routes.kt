@@ -16,3 +16,5 @@ import kotlinx.serialization.Serializable
 @Serializable object CellarsRoute
 @Serializable object ScanRoute
 @Serializable object SyncRoute
+@Serializable object StatsRoute
+@Serializable object BackupRoute

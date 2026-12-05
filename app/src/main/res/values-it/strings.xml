@@ -182,4 +182,35 @@
     <string name="dup_help">Lo stesso vino potrebbe essere stato inserito da due persone. Unendoli si mantengono annate, foto, bevute e bottiglie.</string>
     <string name="dup_merge">Unisci</string>
     <string name="dup_not_same">Vini diversi</string>
+    <string name="stats_title">Statistiche</string>
+    <string name="stats_everyone">Tutti</string>
+    <string name="stats_mine">Solo le mie</string>
+    <string name="stats_empty">Ancora nessun dato: aggiungi qualche vino e qualche bevuta.</string>
+    <string name="stats_wines">Vini</string>
+    <string name="stats_tastings">Bevute</string>
+    <string name="stats_avg">Media</string>
+    <string name="stats_per_month">Bevute negli ultimi 12 mesi</string>
+    <string name="stats_ratings">Voti</string>
+    <string name="stats_top_wines">I più votati</string>
+    <string name="stats_by_type">Bevute per tipo</string>
+    <string name="stats_odors">Odori più frequenti</string>
+    <string name="stats_flavors">Sapori più frequenti</string>
+    <string name="stats_authors">Chi beve di più</string>
+    <string name="stats_cellar">Cantina: %1$d bottiglie</string>
+    <string name="stats_unknown_type">Tipo non indicato</string>
+    <string name="stats_unknown_region">Regione non indicata</string>
+    <string name="backup_title">Backup e ripristino</string>
+    <string name="backup_export_title">Salva un backup</string>
+    <string name="backup_export_help">Crea un file .zip con tutti i dati e le foto, compresa la cantina personale. Conservalo in un posto sicuro (Drive, computer…).</string>
+    <string name="backup_export">Salva backup</string>
+    <string name="backup_restore_title">Ripristina</string>
+    <string name="backup_restore_help">Aggiunge i dati del backup a quelli già presenti sul telefono: non cancella nulla. Su un telefono nuovo ripristina anche la tua identità, così puoi continuare a modificare le tue bevute.</string>
+    <string name="backup_restore">Scegli un file di backup</string>
+    <string name="backup_working">Un momento…</string>
+    <string name="backup_exported">Backup salvato: %1$s, %2$s.</string>
+    <plurals name="backup_photos"><item quantity="one">%d foto</item><item quantity="other">%d foto</item></plurals>
+    <string name="backup_restored">Ripristino completato: %1$d vini, %2$d bevute e %3$d foto aggiunti o aggiornati.</string>
+    <string name="backup_identity_restored">Questo telefono ora usa l\'identità di %1$s presa dal backup.</string>
+    <string name="backup_err_invalid">Questo file non è un backup di Chevino, oppure è danneggiato.</string>
+    <string name="backup_err_generic">Qualcosa è andato storto. Riprova, o scegli un\'altra posizione.</string>
 </resources>

@@ -60,6 +60,8 @@ private enum class Tab(@StringRes val label: Int, val icon: ImageVector) {
 fun HomeScreen(
     onOpenProfile: () -> Unit,
     onOpenSync: () -> Unit,
+    onOpenStats: () -> Unit,
+    onOpenBackup: () -> Unit,
     onOpenWine: (String) -> Unit,
     onAddWine: () -> Unit,
     onManageCellars: () -> Unit,
@@ -102,18 +104,24 @@ fun HomeScreen(
             Tab.Wines -> WinesTab(onOpenWine = onOpenWine, modifier = modifier)
             Tab.Cellar -> CellarTab(onOpenWine = onOpenWine, modifier = modifier)
             Tab.Search -> SearchTab(onOpenWine = onOpenWine, modifier = modifier)
-            Tab.More -> MoreTab(onOpenProfile, onOpenSync, modifier)
+            Tab.More -> MoreTab(onOpenProfile, onOpenSync, onOpenStats, onOpenBackup, modifier)
         }
     }
 }
 
 @Composable
-private fun MoreTab(onOpenProfile: () -> Unit, onOpenSync: () -> Unit, modifier: Modifier) {
+private fun MoreTab(
+    onOpenProfile: () -> Unit,
+    onOpenSync: () -> Unit,
+    onOpenStats: () -> Unit,
+    onOpenBackup: () -> Unit,
+    modifier: Modifier,
+) {
     Column(modifier.verticalScroll(rememberScrollState())) {
         MoreItem(Icons.Outlined.Person, R.string.more_profile, onClick = onOpenProfile)
         MoreItem(Icons.Outlined.People, R.string.more_sync, onClick = onOpenSync)
-        MoreItem(Icons.AutoMirrored.Outlined.ShowChart, R.string.more_stats)
-        MoreItem(Icons.Outlined.Save, R.string.more_backup)
+        MoreItem(Icons.AutoMirrored.Outlined.ShowChart, R.string.more_stats, onClick = onOpenStats)
+        MoreItem(Icons.Outlined.Save, R.string.more_backup, onClick = onOpenBackup)
         MoreItem(Icons.Outlined.AutoAwesome, R.string.more_ai_model)
     }
 }

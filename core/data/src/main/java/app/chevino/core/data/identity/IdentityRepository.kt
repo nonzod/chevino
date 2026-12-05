@@ -57,6 +57,16 @@ class IdentityRepository @Inject constructor(
         return checkNotNull(current())
     }
 
+    /** Riprende l'identità di un backup (nuovo telefono o reinstallazione). Il deviceId resta quello attuale. */
+    suspend fun adopt(userId: String, displayName: String) {
+        require(Ids.isValid(userId)) { "userId non valido" }
+        context.identityStore.edit {
+            it[Keys.USER_ID] = userId
+            it[Keys.DISPLAY_NAME] = normalizeName(displayName).ifEmpty { it[Keys.DISPLAY_NAME].orEmpty() }
+            if (it[Keys.DEVICE_ID] == null) it[Keys.DEVICE_ID] = Ids.newId()
+        }
+    }
+
     suspend fun rename(displayName: String) {
         val name = normalizeName(displayName)
         require(name.isNotEmpty()) { "Il nome non può essere vuoto" }

@@ -184,4 +184,35 @@
     <string name="dup_help">The same wine may have been added by two people. Merging keeps all vintages, photos, tastings and bottles.</string>
     <string name="dup_merge">Merge</string>
     <string name="dup_not_same">Different wines</string>
+    <string name="stats_title">Statistics</string>
+    <string name="stats_everyone">Everyone</string>
+    <string name="stats_mine">Only mine</string>
+    <string name="stats_empty">No data yet: add a few wines and tastings.</string>
+    <string name="stats_wines">Wines</string>
+    <string name="stats_tastings">Tastings</string>
+    <string name="stats_avg">Average</string>
+    <string name="stats_per_month">Tastings in the last 12 months</string>
+    <string name="stats_ratings">Ratings</string>
+    <string name="stats_top_wines">Best rated</string>
+    <string name="stats_by_type">Tastings by type</string>
+    <string name="stats_odors">Most frequent aromas</string>
+    <string name="stats_flavors">Most frequent flavours</string>
+    <string name="stats_authors">Who tastes the most</string>
+    <string name="stats_cellar">Cellar: %1$d bottles</string>
+    <string name="stats_unknown_type">Type not set</string>
+    <string name="stats_unknown_region">Region not set</string>
+    <string name="backup_title">Backup and restore</string>
+    <string name="backup_export_title">Save a backup</string>
+    <string name="backup_export_help">Creates a .zip file with all your data and photos, including your personal cellar. Keep it somewhere safe (Drive, computer…).</string>
+    <string name="backup_export">Save backup</string>
+    <string name="backup_restore_title">Restore</string>
+    <string name="backup_restore_help">Adds the data in a backup to the data already on this phone: nothing is deleted. On a new phone, your identity is restored too, so you can keep editing your tastings.</string>
+    <string name="backup_restore">Choose a backup file</string>
+    <string name="backup_working">Working…</string>
+    <string name="backup_exported">Backup saved: %1$s, %2$s.</string>
+    <plurals name="backup_photos"><item quantity="one">%d photo</item><item quantity="other">%d photos</item></plurals>
+    <string name="backup_restored">Restore complete: %1$d wines, %2$d tastings and %3$d photos added or updated.</string>
+    <string name="backup_identity_restored">This phone now uses the identity of %1$s from the backup.</string>
+    <string name="backup_err_invalid">This file is not a Chevino backup, or it is damaged.</string>
+    <string name="backup_err_generic">Something went wrong. Try again, or choose another location.</string>
 </resources>
