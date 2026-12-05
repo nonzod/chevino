@@ -168,6 +168,12 @@ Java_app_chevino_core_llm_LlmNative_nativeFree(JNIEnv *, jobject, jlong handle) 
     free_session(reinterpret_cast<Session *>(handle));
 }
 
+/** Quanti dispositivi di calcolo sono stati caricati (0 = nessun modulo CPU trovato). */
+extern "C" JNIEXPORT jint JNICALL
+Java_app_chevino_core_llm_LlmNative_nativeDeviceCount(JNIEnv *, jobject) {
+    return (jint) ggml_backend_dev_count();
+}
+
 extern "C" JNIEXPORT jstring JNICALL
 Java_app_chevino_core_llm_LlmNative_nativeMarker(JNIEnv * env, jobject) {
     return env->NewStringUTF(mtmd_default_marker());

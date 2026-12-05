@@ -1,6 +1,7 @@
 package app.chevino.core.llm
 
 import android.content.Context
+import android.util.Log
 
 /** Accesso JNI a llama.cpp. Tutte le chiamate sono bloccanti: usarle da un thread di lavoro. */
 internal object LlmNative {
@@ -15,10 +16,15 @@ internal object LlmNative {
         if (loadError != null) return false
         return try {
             System.loadLibrary("chevino_llm")
-            nativeInit(context.applicationInfo.nativeLibraryDir)
+            val dir = context.applicationInfo.nativeLibraryDir
+            nativeInit(dir)
+            val devices = nativeDeviceCount()
+            check(devices > 0) { "nessun modulo CPU di llama.cpp in $dir" }
+            Log.i(TAG, "llama.cpp pronto: $devices dispositivi")
             initialized = true
             true
         } catch (t: Throwable) {
+            Log.e(TAG, "AI non disponibile", t)
             loadError = t
             false
         }
@@ -32,4 +38,7 @@ internal object LlmNative {
     external fun nativeCancel(handle: Long)
     external fun nativeFree(handle: Long)
     private external fun nativeMarker(): String
+    private external fun nativeDeviceCount(): Int
+
+    private const val TAG = "ChevinoLlm"
 }

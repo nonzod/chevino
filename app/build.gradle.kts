@@ -8,6 +8,10 @@ plugins {
 }
 
 android {
+    // llama.cpp carica i moduli CPU (libggml-cpu-*.so) da nativeLibraryDir: vanno estratti dall'APK.
+    packaging {
+        jniLibs { useLegacyPackaging = true }
+    }
     namespace = "app.chevino"
     compileSdk = 36
 

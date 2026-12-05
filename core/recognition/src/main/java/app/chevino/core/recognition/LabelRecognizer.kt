@@ -57,6 +57,7 @@ class LabelRecognizer @Inject constructor(
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
+                android.util.Log.w("ChevinoAI", "riconoscimento AI fallito", e)
                 null
             }
             if (ai != null && !ai.isEmpty) {
@@ -78,6 +79,7 @@ class LabelRecognizer @Inject constructor(
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
+            android.util.Log.w("ChevinoAI", "verifica AI fallita", e)
             null
         }
     }
