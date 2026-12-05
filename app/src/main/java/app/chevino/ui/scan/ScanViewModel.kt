@@ -37,6 +37,10 @@ data class ScanUiState(
     val selectedMatchId: String? = null,
     val saving: Boolean = false,
     val showErrors: Boolean = false,
+    /** Il modello AI è installato e attivo. */
+    val aiAvailable: Boolean = false,
+    /** Durante l'analisi: il modello AI potrebbe essere al lavoro (attesa più lunga). */
+    val aiMayRun: Boolean = false,
 ) {
     val lowConfidence: Boolean get() = confidence < LabelParser.LOW_CONFIDENCE
     val yearValid: Boolean
@@ -66,12 +70,16 @@ class ScanViewModel @Inject constructor(
         _state.value = ScanUiState()
     }
 
-    fun analyze() {
+    private var analysis: kotlinx.coroutines.Job? = null
+
+    /** [forceAi]: richiesta esplicita di usare il modello AI anche se l'OCR ha trovato qualcosa. */
+    fun analyze(forceAi: Boolean = false) {
         val shots = _state.value.shots
         if (shots.isEmpty()) return
-        _state.update { it.copy(step = ScanStep.Analyzing) }
-        viewModelScope.launch {
-            val result = recognizer.recognize(shots)
+        val ai = recognizer.aiAvailable()
+        _state.update { it.copy(step = ScanStep.Analyzing, aiAvailable = ai, aiMayRun = ai) }
+        analysis = viewModelScope.launch {
+            val result = recognizer.recognize(shots, forceAi = forceAi)
             val draft = result.guess.toDraft()
             val matches = wines.findSimilar(draft).map { it.first }
             _state.update {
@@ -82,12 +90,19 @@ class ScanViewModel @Inject constructor(
                     ocrTexts = result.ocrTexts,
                     confidence = result.guess.confidence,
                     source = result.source,
+                    aiMayRun = false,
                     matches = matches,
                     // Somiglianza alta: proponiamo già il vino esistente.
                     selectedMatchId = matches.firstOrNull()?.takeIf { m -> isStrongMatch(m, draft) }?.id,
                 )
             }
         }
+    }
+
+    /** Interrompe l'analisi (es. il modello AI ci mette troppo) e torna agli scatti. */
+    fun cancelAnalysis() {
+        analysis?.cancel()
+        _state.update { it.copy(step = ScanStep.Capture, aiMayRun = false) }
     }
 
     private fun isStrongMatch(w: WineEntity, d: WineDraft): Boolean {

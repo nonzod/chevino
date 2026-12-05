@@ -1,5 +1,6 @@
 package app.chevino.navigation
 
+import app.chevino.ui.aimodel.AiModelScreen
 import app.chevino.ui.stats.StatsScreen
 import app.chevino.ui.backup.BackupScreen
 import app.chevino.ui.sync.SyncScreen
@@ -50,6 +51,7 @@ fun ChevinoNavHost(viewModel: StartViewModel = hiltViewModel()) {
                         onOpenSync = { nav.navigate(SyncRoute) },
                         onOpenStats = { nav.navigate(StatsRoute) },
                         onOpenBackup = { nav.navigate(BackupRoute) },
+                        onOpenAiModel = { nav.navigate(AiModelRoute) },
                         onOpenWine = { nav.navigate(WineDetailRoute(it)) },
                         onAddWine = { nav.navigate(ScanRoute) },
                         onManageCellars = { nav.navigate(CellarsRoute) },
@@ -64,6 +66,9 @@ fun ChevinoNavHost(viewModel: StartViewModel = hiltViewModel()) {
                 }
                 composable<CellarsRoute> {
                     CellarsScreen(onBack = { nav.popBackStack() })
+                }
+                composable<AiModelRoute> {
+                    AiModelScreen(onBack = { nav.popBackStack() })
                 }
                 composable<StatsRoute> {
                     StatsScreen(onBack = { nav.popBackStack() }, onOpenWine = { nav.navigate(WineDetailRoute(it)) })

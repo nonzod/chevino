@@ -18,3 +18,4 @@ import kotlinx.serialization.Serializable
 @Serializable object SyncRoute
 @Serializable object StatsRoute
 @Serializable object BackupRoute
+@Serializable object AiModelRoute

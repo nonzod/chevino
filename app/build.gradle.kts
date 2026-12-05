@@ -42,6 +42,7 @@ dependencies {
     implementation(project(":core:data"))
     implementation(project(":core:recognition"))
     implementation(project(":core:sync"))
+    implementation(project(":core:llm"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

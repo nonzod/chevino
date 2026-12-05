@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -101,6 +102,16 @@ fun ScanScreen(
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     CircularProgressIndicator()
                     Text(stringResource(R.string.scan_analyzing))
+                    if (state.aiMayRun) {
+                        Text(
+                            stringResource(R.string.scan_ai_wait),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 32.dp),
+                        )
+                        TextButton(onClick = viewModel::cancelAnalysis) { Text(stringResource(R.string.cancel)) }
+                    }
                 }
             }
             ScanStep.Review -> ReviewStep(state, viewModel, modifier)
@@ -213,7 +224,16 @@ private fun ReviewStep(state: ScanUiState, viewModel: ScanViewModel, modifier: M
         if (state.source == RecognitionResult.Source.AI) {
             InfoCard(Icons.Outlined.AutoAwesome, stringResource(R.string.scan_ai_used))
         } else if (state.lowConfidence) {
-            InfoCard(Icons.Outlined.Warning, stringResource(R.string.scan_low_confidence))
+            InfoCard(
+                Icons.Outlined.Warning,
+                stringResource(if (state.aiAvailable) R.string.scan_low_confidence else R.string.scan_low_confidence_no_ai),
+            )
+        }
+        if (state.source == RecognitionResult.Source.OCR && state.aiAvailable) {
+            OutlinedButton(onClick = { viewModel.analyze(forceAi = true) }) {
+                Icon(Icons.Outlined.AutoAwesome, null)
+                Text(stringResource(R.string.scan_try_ai), Modifier.padding(start = 8.dp))
+            }
         }
 
         if (state.matches.isNotEmpty()) {

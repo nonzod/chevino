@@ -38,20 +38,59 @@ class LabelRecognizer @Inject constructor(
 
     fun parse(page: OcrPage): LabelGuess = parser.parse(page)
 
-    /** [photos]: la prima è il fronte (etichetta principale), le altre retro/dettagli. */
-    suspend fun recognize(photos: List<Uri>, allowAi: Boolean = true): RecognitionResult = withContext(Dispatchers.Default) {
+    /** true se il modello AI è installato e attivo. */
+    fun aiAvailable(): Boolean = aiFallback.isAvailable()
+
+    /**
+     * [photos]: la prima è il fronte (etichetta principale), le altre retro/dettagli.
+     * [forceAi]: usa il modello AI anche se l'OCR sembra aver funzionato (richiesta esplicita).
+     */
+    suspend fun recognize(photos: List<Uri>, allowAi: Boolean = true, forceAi: Boolean = false): RecognitionResult = withContext(Dispatchers.Default) {
         val pages = photos.map { runCatching { ocr.read(it) }.getOrDefault(OcrPage(emptyList())) }
         val guess = pages.map(parser::parse).reduceOrNull { acc, g -> acc.mergedWith(g) } ?: LabelGuess()
         val texts = pages.map { it.text }
 
-        if (allowAi && guess.confidence < LabelParser.LOW_CONFIDENCE && photos.isNotEmpty() && aiFallback.isAvailable()) {
-            val ai = runCatching { aiFallback.recognize(photos.first(), texts.firstOrNull().orEmpty()) }.getOrNull()
+        val weak = guess.confidence < LabelParser.LOW_CONFIDENCE
+        if (allowAi && (weak || forceAi) && photos.isNotEmpty() && aiFallback.isAvailable()) {
+            val ai = try {
+                aiFallback.recognize(photos.first(), texts.firstOrNull().orEmpty())?.let(::normalizeAi)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
             if (ai != null && !ai.isEmpty) {
                 // L'AI vince sui campi che trova; l'OCR completa quelli mancanti.
                 return@withContext RecognitionResult(ai.mergedWith(guess), texts, RecognitionResult.Source.AI)
             }
         }
         RecognitionResult(guess, texts, RecognitionResult.Source.OCR)
+    }
+
+    /** Allinea la risposta del modello al dizionario: denominazione ufficiale, regione, paese, tipo. */
+    internal fun normalizeAi(ai: LabelGuess): LabelGuess {
+        val fromDict = if (ai.denomination.isBlank()) LabelGuess()
+        else parser.parse(OcrPage(listOf(OcrLine(ai.denomination, 1f))))
+        val denomination = fromDict.denomination.ifBlank { ai.denomination.takeUnless { GENERIC_DENOMINATION.matches(it.trim()) }.orEmpty() }
+        val known = dictionary.grapes.map { it.second.name }
+        return ai.copy(
+            producer = Text.smartCase(ai.producer),
+            name = Text.smartCase(ai.name),
+            denomination = denomination,
+            region = ai.region.ifBlank { fromDict.region },
+            country = ai.country.ifBlank { fromDict.country },
+            type = ai.type ?: fromDict.type,
+            grapes = ai.grapes.map { g -> known.firstOrNull { Text.normalize(it) == Text.normalize(g) } ?: Text.smartCase(g) },
+            confidence = maxOf(ai.confidence, 0.7f),
+        )
+    }
+
+    private companion object {
+        /** Solo la classe, senza nome: "Denominazione di Origine Controllata", "AOC"… */
+        val GENERIC_DENOMINATION = Regex(
+            "(?i)(denominazione di origine (controllata|protetta)( e garantita)?|indicazione geografica tipica|" +
+                "appellation( d'origine)? contr[oô]l[ée]e|d\\.?o\\.?c\\.?g?\\.?|i\\.?g\\.?t\\.?|a\\.?o\\.?c\\.?|vin de france|vino)",
+        )
     }
 }
 

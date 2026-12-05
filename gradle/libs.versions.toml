@@ -60,6 +60,7 @@ androidx-work-runtime = { module = "androidx.work:work-runtime-ktx", version.ref
 guava = { module = "com.google.guava:guava", version.ref = "guava" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+androidx-test-runner = { module = "androidx.test:runner", version = "1.6.2" }
 androidx-test-core = { module = "androidx.test:core-ktx", version.ref = "androidxTestCore" }
 room-testing = { module = "androidx.room:room-testing", version.ref = "room" }
 

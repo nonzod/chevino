@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_download_channel">AI model download</string>
+    <string name="ai_download_title">Downloading the label recognition model</string>
+</resources>

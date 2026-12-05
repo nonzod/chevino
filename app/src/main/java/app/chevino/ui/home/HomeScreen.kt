@@ -62,6 +62,7 @@ fun HomeScreen(
     onOpenSync: () -> Unit,
     onOpenStats: () -> Unit,
     onOpenBackup: () -> Unit,
+    onOpenAiModel: () -> Unit,
     onOpenWine: (String) -> Unit,
     onAddWine: () -> Unit,
     onManageCellars: () -> Unit,
@@ -104,7 +105,7 @@ fun HomeScreen(
             Tab.Wines -> WinesTab(onOpenWine = onOpenWine, modifier = modifier)
             Tab.Cellar -> CellarTab(onOpenWine = onOpenWine, modifier = modifier)
             Tab.Search -> SearchTab(onOpenWine = onOpenWine, modifier = modifier)
-            Tab.More -> MoreTab(onOpenProfile, onOpenSync, onOpenStats, onOpenBackup, modifier)
+            Tab.More -> MoreTab(onOpenProfile, onOpenSync, onOpenStats, onOpenBackup, onOpenAiModel, modifier)
         }
     }
 }
@@ -115,6 +116,7 @@ private fun MoreTab(
     onOpenSync: () -> Unit,
     onOpenStats: () -> Unit,
     onOpenBackup: () -> Unit,
+    onOpenAiModel: () -> Unit,
     modifier: Modifier,
 ) {
     Column(modifier.verticalScroll(rememberScrollState())) {
@@ -122,7 +124,7 @@ private fun MoreTab(
         MoreItem(Icons.Outlined.People, R.string.more_sync, onClick = onOpenSync)
         MoreItem(Icons.AutoMirrored.Outlined.ShowChart, R.string.more_stats, onClick = onOpenStats)
         MoreItem(Icons.Outlined.Save, R.string.more_backup, onClick = onOpenBackup)
-        MoreItem(Icons.Outlined.AutoAwesome, R.string.more_ai_model)
+        MoreItem(Icons.Outlined.AutoAwesome, R.string.more_ai_model, onClick = onOpenAiModel)
     }
 }
 
