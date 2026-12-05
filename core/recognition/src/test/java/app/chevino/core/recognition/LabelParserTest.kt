@@ -7,11 +7,17 @@ import org.junit.Test
 import java.io.File
 
 class LabelParserTest {
-    private val dict = WineDictionary.fromJson(
-        File("src/main/assets/denominations.json").readText(),
-        File("src/main/assets/grapes.json").readText(),
-    )
-    private val parser = LabelParser(dict, currentYear = 2026)
+    private val parser = newParser()
+
+    companion object {
+        fun newParser() = LabelParser(
+            WineDictionary.fromJson(
+                File("src/main/assets/denominations.json").readText(),
+                File("src/main/assets/grapes.json").readText(),
+            ),
+            currentYear = 2026,
+        )
+    }
 
     private fun page(vararg lines: Pair<String, Float>) = OcrPage(lines.map { OcrLine(it.first, it.second) })
 
@@ -208,6 +214,26 @@ class LabelParserTest {
     }
 }
 
+class ProducerPrefixTest {
+    private val parser = LabelParserTest.newParser()
+
+    private fun page(vararg lines: Pair<String, Float>) = OcrPage(lines.map { OcrLine(it.first, it.second) })
+
+    @Test
+    fun `azienda agraria in piccolo è il produttore, il nome grande è il vino`() {
+        val g = parser.parse(page("SASSO ROSSO" to 60f, "Toscana IGT" to 20f, "2020" to 25f, "Azienda Agraria Bianchi" to 12f))
+        assertEquals("Azienda Agraria Bianchi", g.producer)
+        assertEquals("Sasso Rosso", Text.smartCase(g.name))
+    }
+
+    @Test
+    fun `abbreviazioni Az Agr e Coop`() {
+        assertEquals("Az. Agr. Rossi Mario", parser.parse(page("Vigna Alta" to 50f, "Az. Agr. Rossi Mario" to 14f)).producer)
+        assertEquals("Coop. Valli Unite", parser.parse(page("Ottavio Rube" to 50f, "Coop. Valli Unite" to 14f)).producer)
+        assertEquals("Cantina Sociale di Cembra", parser.parse(page("Müller Thurgau" to 40f, "Cantina Sociale di Cembra" to 15f)).producer)
+    }
+}
+
 class FixProducerNameTest {
     @Test
     fun `Château da solo diventa produttore completo`() {
@@ -215,5 +241,15 @@ class FixProducerNameTest {
         assertEquals("Château Margaux" to "", LabelRecognizer.fixProducerName("", "Château Margaux"))
         assertEquals("Domaine de la Romanée-Conti" to "", LabelRecognizer.fixProducerName("Domaine de la", "Romanée-Conti"))
         assertEquals("Tenuta San Guido" to "Sassicaia", LabelRecognizer.fixProducerName("Tenuta San Guido", "Sassicaia"))
+    }
+
+    @Test
+    fun `forme societarie senza nome`() {
+        for (s in listOf("Azienda Agricola", "Az. Agr.", "Coop.", "Società Agricola", "Cantina Sociale", "AZIENDA AGRARIA")) {
+            assertTrue(s, LabelRecognizer.isBareLegalForm(s))
+        }
+        for (s in listOf("Azienda Agricola Rossi", "Coop. Valli Unite", "Tenuta San Guido")) {
+            assertTrue(s, !LabelRecognizer.isBareLegalForm(s))
+        }
     }
 }

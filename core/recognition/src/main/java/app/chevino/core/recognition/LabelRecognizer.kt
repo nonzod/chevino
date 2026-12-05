@@ -53,7 +53,7 @@ class LabelRecognizer @Inject constructor(
         val weak = guess.confidence < LabelParser.LOW_CONFIDENCE
         if (allowAi && (weak || forceAi) && photos.isNotEmpty() && aiFallback.isAvailable()) {
             val ai = try {
-                aiFallback.recognize(photos.first(), texts.firstOrNull().orEmpty())?.let(::normalizeAi)
+                aiFallback.recognize(photos.first(), texts.firstOrNull().orEmpty())?.let(::normalizeAi)?.completedWith(guess)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -76,6 +76,8 @@ class LabelRecognizer @Inject constructor(
         if (photos.isEmpty() || !aiFallback.isAvailable()) return@withContext null
         try {
             aiFallback.validate(photos.first(), proposed, ocrTexts.firstOrNull().orEmpty())?.let(::normalizeAi)
+                ?.completedWith(proposed)
+                ?.completedWith(ocrTexts.firstOrNull()?.let { parse(OcrPage(it.lines().map { l -> OcrLine(l, 1f) })) } ?: LabelGuess())
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -88,7 +90,11 @@ class LabelRecognizer @Inject constructor(
     internal fun normalizeAi(ai: LabelGuess): LabelGuess {
         val fromDict = if (ai.denomination.isBlank()) LabelGuess()
         else parser.parse(OcrPage(listOf(OcrLine(ai.denomination, 1f))))
-        val denomination = fromDict.denomination.ifBlank { ai.denomination.takeUnless { GENERIC_DENOMINATION.matches(it.trim()) }.orEmpty() }
+        val denomination = fromDict.denomination.ifBlank {
+            ai.denomination.takeUnless {
+                GENERIC_DENOMINATION.matches(it.trim()) || Text.normalize(it) == Text.normalize(ai.name)
+            }.orEmpty()
+        }
         val known = dictionary.grapes.map { it.second.name }
         val (producer, name) = fixProducerName(Text.smartCase(ai.producer), Text.smartCase(ai.name))
         return ai.copy(
@@ -103,7 +109,26 @@ class LabelRecognizer @Inject constructor(
         )
     }
 
+    /**
+     * Se il modello ha dato come produttore solo la forma societaria ("Azienda Agricola", "Coop."),
+     * si usa il produttore completo di [other] quando lo contiene o la estende.
+     */
+    private fun LabelGuess.completedWith(other: LabelGuess): LabelGuess {
+        if (!isBareLegalForm(producer)) return this
+        val candidate = other.producer.trim()
+        if (candidate.isBlank() || isBareLegalForm(candidate)) return this
+        return copy(producer = candidate)
+    }
+
     internal companion object {
+        private val bareLegalForm = Regex(
+            "(?:azienda(?: agricola| agraria| vitivinicola)?|az\\.?(?: ?agr(?:icola|aria)?\\.?)?|soc(?:ieta)?\\.? ?agr(?:icola)?\\.?|" +
+                "societa agricola|coop(?:erativa)?\\.?(?: agricola)?|cantina sociale|cantina|cantine|tenuta|fattoria|podere|" +
+                "chateau|domaine|bodega|consorzio|produttori|viticoltori|winery|estate)",
+        )
+
+        fun isBareLegalForm(s: String): Boolean = bareLegalForm.matches(Text.normalize(s).trim().trimEnd('.', ','))
+
         private val estateWords = setOf("chateau", "domaine", "clos", "maison", "tenuta", "cantina", "cantine", "bodega", "bodegas", "quinta", "weingut", "castello", "fattoria", "podere")
         private val articles = setOf("de", "du", "des", "la", "le", "les", "l", "d", "di", "del", "della")
 

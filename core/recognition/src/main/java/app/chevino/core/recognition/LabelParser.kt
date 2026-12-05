@@ -142,6 +142,17 @@ class LabelParser(private val dict: WineDictionary, private val currentYear: Int
         "marchesi", "marchese", "conti", "conte", "principe", "baroni", "barone", "agricola", "vigneti", "vignaioli",
         "chateau", "domaine", "clos", "maison", "mas", "bodega", "bodegas", "quinta", "weingut", "schloss",
         "winery", "estate", "estates", "vineyards", "cellars", "wines", "famiglia", "fratelli", "f.lli",
+        "azienda", "agraria", "az", "coop", "cooperativa", "consorzio", "viticoltori", "produttori", "societa",
+    )
+
+    /**
+     * Righe che iniziano con una forma societaria: sono il produttore anche se scritte in piccolo
+     * (es. "Az. Agr. Rossi", "Azienda Agraria Bianchi", "Coop. Valli Unite", "Cantina Sociale di ...").
+     */
+    private val producerPrefix = Regex(
+        "^(?:azienda (?:agricola|agraria|vitivinicola)|az\\.? ?agr(?:icola|aria)?\\.?|az\\.|coop(?:erativa)?\\.?|" +
+            "soc(?:ieta)?\\.? ?(?:agr(?:icola)?|coop(?:erativa)?)\\.?|cantina sociale|cantine sociali|consorzio|" +
+            "produttori|viticoltori|vignaioli|fattoria|tenuta|podere|cascina)\\b",
     )
     private val bottledBy = Regex(
         "(?:imbottigliat[oa](?: all'origine)?(?: in zona di produzione)?|prodott[oa] e imbottigliat[oa]|bottled|estate bottled|" +
@@ -155,6 +166,8 @@ class LabelParser(private val dict: WineDictionary, private val currentYear: Int
     )
 
     private fun findProducer(lines: List<Line>, denomination: Map.Entry<String, Denomination>?): String? {
+        lines.firstOrNull { l -> !isNoise(l.norm) && l.norm.length <= 60 && producerPrefix.containsMatchIn(l.norm) }
+            ?.let { return clean(it.raw) }
         val keywordLine = lines
             .filter { l -> !isNoise(l.norm) && producerKeywords.any { Text.findWord(l.norm, it) >= 0 } }
             .filter { l -> l.norm.length <= 45 }

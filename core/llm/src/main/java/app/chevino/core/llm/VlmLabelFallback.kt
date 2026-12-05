@@ -67,6 +67,10 @@ class VlmLabelFallback @Inject constructor(
                 "producer = who makes the wine: the winery or estate with its full name " +
                 "(French labels: the whole \"Château X\" or \"Domaine X\" is the producer, never just \"Château\"; " +
                 "Italian labels: Tenuta, Cantina, Azienda Agricola, Marchesi, or the name after \"imbottigliato da\"). " +
+                "Text written in cursive or handwriting-style script (like a signature) is the producer's name. " +
+                "Any text starting with \"Azienda Agricola\", \"Azienda Agraria\", \"Az.\", \"Az. Agr.\", \"Soc. Agr.\", " +
+                "\"Coop\", \"Cooperativa\", \"Cantina Sociale\", \"Consorzio\", \"Produttori\" or \"Viticoltori\" is the producer, " +
+                "even if printed small; then the biggest other text is usually the wine name. " +
                 "name = the wine's own name (e.g. \"Sassicaia\", \"La Tâche\", \"Tignanello\"); for Bordeaux châteaux it is usually empty " +
                 "or a second wine name. denomination = the appellation (e.g. \"Margaux\", \"Barolo DOCG\"), never a classification " +
                 "like \"Grand Cru Classé\" or \"Grand Vin\"."
