@@ -214,7 +214,6 @@
     <string name="backup_err_invalid">Questo file non è un backup di Chevino, oppure è danneggiato.</string>
     <string name="backup_err_generic">Qualcosa è andato storto. Riprova, o scegli un\'altra posizione.</string>
     <string name="scan_low_confidence_no_ai">L\'etichetta è stata letta solo in parte: controlla i campi. Per le etichette difficili puoi installare il modello AI da Altro → Modello di riconoscimento etichette.</string>
-    <string name="scan_try_ai">Riconosci con l\'AI</string>
     <string name="scan_ai_wait">Se l\'etichetta è difficile, il modello AI può impiegare fino a un minuto.</string>
     <string name="ai_title">Modello di riconoscimento etichette</string>
     <string name="ai_intro">Quando il riconoscimento del testo non basta (caratteri decorativi, etichette insolite), Chevino può usare un piccolo modello AI che legge la foto direttamente sul telefono.</string>
@@ -237,4 +236,19 @@
     <string name="ai_delete_confirm">Eliminare il modello AI? Potrai scaricarlo di nuovo in seguito.</string>
     <string name="ai_err_checksum">Il file scaricato era danneggiato ed è stato scartato. Riprova.</string>
     <string name="ai_err_download">Il download non è stato completato. Riprova.</string>
+    <string name="field_denomination">Denominazione</string>
+    <string name="field_vintage">Annata</string>
+    <string name="scan_swap_producer_name">Scambia produttore e nome</string>
+    <string name="scan_empty_value">(vuoto)</string>
+    <string name="scan_validate_ai">Verifica con l\'AI</string>
+    <string name="scan_validate_help">L\'AI confronta i campi con la foto e propone le correzioni (circa 20–30 secondi).</string>
+    <string name="scan_validating">L\'AI sta controllando l\'etichetta…</string>
+    <string name="scan_validate_confirmed">L\'AI conferma i campi.</string>
+    <string name="scan_validate_failed">La verifica non è riuscita. Riprova o correggi i campi a mano.</string>
+    <string name="scan_validate_suggestions">Correzioni dell\'AI: scegli quali applicare</string>
+    <string name="scan_validate_apply">Applica</string>
+    <string name="scan_validate_ignore">Ignora</string>
+    <string name="scan_texts_title">Testi letti sull\'etichetta</string>
+    <string name="scan_texts_help">Tocca un testo per metterlo nel campo giusto.</string>
+    <string name="scan_move_to">Metti in</string>
 </resources>

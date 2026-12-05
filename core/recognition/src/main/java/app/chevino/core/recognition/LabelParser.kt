@@ -159,7 +159,7 @@ class LabelParser(private val dict: WineDictionary, private val currentYear: Int
             .filter { l -> !isNoise(l.norm) && producerKeywords.any { Text.findWord(l.norm, it) >= 0 } }
             .filter { l -> l.norm.length <= 45 }
             .maxByOrNull { it.rel }
-        if (keywordLine != null && keywordLine.rel >= 0.2f) return clean(keywordLine.raw)
+        if (keywordLine != null && keywordLine.rel >= 0.2f) return withContinuation(lines, keywordLine, denomination)
 
         for (l in lines) {
             val m = bottledBy.find(l.norm) ?: continue
@@ -170,7 +170,34 @@ class LabelParser(private val dict: WineDictionary, private val currentYear: Int
             val cleaned = clean(who.replace(legalNoise, " ").replace(Regex("^(?i)(dall'|dalla |dal |da |by |par |por |von )"), ""))
             if (cleaned.length >= 3 && denomination?.key != Text.normalize(cleaned)) return cleaned
         }
-        return keywordLine?.let { clean(it.raw) }
+        return keywordLine?.let { withContinuation(lines, it, denomination) }
+    }
+
+    private val producerArticles = setOf("de", "du", "des", "la", "le", "les", "l", "d", "di", "del", "della", "dei", "degli", "delle", "da", "do", "dos")
+
+    /**
+     * Sulle etichette francesi "Château" o "Domaine de la" stanno spesso da soli su una riga e il nome
+     * della tenuta sulla riga dopo: in quel caso il produttore è l'unione delle due.
+     */
+    private fun isKeywordOnly(line: Line): Boolean {
+        val words = line.norm.split(' ', '\'').filter { it.isNotBlank() }
+        return words.isNotEmpty() && words.all { it in producerKeywords || it in producerArticles } &&
+            words.any { it in producerKeywords }
+    }
+
+    private fun withContinuation(lines: List<Line>, line: Line, denomination: Map.Entry<String, Denomination>?): String {
+        val i = lines.indexOf(line)
+        if (!isKeywordOnly(line)) {
+            // "DOMAINE DE LA" sopra, "ROMANÉE-CONTI" qui: si antepone.
+            val before = lines.getOrNull(i - 1)?.takeIf(::isKeywordOnly) ?: return clean(line.raw)
+            return clean(Text.smartCase(clean(before.raw)) + " " + Text.smartCase(clean(line.raw)))
+        }
+        val next = sequenceOf(lines.getOrNull(i + 1), lines.getOrNull(i - 1)).filterNotNull().firstOrNull { l ->
+            !isNoise(l.norm) && !hasMarker(l.norm) && l.norm.any(Char::isLetter) && yearRegex.find(l.norm) == null &&
+                (denomination == null || l.norm != denomination.key) && !isTypeWordOnly(l.norm) && l.norm.length <= 40
+        } ?: return clean(line.raw)
+        val (first, second) = if (lines.indexOf(next) > i) line to next else next to line
+        return clean(Text.smartCase(clean(first.raw)) + " " + Text.smartCase(clean(second.raw)))
     }
 
     // ---------- Nome ----------
@@ -212,6 +239,9 @@ class LabelParser(private val dict: WineDictionary, private val currentYear: Int
         "rosso", "bianco", "rosato", "brut", "extra brut", "extra dry", "dry", "sec", "demi-sec", "dosaggio zero", "pas dose",
         "spumante", "red wine", "white wine", "vino rosso", "vino bianco", "riserva", "superiore", "classico", "reserva",
         "gran reserva", "crianza", "vin rouge", "vin blanc", "metodo classico", "methode traditionnelle", "frizzante",
+        "grand vin", "grand vin de bordeaux", "vin de bordeaux", "grand vin de bourgogne", "grand cru", "premier cru",
+        "1er cru", "cru classe", "grand cru classe", "premier grand cru classe", "cuvee", "vieilles vignes", "vin de france",
+        "proprietaire", "proprietaire recoltant", "recoltant", "negociant", "negociant eleveur", "monopole",
     )
 
     private fun isTypeWordOnly(norm: String) = norm in typeOnlyWords

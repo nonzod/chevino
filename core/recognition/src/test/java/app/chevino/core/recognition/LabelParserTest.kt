@@ -159,4 +159,61 @@ class LabelParserTest {
         assertTrue(g.isEmpty)
         assertEquals(0f, g.confidence)
     }
+
+    @Test
+    fun `Château da solo su una riga si unisce al nome della tenuta`() {
+        val g = parser.parse(
+            page(
+                "Château" to 50f,
+                "LA FLEUR MORANGE" to 48f,
+                "SAINT-ÉMILION GRAND CRU" to 30f,
+                "Appellation Saint-Émilion Grand Cru Contrôlée" to 14f,
+                "2015" to 60f,
+                "Mis en bouteille au château" to 16f,
+            ),
+        )
+        assertEquals("Château La Fleur Morange", g.producer)
+        assertTrue("nome: ${g.name}", g.name.isBlank() || "Fleur" !in g.name)
+        assertEquals(2015, g.vintage)
+    }
+
+    @Test
+    fun `Grand Vin non è il nome del vino`() {
+        val g = parser.parse(
+            page(
+                "GRAND VIN" to 40f,
+                "CHÂTEAU MARGAUX" to 60f,
+                "PREMIER GRAND CRU CLASSÉ" to 20f,
+                "MARGAUX" to 30f,
+                "APPELLATION MARGAUX CONTRÔLÉE" to 14f,
+                "2010" to 40f,
+            ),
+        )
+        assertEquals("CHÂTEAU MARGAUX".let { Text.smartCase(it) }, Text.smartCase(g.producer))
+        assertTrue("nome: ${g.name}", g.name.isBlank() || !g.name.contains("Grand", ignoreCase = true))
+    }
+
+    @Test
+    fun `Domaine de la su una riga e tenuta sotto`() {
+        val g = parser.parse(
+            page(
+                "DOMAINE DE LA" to 30f,
+                "ROMANÉE-CONTI" to 34f,
+                "LA TÂCHE" to 60f,
+                "2018" to 30f,
+            ),
+        )
+        assertEquals("Domaine de la Romanée-Conti", g.producer)
+        assertEquals("La Tâche", Text.smartCase(g.name))
+    }
+}
+
+class FixProducerNameTest {
+    @Test
+    fun `Château da solo diventa produttore completo`() {
+        assertEquals("Château La Fleur Morange" to "", LabelRecognizer.fixProducerName("Château", "La Fleur Morange"))
+        assertEquals("Château Margaux" to "", LabelRecognizer.fixProducerName("", "Château Margaux"))
+        assertEquals("Domaine de la Romanée-Conti" to "", LabelRecognizer.fixProducerName("Domaine de la", "Romanée-Conti"))
+        assertEquals("Tenuta San Guido" to "Sassicaia", LabelRecognizer.fixProducerName("Tenuta San Guido", "Sassicaia"))
+    }
 }

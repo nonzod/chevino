@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -229,12 +228,6 @@ private fun ReviewStep(state: ScanUiState, viewModel: ScanViewModel, modifier: M
                 stringResource(if (state.aiAvailable) R.string.scan_low_confidence else R.string.scan_low_confidence_no_ai),
             )
         }
-        if (state.source == RecognitionResult.Source.OCR && state.aiAvailable) {
-            OutlinedButton(onClick = { viewModel.analyze(forceAi = true) }) {
-                Icon(Icons.Outlined.AutoAwesome, null)
-                Text(stringResource(R.string.scan_try_ai), Modifier.padding(start = 8.dp))
-            }
-        }
 
         if (state.matches.isNotEmpty()) {
             Text(stringResource(R.string.scan_matches), style = MaterialTheme.typography.titleMedium)
@@ -259,6 +252,7 @@ private fun ReviewStep(state: ScanUiState, viewModel: ScanViewModel, modifier: M
                 modifier = Modifier.fillMaxWidth(),
             )
         } else {
+            if (state.aiAvailable) AiValidation(state, viewModel)
             WineForm(
                 draft = state.draft,
                 onChange = viewModel::updateDraft,
@@ -266,7 +260,9 @@ private fun ReviewStep(state: ScanUiState, viewModel: ScanViewModel, modifier: M
                 year = state.year,
                 yearValid = state.yearValid,
                 onYearChange = viewModel::onYearChange,
+                onSwapProducerName = viewModel::swapProducerName,
             )
+            RecognizedTexts(state, viewModel)
         }
     }
 }

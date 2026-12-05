@@ -67,15 +67,31 @@ class LabelRecognizer @Inject constructor(
         RecognitionResult(guess, texts, RecognitionResult.Source.OCR)
     }
 
+    /**
+     * Chiede al modello AI di controllare una lettura già fatta (OCR o correzioni dell'utente)
+     * e di correggerne i campi, soprattutto produttore e nome scambiati. null se non disponibile o fallito.
+     */
+    suspend fun validate(photos: List<Uri>, proposed: LabelGuess, ocrTexts: List<String>): LabelGuess? = withContext(Dispatchers.Default) {
+        if (photos.isEmpty() || !aiFallback.isAvailable()) return@withContext null
+        try {
+            aiFallback.validate(photos.first(), proposed, ocrTexts.firstOrNull().orEmpty())?.let(::normalizeAi)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     /** Allinea la risposta del modello al dizionario: denominazione ufficiale, regione, paese, tipo. */
     internal fun normalizeAi(ai: LabelGuess): LabelGuess {
         val fromDict = if (ai.denomination.isBlank()) LabelGuess()
         else parser.parse(OcrPage(listOf(OcrLine(ai.denomination, 1f))))
         val denomination = fromDict.denomination.ifBlank { ai.denomination.takeUnless { GENERIC_DENOMINATION.matches(it.trim()) }.orEmpty() }
         val known = dictionary.grapes.map { it.second.name }
+        val (producer, name) = fixProducerName(Text.smartCase(ai.producer), Text.smartCase(ai.name))
         return ai.copy(
-            producer = Text.smartCase(ai.producer),
-            name = Text.smartCase(ai.name),
+            producer = producer,
+            name = name,
             denomination = denomination,
             region = ai.region.ifBlank { fromDict.region },
             country = ai.country.ifBlank { fromDict.country },
@@ -85,7 +101,23 @@ class LabelRecognizer @Inject constructor(
         )
     }
 
-    private companion object {
+    internal companion object {
+        private val estateWords = setOf("chateau", "domaine", "clos", "maison", "tenuta", "cantina", "cantine", "bodega", "bodegas", "quinta", "weingut", "castello", "fattoria", "podere")
+        private val articles = setOf("de", "du", "des", "la", "le", "les", "l", "d", "di", "del", "della")
+
+        /**
+         * Errori tipici sulle etichette francesi: produttore = "Château" e nome = "La Fleur Morange",
+         * oppure produttore vuoto e nome = "Château Margaux". Il nome della tenuta è il produttore.
+         */
+        fun fixProducerName(producer: String, name: String): Pair<String, String> {
+            val words = Text.normalize(producer).split(' ', '\'').filter { it.isNotBlank() }
+            val onlyKeyword = words.isNotEmpty() && words.all { it in estateWords || it in articles } && words.any { it in estateWords }
+            if (onlyKeyword && name.isNotBlank()) return "$producer $name".trim() to ""
+            val nameFirst = Text.normalize(name).substringBefore(' ')
+            if (producer.isBlank() && nameFirst in estateWords) return name to ""
+            return producer to name
+        }
+
         /** Solo la classe, senza nome: "Denominazione di Origine Controllata", "AOC"… */
         val GENERIC_DENOMINATION = Regex(
             "(?i)(denominazione di origine (controllata|protetta)( e garantita)?|indicazione geografica tipica|" +
@@ -98,4 +130,7 @@ class LabelRecognizer @Inject constructor(
 interface LabelAiFallback {
     fun isAvailable(): Boolean
     suspend fun recognize(photo: Uri, ocrText: String): LabelGuess?
+
+    /** Controlla e corregge una lettura proposta. */
+    suspend fun validate(photo: Uri, proposed: LabelGuess, ocrText: String): LabelGuess? = null
 }

@@ -1,5 +1,7 @@
 package app.chevino.ui.wine
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -35,10 +37,18 @@ fun WineForm(
     year: String? = null,
     yearValid: Boolean = true,
     onYearChange: (String) -> Unit = {},
+    /** Se presente, mostra il pulsante per scambiare produttore e nome (utile dopo la scansione). */
+    onSwapProducerName: (() -> Unit)? = null,
 ) {
     val nameError = showErrors && !draft.isValid
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Field(draft.producer, { v -> onChange { it.copy(producer = v) } }, R.string.wine_producer, isError = nameError)
+        if (onSwapProducerName != null) {
+            androidx.compose.material3.TextButton(onClick = onSwapProducerName, modifier = Modifier.padding(vertical = 0.dp)) {
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.SwapVert, null)
+                Text(stringResource(R.string.scan_swap_producer_name), Modifier.padding(start = 8.dp))
+            }
+        }
         Field(draft.name, { v -> onChange { it.copy(name = v) } }, R.string.wine_name, isError = nameError)
         if (nameError) {
             Text(stringResource(R.string.wine_need_name), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
