@@ -12,9 +12,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import app.chevino.ui.home.HomeScreen
 import app.chevino.ui.onboarding.OnboardingScreen
+import app.chevino.ui.photo.PhotoScreen
 import app.chevino.ui.settings.ProfileScreen
+import app.chevino.ui.tasting.TastingEditScreen
+import app.chevino.ui.wine.WineDetailScreen
+import app.chevino.ui.wine.WineEditScreen
 
 @Composable
 fun ChevinoNavHost(viewModel: StartViewModel = hiltViewModel()) {
@@ -35,10 +40,42 @@ fun ChevinoNavHost(viewModel: StartViewModel = hiltViewModel()) {
                     })
                 }
                 composable<HomeRoute> {
-                    HomeScreen(onOpenProfile = { nav.navigate(ProfileRoute) })
+                    HomeScreen(
+                        onOpenProfile = { nav.navigate(ProfileRoute) },
+                        onOpenWine = { nav.navigate(WineDetailRoute(it)) },
+                        onAddWine = { nav.navigate(WineEditRoute()) },
+                    )
                 }
                 composable<ProfileRoute> {
                     ProfileScreen(onBack = { nav.popBackStack() })
+                }
+                composable<WineEditRoute> {
+                    WineEditScreen(
+                        onBack = { nav.popBackStack() },
+                        onSaved = { id, isNew ->
+                            if (isNew) {
+                                // Dal form di creazione si passa alla scheda, senza lasciare il form nello stack.
+                                nav.navigate(WineDetailRoute(id)) { popUpTo<WineEditRoute> { inclusive = true } }
+                            } else {
+                                nav.popBackStack()
+                            }
+                        },
+                    )
+                }
+                composable<WineDetailRoute> {
+                    WineDetailScreen(
+                        onBack = { nav.popBackStack() },
+                        onEdit = { nav.navigate(WineEditRoute(it)) },
+                        onAddTasting = { wineId, vintageId -> nav.navigate(TastingEditRoute(wineId, vintageId = vintageId)) },
+                        onOpenTasting = { wineId, tastingId -> nav.navigate(TastingEditRoute(wineId, tastingId = tastingId)) },
+                        onOpenPhoto = { nav.navigate(PhotoRoute(it)) },
+                    )
+                }
+                composable<TastingEditRoute> {
+                    TastingEditScreen(onBack = { nav.popBackStack() })
+                }
+                composable<PhotoRoute> { entry ->
+                    PhotoScreen(entry.toRoute<PhotoRoute>().sha256, onBack = { nav.popBackStack() })
                 }
             }
         }

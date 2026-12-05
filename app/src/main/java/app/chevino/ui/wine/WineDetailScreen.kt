@@ -1,0 +1,332 @@
+package app.chevino.ui.wine
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.AddAPhoto
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.WineBar
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.chevino.R
+import app.chevino.core.data.db.DescriptorEntity
+import app.chevino.core.data.db.PhotoEntity
+import app.chevino.core.data.db.TastingWithContext
+import app.chevino.core.data.db.WineEntity
+import app.chevino.ui.common.ConfirmDialog
+import app.chevino.ui.common.PhotoSourceMenu
+import app.chevino.ui.common.PhotoThumb
+import app.chevino.ui.common.RatingStars
+import app.chevino.ui.common.YearDialog
+import app.chevino.ui.common.isItalian
+import app.chevino.ui.common.rememberPhotoPicker
+import app.chevino.ui.common.wineTypeLabel
+import app.chevino.ui.common.yearLabel
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun WineDetailScreen(
+    onBack: () -> Unit,
+    onEdit: (String) -> Unit,
+    onAddTasting: (wineId: String, vintageId: String?) -> Unit,
+    onOpenTasting: (wineId: String, tastingId: String) -> Unit,
+    onOpenPhoto: (String) -> Unit,
+    viewModel: WineDetailViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val photoError = stringResource(R.string.photo_error)
+    var menuOpen by remember { mutableStateOf(false) }
+    var confirmDeleteWine by rememberSaveable { mutableStateOf(false) }
+    var showYearDialog by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        viewModel.events.collect { e ->
+            when (e) {
+                WineDetailEvent.PhotoError -> snackbar.showSnackbar(photoError)
+            }
+        }
+    }
+    // Vino eliminato (da qui o altrove) o id non valido: si torna indietro una sola volta.
+    var left by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state.loading, state.wine) {
+        if (!state.loading && state.wine == null && !left) {
+            left = true
+            onBack()
+        }
+    }
+    val wine = state.wine ?: return
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {},
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
+                },
+                actions = {
+                    IconButton(onClick = { onEdit(wine.id) }) { Icon(Icons.Outlined.Edit, stringResource(R.string.edit)) }
+                    Box {
+                        IconButton(onClick = { menuOpen = true }) { Icon(Icons.Outlined.MoreVert, null) }
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.delete)) },
+                                leadingIcon = { Icon(Icons.Outlined.Delete, null) },
+                                onClick = { menuOpen = false; confirmDeleteWine = true },
+                            )
+                        }
+                    }
+                },
+            )
+        },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = { onAddTasting(wine.id, state.vintages.firstOrNull()?.vintage?.id) },
+                icon = { Icon(Icons.Outlined.WineBar, null) },
+                text = { Text(stringResource(R.string.tasting_add)) },
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
+    ) { padding ->
+        LazyColumn(
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = 96.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            item { WineHeader(wine, state) }
+            if (state.winePhotos.isNotEmpty()) {
+                item {
+                    PhotoRow(state.winePhotos, onOpenPhoto, onDelete = viewModel::deletePhoto, onAdd = null)
+                }
+            }
+            if (state.vintages.isEmpty()) {
+                item {
+                    Text(stringResource(R.string.vintage_none), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            items(state.vintages, key = { it.vintage.id }) { v ->
+                VintageCard(
+                    v = v,
+                    descriptors = state.descriptors,
+                    onOpenPhoto = onOpenPhoto,
+                    onAddPhoto = { uri -> viewModel.addPhoto(v.vintage.id, uri) },
+                    onDeletePhoto = viewModel::deletePhoto,
+                    onDeleteVintage = { viewModel.deleteVintage(v.vintage.id) },
+                    onAddTasting = { onAddTasting(wine.id, v.vintage.id) },
+                    onOpenTasting = { onOpenTasting(wine.id, it) },
+                )
+            }
+            item {
+                OutlinedButton(onClick = { showYearDialog = true }) { Text(stringResource(R.string.vintage_add)) }
+            }
+        }
+    }
+
+    if (confirmDeleteWine) {
+        ConfirmDialog(
+            title = stringResource(R.string.wine_delete_title),
+            text = stringResource(R.string.wine_delete_body),
+            onConfirm = viewModel::deleteWine,
+            onDismiss = { confirmDeleteWine = false },
+        )
+    }
+    if (showYearDialog) {
+        YearDialog(onConfirm = { viewModel.addVintage(it) }, onDismiss = { showYearDialog = false })
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WineHeader(wine: WineEntity, state: WineDetailUiState) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (wine.name.isNotBlank() && wine.producer.isNotBlank()) {
+            Text(wine.producer, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+        }
+        Text(wine.name.ifBlank { wine.producer }, style = MaterialTheme.typography.headlineMedium)
+        val place = listOf(wine.denomination, wine.region, wine.country).filter { it.isNotBlank() }.joinToString(" · ")
+        if (place.isNotEmpty()) Text(place, style = MaterialTheme.typography.bodyLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            wine.type?.let { SuggestionChip(onClick = {}, label = { Text(wineTypeLabel(it)) }) }
+            if (wine.grapes.isNotBlank()) SuggestionChip(onClick = {}, label = { Text(wine.grapes) })
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (state.avgHalves != null) {
+                RatingStars(state.avgHalves, size = 20.dp)
+                Text(
+                    "  ·  " + pluralStringResource(R.plurals.tastings_count, state.tastingCount, state.tastingCount),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            } else {
+                Text(stringResource(R.string.no_tastings), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        if (wine.notes.isNotBlank()) Text(wine.notes, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+private fun VintageCard(
+    v: VintageUi,
+    descriptors: Map<String, DescriptorEntity>,
+    onOpenPhoto: (String) -> Unit,
+    onAddPhoto: (android.net.Uri) -> Unit,
+    onDeletePhoto: (String) -> Unit,
+    onDeleteVintage: () -> Unit,
+    onAddTasting: () -> Unit,
+    onOpenTasting: (String) -> Unit,
+) {
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    val year = yearLabel(v.vintage.year)
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(year, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.size(12.dp))
+                v.avgHalves?.let { RatingStars(it) }
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Outlined.Delete, stringResource(R.string.delete)) }
+            }
+            PhotoRow(v.photos, onOpenPhoto, onDeletePhoto, onAdd = onAddPhoto)
+            if (v.tastings.isNotEmpty()) {
+                v.tastings.forEachIndexed { i, t ->
+                    if (i > 0) HorizontalDivider()
+                    TastingItem(t, descriptors, onClick = { onOpenTasting(t.tasting.id) })
+                }
+            }
+            TextButton(onClick = onAddTasting) { Text(stringResource(R.string.tasting_add)) }
+        }
+    }
+    if (confirmDelete) {
+        ConfirmDialog(
+            title = stringResource(R.string.vintage_delete_title, year),
+            text = stringResource(R.string.vintage_delete_body),
+            onConfirm = onDeleteVintage,
+            onDismiss = { confirmDelete = false },
+        )
+    }
+}
+
+@Composable
+private fun PhotoRow(
+    photos: List<PhotoEntity>,
+    onOpenPhoto: (String) -> Unit,
+    onDelete: (String) -> Unit,
+    onAdd: ((android.net.Uri) -> Unit)?,
+) {
+    var toDelete by remember { mutableStateOf<String?>(null) }
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(photos, key = { it.id }) { p ->
+            PhotoThumb(p.sha256, size = 88.dp, onClick = { onOpenPhoto(p.sha256) }, onLongClick = { toDelete = p.id })
+        }
+        if (onAdd != null) item { AddPhotoButton(onAdd) }
+    }
+    toDelete?.let { id ->
+        ConfirmDialog(
+            title = stringResource(R.string.photo_delete_title),
+            onConfirm = { onDelete(id) },
+            onDismiss = { toDelete = null },
+        )
+    }
+}
+
+@Composable
+private fun AddPhotoButton(onPicked: (android.net.Uri) -> Unit) {
+    val picker = rememberPhotoPicker(onPicked)
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Card(
+            onClick = { open = true },
+            shape = RoundedCornerShape(8.dp),
+            modifier = Modifier.size(88.dp),
+        ) {
+            Box(Modifier.size(88.dp), contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.AddAPhoto, stringResource(R.string.photo_add))
+            }
+        }
+        PhotoSourceMenu(open, picker, onDismiss = { open = false })
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TastingItem(t: TastingWithContext, descriptors: Map<String, DescriptorEntity>, onClick: () -> Unit) {
+    val it = isItalian()
+    val date = remember(t.tasting.date) {
+        LocalDate.ofEpochDay(t.tasting.date).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+    }
+    val author = t.authorName ?: stringResource(R.string.author_unknown)
+    Column(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            RatingStars(t.tasting.ratingHalves.toDouble())
+            Spacer(Modifier.weight(1f))
+            Text(
+                stringResource(R.string.tasting_by, author, date),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        val labels = t.tasting.descriptorIds.mapNotNull { id -> descriptors[id]?.let { d -> if (it) d.labelIt else d.labelEn } }
+        if (labels.isNotEmpty()) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                labels.forEach { l -> AssistChip(onClick = onClick, label = { Text(l, style = MaterialTheme.typography.labelSmall) }) }
+            }
+        }
+        if (t.tasting.review.isNotBlank()) Text(t.tasting.review, style = MaterialTheme.typography.bodyMedium)
+        if (t.tasting.place.isNotBlank()) {
+            Text(t.tasting.place, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}

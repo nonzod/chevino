@@ -1,0 +1,120 @@
+package app.chevino.core.data.repo
+
+import android.net.Uri
+import app.chevino.core.data.ChangeClock
+import app.chevino.core.data.db.FtsQuery
+import app.chevino.core.data.db.PhotoEntity
+import app.chevino.core.data.db.VintageEntity
+import app.chevino.core.data.db.WineDao
+import app.chevino.core.data.db.WineEntity
+import app.chevino.core.data.db.WineSummary
+import app.chevino.core.data.photo.PhotoStore
+import app.chevino.core.model.Ids
+import app.chevino.core.model.PhotoKind
+import app.chevino.core.model.WineType
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** Campi modificabili di un vino (creazione o modifica). */
+data class WineDraft(
+    val producer: String = "",
+    val name: String = "",
+    val denomination: String = "",
+    val region: String = "",
+    val country: String = "",
+    val type: WineType? = null,
+    val grapes: String = "",
+    val notes: String = "",
+) {
+    val isValid: Boolean get() = producer.isNotBlank() || name.isNotBlank()
+
+    fun normalized() = copy(
+        producer = producer.clean(), name = name.clean(), denomination = denomination.clean(),
+        region = region.clean(), country = country.clean(), grapes = grapes.clean(), notes = notes.trim(),
+    )
+
+    companion object {
+        fun of(w: WineEntity) = WineDraft(w.producer, w.name, w.denomination, w.region, w.country, w.type, w.grapes, w.notes)
+        private fun String.clean() = trim().replace(Regex("\\s+"), " ")
+    }
+}
+
+@Singleton
+class WineRepository @Inject constructor(
+    private val dao: WineDao,
+    private val clock: ChangeClock,
+    private val photos: PhotoStore,
+) {
+    fun observeSummaries(query: String = ""): Flow<List<WineSummary>> {
+        if (query.isBlank()) return dao.observeSummaries()
+        val match = FtsQuery.from(query) ?: return flowOf(emptyList())
+        return dao.observeSearch(match)
+    }
+
+    fun observeWine(id: String): Flow<WineEntity?> = dao.observe(id)
+    fun observeVintages(wineId: String): Flow<List<VintageEntity>> = dao.observeVintages(wineId)
+    fun observePhotos(wineId: String): Flow<List<PhotoEntity>> = dao.observePhotos(wineId)
+
+    suspend fun getWine(id: String): WineEntity? = dao.get(id)
+    suspend fun getVintage(id: String): VintageEntity? = dao.getVintage(id)
+
+    /** Crea un vino se [id] è null, altrimenti lo aggiorna. Restituisce l'id. */
+    suspend fun saveWine(id: String?, draft: WineDraft): String {
+        val d = draft.normalized()
+        require(d.isValid) { "Serve almeno produttore o nome" }
+        val now = clock.next()
+        val existing = id?.let { dao.get(it) }
+        val wine = existing?.copy(
+            producer = d.producer, name = d.name, denomination = d.denomination, region = d.region,
+            country = d.country, type = d.type, grapes = d.grapes, notes = d.notes, updatedAt = now,
+        ) ?: WineEntity(
+            id = Ids.newId(), producer = d.producer, name = d.name, denomination = d.denomination,
+            region = d.region, country = d.country, type = d.type, grapes = d.grapes, notes = d.notes,
+            createdBy = clock.selfId(), updatedAt = now,
+        )
+        dao.upsert(wine)
+        return wine.id
+    }
+
+    suspend fun deleteWine(id: String) {
+        val wine = dao.get(id) ?: return
+        dao.upsert(wine.copy(deleted = true, updatedAt = clock.next()))
+    }
+
+    /** Restituisce l'annata esistente con lo stesso anno, oppure ne crea una nuova. */
+    suspend fun addVintage(wineId: String, year: Int?): String {
+        year?.let { require(it in MIN_YEAR..MAX_YEAR) { "Annata non valida: $it" } }
+        dao.findVintage(wineId, year)?.let { return it.id }
+        val v = VintageEntity(Ids.newId(), wineId, year, clock.selfId(), clock.next())
+        dao.upsertVintage(v)
+        return v.id
+    }
+
+    suspend fun deleteVintage(id: String) {
+        val v = dao.getVintage(id) ?: return
+        dao.upsertVintage(v.copy(deleted = true, updatedAt = clock.next()))
+    }
+
+    suspend fun addPhoto(wineId: String, vintageId: String?, kind: PhotoKind, uri: Uri): String {
+        val stored = photos.import(uri)
+        val p = PhotoEntity(
+            id = Ids.newId(), wineId = wineId, vintageId = vintageId, kind = kind,
+            sha256 = stored.sha256, width = stored.width, height = stored.height,
+            createdBy = clock.selfId(), updatedAt = clock.next(),
+        )
+        dao.upsertPhoto(p)
+        return p.id
+    }
+
+    suspend fun deletePhoto(id: String) {
+        val p = dao.getPhoto(id) ?: return
+        dao.upsertPhoto(p.copy(deleted = true, updatedAt = clock.next()))
+    }
+
+    companion object {
+        const val MIN_YEAR = 1800
+        const val MAX_YEAR = 2100
+    }
+}

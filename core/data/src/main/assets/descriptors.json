@@ -1,0 +1,853 @@
+{
+ "version": 1,
+ "categories": [
+  {
+   "key": "frutta_rossa",
+   "kind": "ODORE",
+   "it": "Frutta rossa",
+   "en": "Red fruit",
+   "items": [
+    {
+     "id": "o.frutta_rossa.ciliegia",
+     "it": "Ciliegia",
+     "en": "Cherry"
+    },
+    {
+     "id": "o.frutta_rossa.amarena",
+     "it": "Amarena",
+     "en": "Sour cherry"
+    },
+    {
+     "id": "o.frutta_rossa.fragola",
+     "it": "Fragola",
+     "en": "Strawberry"
+    },
+    {
+     "id": "o.frutta_rossa.lampone",
+     "it": "Lampone",
+     "en": "Raspberry"
+    },
+    {
+     "id": "o.frutta_rossa.ribes_rosso",
+     "it": "Ribes rosso",
+     "en": "Redcurrant"
+    },
+    {
+     "id": "o.frutta_rossa.melograno",
+     "it": "Melograno",
+     "en": "Pomegranate"
+    },
+    {
+     "id": "o.frutta_rossa.prugna_rossa",
+     "it": "Prugna rossa",
+     "en": "Red plum"
+    }
+   ]
+  },
+  {
+   "key": "frutta_nera",
+   "kind": "ODORE",
+   "it": "Frutta nera",
+   "en": "Black fruit",
+   "items": [
+    {
+     "id": "o.frutta_nera.mora",
+     "it": "Mora",
+     "en": "Blackberry"
+    },
+    {
+     "id": "o.frutta_nera.mirtillo",
+     "it": "Mirtillo",
+     "en": "Blueberry"
+    },
+    {
+     "id": "o.frutta_nera.ribes_nero",
+     "it": "Ribes nero",
+     "en": "Blackcurrant"
+    },
+    {
+     "id": "o.frutta_nera.prugna",
+     "it": "Prugna",
+     "en": "Plum"
+    },
+    {
+     "id": "o.frutta_nera.marasca",
+     "it": "Marasca",
+     "en": "Marasca cherry"
+    }
+   ]
+  },
+  {
+   "key": "agrumi",
+   "kind": "ODORE",
+   "it": "Agrumi",
+   "en": "Citrus",
+   "items": [
+    {
+     "id": "o.agrumi.limone",
+     "it": "Limone",
+     "en": "Lemon"
+    },
+    {
+     "id": "o.agrumi.pompelmo",
+     "it": "Pompelmo",
+     "en": "Grapefruit"
+    },
+    {
+     "id": "o.agrumi.arancia",
+     "it": "Arancia",
+     "en": "Orange"
+    },
+    {
+     "id": "o.agrumi.lime",
+     "it": "Lime",
+     "en": "Lime"
+    },
+    {
+     "id": "o.agrumi.cedro",
+     "it": "Cedro",
+     "en": "Citron"
+    },
+    {
+     "id": "o.agrumi.scorza_arancia",
+     "it": "Scorza d'arancia",
+     "en": "Orange peel"
+    }
+   ]
+  },
+  {
+   "key": "frutta_bianca",
+   "kind": "ODORE",
+   "it": "Frutta bianca e gialla",
+   "en": "Orchard and stone fruit",
+   "items": [
+    {
+     "id": "o.frutta_bianca.mela_verde",
+     "it": "Mela verde",
+     "en": "Green apple"
+    },
+    {
+     "id": "o.frutta_bianca.mela_gialla",
+     "it": "Mela gialla",
+     "en": "Yellow apple"
+    },
+    {
+     "id": "o.frutta_bianca.pera",
+     "it": "Pera",
+     "en": "Pear"
+    },
+    {
+     "id": "o.frutta_bianca.pesca",
+     "it": "Pesca",
+     "en": "Peach"
+    },
+    {
+     "id": "o.frutta_bianca.albicocca",
+     "it": "Albicocca",
+     "en": "Apricot"
+    },
+    {
+     "id": "o.frutta_bianca.susina_gialla",
+     "it": "Susina gialla",
+     "en": "Yellow plum"
+    }
+   ]
+  },
+  {
+   "key": "frutta_tropicale",
+   "kind": "ODORE",
+   "it": "Frutta tropicale",
+   "en": "Tropical fruit",
+   "items": [
+    {
+     "id": "o.frutta_tropicale.ananas",
+     "it": "Ananas",
+     "en": "Pineapple"
+    },
+    {
+     "id": "o.frutta_tropicale.mango",
+     "it": "Mango",
+     "en": "Mango"
+    },
+    {
+     "id": "o.frutta_tropicale.frutto_passione",
+     "it": "Frutto della passione",
+     "en": "Passion fruit"
+    },
+    {
+     "id": "o.frutta_tropicale.banana",
+     "it": "Banana",
+     "en": "Banana"
+    },
+    {
+     "id": "o.frutta_tropicale.litchi",
+     "it": "Litchi",
+     "en": "Lychee"
+    },
+    {
+     "id": "o.frutta_tropicale.melone",
+     "it": "Melone",
+     "en": "Melon"
+    }
+   ]
+  },
+  {
+   "key": "frutta_secca",
+   "kind": "ODORE",
+   "it": "Frutta secca e confettura",
+   "en": "Dried fruit and jam",
+   "items": [
+    {
+     "id": "o.frutta_secca.fico_secco",
+     "it": "Fico secco",
+     "en": "Dried fig"
+    },
+    {
+     "id": "o.frutta_secca.uva_passa",
+     "it": "Uva passa",
+     "en": "Raisin"
+    },
+    {
+     "id": "o.frutta_secca.prugna_secca",
+     "it": "Prugna secca",
+     "en": "Prune"
+    },
+    {
+     "id": "o.frutta_secca.dattero",
+     "it": "Dattero",
+     "en": "Date"
+    },
+    {
+     "id": "o.frutta_secca.confettura",
+     "it": "Confettura",
+     "en": "Jam"
+    },
+    {
+     "id": "o.frutta_secca.mandorla",
+     "it": "Mandorla",
+     "en": "Almond"
+    },
+    {
+     "id": "o.frutta_secca.nocciola",
+     "it": "Nocciola",
+     "en": "Hazelnut"
+    },
+    {
+     "id": "o.frutta_secca.noce",
+     "it": "Noce",
+     "en": "Walnut"
+    }
+   ]
+  },
+  {
+   "key": "floreale",
+   "kind": "ODORE",
+   "it": "Floreale",
+   "en": "Floral",
+   "items": [
+    {
+     "id": "o.floreale.rosa",
+     "it": "Rosa",
+     "en": "Rose"
+    },
+    {
+     "id": "o.floreale.viola",
+     "it": "Viola",
+     "en": "Violet"
+    },
+    {
+     "id": "o.floreale.fiori_bianchi",
+     "it": "Fiori bianchi",
+     "en": "White flowers"
+    },
+    {
+     "id": "o.floreale.acacia",
+     "it": "Acacia",
+     "en": "Acacia"
+    },
+    {
+     "id": "o.floreale.sambuco",
+     "it": "Sambuco",
+     "en": "Elderflower"
+    },
+    {
+     "id": "o.floreale.gelsomino",
+     "it": "Gelsomino",
+     "en": "Jasmine"
+    },
+    {
+     "id": "o.floreale.zagara",
+     "it": "Zagara",
+     "en": "Orange blossom"
+    },
+    {
+     "id": "o.floreale.glicine",
+     "it": "Glicine",
+     "en": "Wisteria"
+    },
+    {
+     "id": "o.floreale.fiori_secchi",
+     "it": "Fiori secchi",
+     "en": "Dried flowers"
+    }
+   ]
+  },
+  {
+   "key": "vegetale",
+   "kind": "ODORE",
+   "it": "Erbaceo e vegetale",
+   "en": "Herbal and vegetal",
+   "items": [
+    {
+     "id": "o.vegetale.erba_tagliata",
+     "it": "Erba tagliata",
+     "en": "Cut grass"
+    },
+    {
+     "id": "o.vegetale.fieno",
+     "it": "Fieno",
+     "en": "Hay"
+    },
+    {
+     "id": "o.vegetale.peperone",
+     "it": "Peperone verde",
+     "en": "Green pepper"
+    },
+    {
+     "id": "o.vegetale.pomodoro",
+     "it": "Foglia di pomodoro",
+     "en": "Tomato leaf"
+    },
+    {
+     "id": "o.vegetale.salvia",
+     "it": "Salvia",
+     "en": "Sage"
+    },
+    {
+     "id": "o.vegetale.menta",
+     "it": "Menta",
+     "en": "Mint"
+    },
+    {
+     "id": "o.vegetale.eucalipto",
+     "it": "Eucalipto",
+     "en": "Eucalyptus"
+    },
+    {
+     "id": "o.vegetale.timo",
+     "it": "Timo",
+     "en": "Thyme"
+    },
+    {
+     "id": "o.vegetale.rosmarino",
+     "it": "Rosmarino",
+     "en": "Rosemary"
+    },
+    {
+     "id": "o.vegetale.macchia",
+     "it": "Macchia mediterranea",
+     "en": "Mediterranean scrub"
+    },
+    {
+     "id": "o.vegetale.felce",
+     "it": "Felce",
+     "en": "Fern"
+    },
+    {
+     "id": "o.vegetale.te",
+     "it": "Tè",
+     "en": "Tea"
+    }
+   ]
+  },
+  {
+   "key": "spezie",
+   "kind": "ODORE",
+   "it": "Spezie",
+   "en": "Spice",
+   "items": [
+    {
+     "id": "o.spezie.pepe_nero",
+     "it": "Pepe nero",
+     "en": "Black pepper"
+    },
+    {
+     "id": "o.spezie.pepe_bianco",
+     "it": "Pepe bianco",
+     "en": "White pepper"
+    },
+    {
+     "id": "o.spezie.chiodi_garofano",
+     "it": "Chiodi di garofano",
+     "en": "Clove"
+    },
+    {
+     "id": "o.spezie.cannella",
+     "it": "Cannella",
+     "en": "Cinnamon"
+    },
+    {
+     "id": "o.spezie.noce_moscata",
+     "it": "Noce moscata",
+     "en": "Nutmeg"
+    },
+    {
+     "id": "o.spezie.liquirizia",
+     "it": "Liquirizia",
+     "en": "Liquorice"
+    },
+    {
+     "id": "o.spezie.anice",
+     "it": "Anice",
+     "en": "Anise"
+    },
+    {
+     "id": "o.spezie.zafferano",
+     "it": "Zafferano",
+     "en": "Saffron"
+    },
+    {
+     "id": "o.spezie.ginepro",
+     "it": "Ginepro",
+     "en": "Juniper"
+    }
+   ]
+  },
+  {
+   "key": "legno",
+   "kind": "ODORE",
+   "it": "Legno e tostato",
+   "en": "Oak and toast",
+   "items": [
+    {
+     "id": "o.legno.vaniglia",
+     "it": "Vaniglia",
+     "en": "Vanilla"
+    },
+    {
+     "id": "o.legno.legno",
+     "it": "Legno",
+     "en": "Wood"
+    },
+    {
+     "id": "o.legno.cedro_legno",
+     "it": "Legno di cedro",
+     "en": "Cedar"
+    },
+    {
+     "id": "o.legno.tostato",
+     "it": "Tostato",
+     "en": "Toast"
+    },
+    {
+     "id": "o.legno.caffe",
+     "it": "Caffè",
+     "en": "Coffee"
+    },
+    {
+     "id": "o.legno.cacao",
+     "it": "Cacao",
+     "en": "Cocoa"
+    },
+    {
+     "id": "o.legno.cioccolato",
+     "it": "Cioccolato",
+     "en": "Chocolate"
+    },
+    {
+     "id": "o.legno.tabacco",
+     "it": "Tabacco",
+     "en": "Tobacco"
+    },
+    {
+     "id": "o.legno.affumicato",
+     "it": "Affumicato",
+     "en": "Smoke"
+    },
+    {
+     "id": "o.legno.caramello",
+     "it": "Caramello",
+     "en": "Caramel"
+    },
+    {
+     "id": "o.legno.cocco",
+     "it": "Cocco",
+     "en": "Coconut"
+    }
+   ]
+  },
+  {
+   "key": "minerale",
+   "kind": "ODORE",
+   "it": "Minerale e terroso",
+   "en": "Mineral and earthy",
+   "items": [
+    {
+     "id": "o.minerale.pietra_focaia",
+     "it": "Pietra focaia",
+     "en": "Flint"
+    },
+    {
+     "id": "o.minerale.grafite",
+     "it": "Grafite",
+     "en": "Graphite"
+    },
+    {
+     "id": "o.minerale.idrocarburi",
+     "it": "Idrocarburi",
+     "en": "Petrol"
+    },
+    {
+     "id": "o.minerale.gesso",
+     "it": "Gesso",
+     "en": "Chalk"
+    },
+    {
+     "id": "o.minerale.salmastro",
+     "it": "Salmastro",
+     "en": "Saline"
+    },
+    {
+     "id": "o.minerale.terra_bagnata",
+     "it": "Terra bagnata",
+     "en": "Wet earth"
+    },
+    {
+     "id": "o.minerale.sottobosco",
+     "it": "Sottobosco",
+     "en": "Forest floor"
+    },
+    {
+     "id": "o.minerale.fungo",
+     "it": "Fungo",
+     "en": "Mushroom"
+    },
+    {
+     "id": "o.minerale.tartufo",
+     "it": "Tartufo",
+     "en": "Truffle"
+    },
+    {
+     "id": "o.minerale.ferro",
+     "it": "Ferro",
+     "en": "Iron"
+    }
+   ]
+  },
+  {
+   "key": "animale",
+   "kind": "ODORE",
+   "it": "Animale",
+   "en": "Animal",
+   "items": [
+    {
+     "id": "o.animale.cuoio",
+     "it": "Cuoio",
+     "en": "Leather"
+    },
+    {
+     "id": "o.animale.selvaggina",
+     "it": "Selvaggina",
+     "en": "Game"
+    },
+    {
+     "id": "o.animale.carne",
+     "it": "Carne",
+     "en": "Meat"
+    },
+    {
+     "id": "o.animale.pelliccia",
+     "it": "Pelliccia",
+     "en": "Fur"
+    }
+   ]
+  },
+  {
+   "key": "fermentativo",
+   "kind": "ODORE",
+   "it": "Lieviti e lattico",
+   "en": "Yeast and dairy",
+   "items": [
+    {
+     "id": "o.fermentativo.crosta_pane",
+     "it": "Crosta di pane",
+     "en": "Bread crust"
+    },
+    {
+     "id": "o.fermentativo.lievito",
+     "it": "Lievito",
+     "en": "Yeast"
+    },
+    {
+     "id": "o.fermentativo.brioche",
+     "it": "Brioche",
+     "en": "Brioche"
+    },
+    {
+     "id": "o.fermentativo.burro",
+     "it": "Burro",
+     "en": "Butter"
+    },
+    {
+     "id": "o.fermentativo.panna",
+     "it": "Panna",
+     "en": "Cream"
+    },
+    {
+     "id": "o.fermentativo.yogurt",
+     "it": "Yogurt",
+     "en": "Yogurt"
+    }
+   ]
+  },
+  {
+   "key": "dolce",
+   "kind": "ODORE",
+   "it": "Dolce",
+   "en": "Sweet",
+   "items": [
+    {
+     "id": "o.dolce.miele",
+     "it": "Miele",
+     "en": "Honey"
+    },
+    {
+     "id": "o.dolce.cera",
+     "it": "Cera d'api",
+     "en": "Beeswax"
+    },
+    {
+     "id": "o.dolce.zucchero_filato",
+     "it": "Zucchero filato",
+     "en": "Candy floss"
+    },
+    {
+     "id": "o.dolce.marmellata",
+     "it": "Marmellata",
+     "en": "Marmalade"
+    }
+   ]
+  },
+  {
+   "key": "dolcezza",
+   "kind": "SAPORE",
+   "it": "Dolcezza",
+   "en": "Sweetness",
+   "items": [
+    {
+     "id": "s.dolcezza.secco",
+     "it": "Secco",
+     "en": "Dry"
+    },
+    {
+     "id": "s.dolcezza.abboccato",
+     "it": "Abboccato",
+     "en": "Off-dry"
+    },
+    {
+     "id": "s.dolcezza.amabile",
+     "it": "Amabile",
+     "en": "Medium sweet"
+    },
+    {
+     "id": "s.dolcezza.dolce",
+     "it": "Dolce",
+     "en": "Sweet"
+    }
+   ]
+  },
+  {
+   "key": "acidita",
+   "kind": "SAPORE",
+   "it": "Acidità",
+   "en": "Acidity",
+   "items": [
+    {
+     "id": "s.acidita.piatto",
+     "it": "Piatto",
+     "en": "Flat"
+    },
+    {
+     "id": "s.acidita.fresco",
+     "it": "Fresco",
+     "en": "Fresh"
+    },
+    {
+     "id": "s.acidita.vivace",
+     "it": "Vivace",
+     "en": "Lively"
+    },
+    {
+     "id": "s.acidita.acidulo",
+     "it": "Acidulo",
+     "en": "Tart"
+    }
+   ]
+  },
+  {
+   "key": "tannino",
+   "kind": "SAPORE",
+   "it": "Tannino",
+   "en": "Tannin",
+   "items": [
+    {
+     "id": "s.tannino.vellutato",
+     "it": "Vellutato",
+     "en": "Velvety"
+    },
+    {
+     "id": "s.tannino.morbido",
+     "it": "Morbido",
+     "en": "Soft"
+    },
+    {
+     "id": "s.tannino.tannico",
+     "it": "Tannico",
+     "en": "Tannic"
+    },
+    {
+     "id": "s.tannino.astringente",
+     "it": "Astringente",
+     "en": "Astringent"
+    },
+    {
+     "id": "s.tannino.ruvido",
+     "it": "Ruvido",
+     "en": "Rough"
+    }
+   ]
+  },
+  {
+   "key": "corpo",
+   "kind": "SAPORE",
+   "it": "Corpo",
+   "en": "Body",
+   "items": [
+    {
+     "id": "s.corpo.leggero",
+     "it": "Leggero",
+     "en": "Light"
+    },
+    {
+     "id": "s.corpo.medio",
+     "it": "Di medio corpo",
+     "en": "Medium-bodied"
+    },
+    {
+     "id": "s.corpo.corposo",
+     "it": "Corposo",
+     "en": "Full-bodied"
+    },
+    {
+     "id": "s.corpo.strutturato",
+     "it": "Strutturato",
+     "en": "Structured"
+    }
+   ]
+  },
+  {
+   "key": "alcol",
+   "kind": "SAPORE",
+   "it": "Alcol",
+   "en": "Alcohol",
+   "items": [
+    {
+     "id": "s.alcol.poco_caldo",
+     "it": "Poco caldo",
+     "en": "Low alcohol"
+    },
+    {
+     "id": "s.alcol.caldo",
+     "it": "Caldo",
+     "en": "Warm"
+    },
+    {
+     "id": "s.alcol.alcolico",
+     "it": "Alcolico",
+     "en": "Hot"
+    }
+   ]
+  },
+  {
+   "key": "gusto",
+   "kind": "SAPORE",
+   "it": "Sensazioni",
+   "en": "Palate",
+   "items": [
+    {
+     "id": "s.gusto.sapido",
+     "it": "Sapido",
+     "en": "Savoury"
+    },
+    {
+     "id": "s.gusto.minerale_bocca",
+     "it": "Minerale",
+     "en": "Mineral"
+    },
+    {
+     "id": "s.gusto.amarognolo",
+     "it": "Amarognolo",
+     "en": "Bitter finish"
+    },
+    {
+     "id": "s.gusto.fruttato_bocca",
+     "it": "Fruttato",
+     "en": "Fruity"
+    },
+    {
+     "id": "s.gusto.speziato_bocca",
+     "it": "Speziato",
+     "en": "Spicy"
+    },
+    {
+     "id": "s.gusto.rotondo",
+     "it": "Rotondo",
+     "en": "Round"
+    },
+    {
+     "id": "s.gusto.equilibrato",
+     "it": "Equilibrato",
+     "en": "Balanced"
+    },
+    {
+     "id": "s.gusto.elegante",
+     "it": "Elegante",
+     "en": "Elegant"
+    },
+    {
+     "id": "s.gusto.effervescente",
+     "it": "Effervescente",
+     "en": "Fizzy"
+    },
+    {
+     "id": "s.gusto.cremoso",
+     "it": "Perlage cremoso",
+     "en": "Creamy mousse"
+    }
+   ]
+  },
+  {
+   "key": "persistenza",
+   "kind": "SAPORE",
+   "it": "Persistenza",
+   "en": "Finish",
+   "items": [
+    {
+     "id": "s.persistenza.corto",
+     "it": "Corto",
+     "en": "Short"
+    },
+    {
+     "id": "s.persistenza.persistente",
+     "it": "Persistente",
+     "en": "Long"
+    },
+    {
+     "id": "s.persistenza.molto_persistente",
+     "it": "Molto persistente",
+     "en": "Very long"
+    }
+   ]
+  }
+ ]
+}

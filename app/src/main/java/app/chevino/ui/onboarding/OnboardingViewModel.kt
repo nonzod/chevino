@@ -3,6 +3,7 @@ package app.chevino.ui.onboarding
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.chevino.core.data.identity.IdentityRepository
+import app.chevino.core.data.repo.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,6 +22,7 @@ data class OnboardingUiState(
 @HiltViewModel
 class OnboardingViewModel @Inject constructor(
     private val identity: IdentityRepository,
+    private val users: UserRepository,
 ) : ViewModel() {
     private val _state = MutableStateFlow(OnboardingUiState())
     val state: StateFlow<OnboardingUiState> = _state.asStateFlow()
@@ -34,6 +36,7 @@ class OnboardingViewModel @Inject constructor(
         _state.update { it.copy(saving = true) }
         viewModelScope.launch {
             identity.register(_state.value.name)
+            users.syncSelf()
             onDone()
         }
     }

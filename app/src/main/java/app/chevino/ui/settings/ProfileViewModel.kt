@@ -3,6 +3,7 @@ package app.chevino.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.chevino.core.data.identity.IdentityRepository
+import app.chevino.core.data.repo.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,6 +26,7 @@ data class ProfileUiState(
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     private val identity: IdentityRepository,
+    private val users: UserRepository,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ProfileUiState())
     val state: StateFlow<ProfileUiState> = _state.asStateFlow()
@@ -48,6 +50,7 @@ class ProfileViewModel @Inject constructor(
         if (!_state.value.canSave) return
         viewModelScope.launch {
             identity.rename(_state.value.name)
+            users.syncSelf()
             val normalized = IdentityRepository.normalizeName(_state.value.name)
             _state.update { it.copy(savedName = normalized, name = normalized) }
             _saved.tryEmit(Unit)

@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ShowChart
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.MoreHoriz
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.WineBar
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +42,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.chevino.R
+import app.chevino.ui.wines.WinesTab
 
 private enum class Tab(@StringRes val label: Int, val icon: ImageVector) {
     Wines(R.string.tab_wines, Icons.Outlined.WineBar),
@@ -50,7 +53,11 @@ private enum class Tab(@StringRes val label: Int, val icon: ImageVector) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(onOpenProfile: () -> Unit) {
+fun HomeScreen(
+    onOpenProfile: () -> Unit,
+    onOpenWine: (String) -> Unit,
+    onAddWine: () -> Unit,
+) {
     var tab by rememberSaveable { mutableStateOf(Tab.Wines) }
 
     Scaffold(
@@ -67,10 +74,15 @@ fun HomeScreen(onOpenProfile: () -> Unit) {
                 }
             }
         },
+        floatingActionButton = {
+            if (tab == Tab.Wines) {
+                FloatingActionButton(onClick = onAddWine) { Icon(Icons.Outlined.Add, stringResource(R.string.wine_add)) }
+            }
+        },
     ) { padding ->
         val modifier = Modifier.padding(padding)
         when (tab) {
-            Tab.Wines -> EmptyState(Icons.Outlined.WineBar, R.string.wines_empty_title, R.string.wines_empty_body, modifier)
+            Tab.Wines -> WinesTab(onOpenWine = onOpenWine, modifier = modifier)
             Tab.Cellar -> EmptyState(Icons.Outlined.Inventory2, R.string.cellar_empty_title, R.string.cellar_empty_body, modifier)
             Tab.Search -> EmptyState(Icons.Outlined.Search, R.string.search_empty_title, R.string.search_empty_body, modifier)
             Tab.More -> MoreTab(onOpenProfile, modifier)
