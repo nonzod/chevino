@@ -13,17 +13,19 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ShowChart
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.Liquor
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.WineBar
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -42,11 +44,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.chevino.R
+import app.chevino.ui.cellar.CellarTab
 import app.chevino.ui.wines.WinesTab
 
 private enum class Tab(@StringRes val label: Int, val icon: ImageVector) {
     Wines(R.string.tab_wines, Icons.Outlined.WineBar),
-    Cellar(R.string.tab_cellar, Icons.Outlined.Inventory2),
+    Cellar(R.string.tab_cellar, Icons.Outlined.Liquor),
     Search(R.string.tab_search, Icons.Outlined.Search),
     More(R.string.tab_more, Icons.Outlined.MoreHoriz),
 }
@@ -57,11 +60,23 @@ fun HomeScreen(
     onOpenProfile: () -> Unit,
     onOpenWine: (String) -> Unit,
     onAddWine: () -> Unit,
+    onManageCellars: () -> Unit,
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.Wines) }
 
     Scaffold(
-        topBar = { CenterAlignedTopAppBar(title = { Text(stringResource(tab.label)) }) },
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text(stringResource(tab.label)) },
+                actions = {
+                    if (tab == Tab.Cellar) {
+                        IconButton(onClick = onManageCellars) {
+                            Icon(Icons.Outlined.Settings, stringResource(R.string.cellar_manage))
+                        }
+                    }
+                },
+            )
+        },
         bottomBar = {
             NavigationBar {
                 Tab.entries.forEach { t ->
@@ -83,7 +98,7 @@ fun HomeScreen(
         val modifier = Modifier.padding(padding)
         when (tab) {
             Tab.Wines -> WinesTab(onOpenWine = onOpenWine, modifier = modifier)
-            Tab.Cellar -> EmptyState(Icons.Outlined.Inventory2, R.string.cellar_empty_title, R.string.cellar_empty_body, modifier)
+            Tab.Cellar -> CellarTab(onOpenWine = onOpenWine, modifier = modifier)
             Tab.Search -> EmptyState(Icons.Outlined.Search, R.string.search_empty_title, R.string.search_empty_body, modifier)
             Tab.More -> MoreTab(onOpenProfile, modifier)
         }

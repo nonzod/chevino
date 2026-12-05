@@ -14,7 +14,6 @@
     <string name="wines_empty_title">Ancora nessun vino</string>
     <string name="wines_empty_body">Tocca + per aggiungere il tuo primo vino.</string>
     <string name="cellar_empty_title">La cantina è vuota</string>
-    <string name="cellar_empty_body">Qui compariranno le bottiglie che possiedi.</string>
     <string name="search_empty_title">Cerca dall\'etichetta</string>
     <string name="search_empty_body">Inquadra una bottiglia per sapere se l\'hai già assaggiata.</string>
     <string name="coming_soon">In arrivo</string>
@@ -98,4 +97,33 @@
     <string name="ok">OK</string>
     <string name="close">Chiudi</string>
     <string name="rating_cd">Voto: %1$s su 5</string>
+    <string name="cellar_default_name">La mia cantina</string>
+    <string name="cellar_all">Tutte</string>
+    <string name="cellar_manage">Gestisci cantine</string>
+    <plurals name="bottles">
+        <item quantity="one">%d bottiglia</item>
+        <item quantity="other">%d bottiglie</item>
+    </plurals>
+    <string name="cellar_empty_hint">Apri un vino e usa «In cantina» per aggiungere bottiglie.</string>
+    <string name="cellars_title">Cantine</string>
+    <string name="cellar_personal">Personale · solo su questo telefono</string>
+    <string name="cellar_shared">Condivisa</string>
+    <string name="cellar_new_shared">Nuova cantina condivisa</string>
+    <string name="cellar_name">Nome della cantina</string>
+    <string name="cellar_rename">Rinomina</string>
+    <string name="cellar_delete_title">Eliminare «%1$s»?</string>
+    <string name="cellar_delete_body">Le sue bottiglie non verranno più conteggiate.</string>
+    <string name="cellar_members">Condivisa con</string>
+    <string name="cellar_you">Tu</string>
+    <string name="cellar_no_friends">Gli amici compaiono qui dopo il primo sync con loro (Cerca amico).</string>
+    <string name="cellar_shared_help">Le bottiglie di una cantina condivisa si sincronizzano con i membri: chiunque può aggiungerne o toglierne.</string>
+    <string name="cellar_in_cellar">In cantina</string>
+    <string name="cellar_none_here">Nessuna in cantina</string>
+    <string name="bottles_title">Bottiglie · %1$s</string>
+    <string name="bottles_add">Aggiungi una bottiglia</string>
+    <string name="bottles_remove">Togli una bottiglia</string>
+    <string name="tasting_from_cellar">Bottiglia presa dalla cantina</string>
+    <string name="tasting_from_cellar_none">Nessuna bottiglia di questa annata nelle tue cantine.</string>
+    <string name="tasting_no_bottles">In quella cantina non ci sono più bottiglie.</string>
+    <string name="cellar_choose">Cantina</string>
 </resources>

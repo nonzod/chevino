@@ -6,14 +6,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import app.chevino.core.data.ChangeClock
+import app.chevino.core.data.db.CellarEntity
 import app.chevino.core.data.db.DescriptorEntity
 import app.chevino.core.data.db.PhotoEntity
 import app.chevino.core.data.db.TastingWithContext
 import app.chevino.core.data.db.VintageEntity
 import app.chevino.core.data.db.WineEntity
+import app.chevino.core.data.repo.CellarRepository
 import app.chevino.core.data.repo.DescriptorRepository
 import app.chevino.core.data.repo.TastingRepository
 import app.chevino.core.data.repo.WineRepository
+import app.chevino.core.model.MovementReason
 import app.chevino.core.model.PhotoKind
 import app.chevino.navigation.WineDetailRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -32,7 +35,11 @@ data class VintageUi(
     val photos: List<PhotoEntity>,
     val tastings: List<TastingWithContext>,
     val avgHalves: Double?,
-)
+    /** Bottiglie per cantina (solo quelle con giacenza positiva). */
+    val bottles: Map<String, Int> = emptyMap(),
+) {
+    val totalBottles: Int get() = bottles.values.sum()
+}
 
 data class WineDetailUiState(
     val loading: Boolean = true,
@@ -44,6 +51,7 @@ data class WineDetailUiState(
     val tastingCount: Int = 0,
     val descriptors: Map<String, DescriptorEntity> = emptyMap(),
     val selfId: String = "",
+    val cellars: List<CellarEntity> = emptyList(),
 )
 
 sealed interface WineDetailEvent {
@@ -56,6 +64,7 @@ class WineDetailViewModel @Inject constructor(
     private val wines: WineRepository,
     tastings: TastingRepository,
     descriptors: DescriptorRepository,
+    private val cellarRepo: CellarRepository,
     clock: ChangeClock,
 ) : ViewModel() {
     val wineId = savedState.toRoute<WineDetailRoute>().wineId
@@ -86,9 +95,28 @@ class WineDetailViewModel @Inject constructor(
         )
     }
 
-    val state: StateFlow<WineDetailUiState> = combine(baseFlow, flow { emit(clock.selfId()) }) { s, self ->
-        s.copy(selfId = self)
+    val state: StateFlow<WineDetailUiState> = combine(
+        baseFlow,
+        cellarRepo.observeStockForWine(wineId),
+        cellarRepo.observeCellars(),
+        flow { emit(clock.selfId()) },
+    ) { s, stock, cellars, self ->
+        val byVintage = stock.filter { it.quantity > 0 }.groupBy { it.vintageId }
+            .mapValues { (_, rows) -> rows.associate { it.cellarId to it.quantity } }
+        s.copy(
+            selfId = self,
+            cellars = cellars,
+            vintages = s.vintages.map { it.copy(bottles = byVintage[it.vintage.id].orEmpty()) },
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WineDetailUiState())
+
+    fun addBottle(cellarId: String, vintageId: String) = viewModelScope.launch {
+        cellarRepo.move(cellarId, vintageId, +1, MovementReason.ACQUISTO)
+    }
+
+    fun removeBottle(cellarId: String, vintageId: String) = viewModelScope.launch {
+        runCatching { cellarRepo.move(cellarId, vintageId, -1, MovementReason.ALTRO) }
+    }
 
     fun addVintage(year: Int?) = viewModelScope.launch { wines.addVintage(wineId, year) }
 

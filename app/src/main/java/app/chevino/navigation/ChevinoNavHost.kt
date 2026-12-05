@@ -13,6 +13,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import app.chevino.ui.cellar.CellarsScreen
 import app.chevino.ui.home.HomeScreen
 import app.chevino.ui.onboarding.OnboardingScreen
 import app.chevino.ui.photo.PhotoScreen
@@ -44,7 +45,11 @@ fun ChevinoNavHost(viewModel: StartViewModel = hiltViewModel()) {
                         onOpenProfile = { nav.navigate(ProfileRoute) },
                         onOpenWine = { nav.navigate(WineDetailRoute(it)) },
                         onAddWine = { nav.navigate(WineEditRoute()) },
+                        onManageCellars = { nav.navigate(CellarsRoute) },
                     )
+                }
+                composable<CellarsRoute> {
+                    CellarsScreen(onBack = { nav.popBackStack() })
                 }
                 composable<ProfileRoute> {
                     ProfileScreen(onBack = { nav.popBackStack() })

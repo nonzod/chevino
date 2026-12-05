@@ -13,3 +13,4 @@ import kotlinx.serialization.Serializable
     val vintageId: String? = null,
 )
 @Serializable data class PhotoRoute(val sha256: String)
+@Serializable object CellarsRoute

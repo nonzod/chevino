@@ -18,11 +18,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AddAPhoto
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Liquor
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.WineBar
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
@@ -57,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chevino.R
+import app.chevino.core.data.db.CellarEntity
 import app.chevino.core.data.db.DescriptorEntity
 import app.chevino.core.data.db.PhotoEntity
 import app.chevino.core.data.db.TastingWithContext
@@ -157,6 +162,9 @@ fun WineDetailScreen(
             items(state.vintages, key = { it.vintage.id }) { v ->
                 VintageCard(
                     v = v,
+                    cellars = state.cellars,
+                    onAddBottle = { cellarId -> viewModel.addBottle(cellarId, v.vintage.id) },
+                    onRemoveBottle = { cellarId -> viewModel.removeBottle(cellarId, v.vintage.id) },
                     descriptors = state.descriptors,
                     onOpenPhoto = onOpenPhoto,
                     onAddPhoto = { uri -> viewModel.addPhoto(v.vintage.id, uri) },
@@ -217,6 +225,9 @@ private fun WineHeader(wine: WineEntity, state: WineDetailUiState) {
 @Composable
 private fun VintageCard(
     v: VintageUi,
+    cellars: List<CellarEntity>,
+    onAddBottle: (String) -> Unit,
+    onRemoveBottle: (String) -> Unit,
     descriptors: Map<String, DescriptorEntity>,
     onOpenPhoto: (String) -> Unit,
     onAddPhoto: (android.net.Uri) -> Unit,
@@ -226,6 +237,7 @@ private fun VintageCard(
     onOpenTasting: (String) -> Unit,
 ) {
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var showBottles by rememberSaveable { mutableStateOf(false) }
     val year = yearLabel(v.vintage.year)
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -237,6 +249,7 @@ private fun VintageCard(
                 IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Outlined.Delete, stringResource(R.string.delete)) }
             }
             PhotoRow(v.photos, onOpenPhoto, onDeletePhoto, onAdd = onAddPhoto)
+            BottlesRow(v.totalBottles, onClick = { showBottles = true })
             if (v.tastings.isNotEmpty()) {
                 v.tastings.forEachIndexed { i, t ->
                     if (i > 0) HorizontalDivider()
@@ -246,6 +259,16 @@ private fun VintageCard(
             TextButton(onClick = onAddTasting) { Text(stringResource(R.string.tasting_add)) }
         }
     }
+    if (showBottles) {
+        BottlesDialog(
+            title = stringResource(R.string.bottles_title, year),
+            cellars = cellars,
+            bottles = v.bottles,
+            onAdd = onAddBottle,
+            onRemove = onRemoveBottle,
+            onDismiss = { showBottles = false },
+        )
+    }
     if (confirmDelete) {
         ConfirmDialog(
             title = stringResource(R.string.vintage_delete_title, year),
@@ -254,6 +277,57 @@ private fun VintageCard(
             onDismiss = { confirmDelete = false },
         )
     }
+}
+
+@Composable
+private fun BottlesRow(total: Int, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Outlined.Liquor, null, tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.size(8.dp))
+        Text(stringResource(R.string.cellar_in_cellar), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text(
+            if (total > 0) pluralStringResource(R.plurals.bottles, total, total) else stringResource(R.string.cellar_none_here),
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (total > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** Uno stepper − / + per ogni cantina: ogni tocco registra un movimento di una bottiglia. */
+@Composable
+private fun BottlesDialog(
+    title: String,
+    cellars: List<CellarEntity>,
+    bottles: Map<String, Int>,
+    onAdd: (String) -> Unit,
+    onRemove: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                cellars.forEach { c ->
+                    val qty = bottles[c.id] ?: 0
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(c.name, modifier = Modifier.weight(1f))
+                        IconButton(enabled = qty > 0, onClick = { onRemove(c.id) }) {
+                            Icon(Icons.Outlined.Remove, stringResource(R.string.bottles_remove))
+                        }
+                        Text("$qty", style = MaterialTheme.typography.titleMedium)
+                        IconButton(onClick = { onAdd(c.id) }) {
+                            Icon(Icons.Outlined.Add, stringResource(R.string.bottles_add))
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ok)) } },
+    )
 }
 
 @Composable

@@ -16,7 +16,6 @@
     <string name="wines_empty_title">No wines yet</string>
     <string name="wines_empty_body">Tap + to add your first wine.</string>
     <string name="cellar_empty_title">Your cellar is empty</string>
-    <string name="cellar_empty_body">Bottles you own will show up here.</string>
     <string name="search_empty_title">Search by label</string>
     <string name="search_empty_body">Point the camera at a bottle to see if you already tasted it.</string>
     <string name="coming_soon">Coming soon</string>
@@ -100,4 +99,33 @@
     <string name="ok">OK</string>
     <string name="close">Close</string>
     <string name="rating_cd">Rating: %1$s out of 5</string>
+    <string name="cellar_default_name">My cellar</string>
+    <string name="cellar_all">All</string>
+    <string name="cellar_manage">Manage cellars</string>
+    <plurals name="bottles">
+        <item quantity="one">%d bottle</item>
+        <item quantity="other">%d bottles</item>
+    </plurals>
+    <string name="cellar_empty_hint">Open a wine and use “In the cellar” to add bottles.</string>
+    <string name="cellars_title">Cellars</string>
+    <string name="cellar_personal">Personal · only on this phone</string>
+    <string name="cellar_shared">Shared</string>
+    <string name="cellar_new_shared">New shared cellar</string>
+    <string name="cellar_name">Cellar name</string>
+    <string name="cellar_rename">Rename</string>
+    <string name="cellar_delete_title">Delete “%1$s”?</string>
+    <string name="cellar_delete_body">Its bottles will no longer be counted.</string>
+    <string name="cellar_members">Shared with</string>
+    <string name="cellar_you">You</string>
+    <string name="cellar_no_friends">Friends appear here after your first sync with them (Find a friend).</string>
+    <string name="cellar_shared_help">The bottles of a shared cellar sync with its members: anyone can add or remove bottles.</string>
+    <string name="cellar_in_cellar">In the cellar</string>
+    <string name="cellar_none_here">None in the cellar</string>
+    <string name="bottles_title">Bottles · %1$s</string>
+    <string name="bottles_add">Add a bottle</string>
+    <string name="bottles_remove">Remove a bottle</string>
+    <string name="tasting_from_cellar">Bottle taken from the cellar</string>
+    <string name="tasting_from_cellar_none">No bottles of this vintage in your cellars.</string>
+    <string name="tasting_no_bottles">There are no bottles left in that cellar.</string>
+    <string name="cellar_choose">Cellar</string>
 </resources>

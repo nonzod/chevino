@@ -26,6 +26,7 @@ class NotAuthorException : IllegalStateException("Solo l'autore può modificare 
 class TastingRepository @Inject constructor(
     private val dao: TastingDao,
     private val clock: ChangeClock,
+    private val cellars: CellarRepository,
 ) {
     fun observeForWine(wineId: String): Flow<List<TastingWithContext>> = dao.observeForWine(wineId)
 
@@ -57,6 +58,8 @@ class TastingRepository @Inject constructor(
     suspend fun delete(id: String) {
         val t = dao.get(id) ?: return
         if (t.authorId != clock.selfId()) throw NotAuthorException()
+        // La bottiglia eventualmente tolta per questa bevuta torna in cantina.
+        cellars.setTastingBottle(t.id, t.vintageId, null, LocalDate.ofEpochDay(t.date))
         dao.upsert(t.copy(deleted = true, updatedAt = clock.next()))
     }
 }

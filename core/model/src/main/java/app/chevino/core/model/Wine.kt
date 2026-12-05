@@ -37,3 +37,6 @@ value class Rating(val halves: Int) {
             if (ratings.isEmpty()) null else fromStars(ratings.sumOf { it.halves } / 2.0 / ratings.size)
     }
 }
+
+/** Motivo di un movimento di bottiglie in cantina. */
+enum class MovementReason { ACQUISTO, REGALO_RICEVUTO, BEVUTA, REGALATA, ALTRO }

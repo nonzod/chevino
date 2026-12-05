@@ -42,6 +42,8 @@ private const val SUMMARY_SELECT = """
 interface UserDao {
     @Upsert suspend fun upsert(user: UserEntity)
     @Query("SELECT * FROM users WHERE id = :id") suspend fun get(id: String): UserEntity?
+    @Query("SELECT * FROM users WHERE isSelf = 0 ORDER BY displayName COLLATE NOCASE")
+    fun observeFriends(): Flow<List<UserEntity>>
 }
 
 @Dao

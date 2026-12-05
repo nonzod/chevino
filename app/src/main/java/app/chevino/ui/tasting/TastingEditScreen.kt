@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Liquor
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Card
@@ -42,11 +43,15 @@ import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -83,6 +88,11 @@ fun TastingEditScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val f = state.form
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    val noBottles = stringResource(R.string.tasting_no_bottles)
+    LaunchedEffect(Unit) {
+        viewModel.events.collect { e -> if (e == TastingEvent.NoBottles) snackbar.showSnackbar(noBottles) }
+    }
 
     Scaffold(
         topBar = {
@@ -103,6 +113,7 @@ fun TastingEditScreen(
                 },
             )
         },
+        snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         if (!f.loaded) return@Scaffold
         Column(
@@ -121,6 +132,7 @@ fun TastingEditScreen(
 
             VintageSelector(state, viewModel)
             DateField(f.date, enabled = !f.readOnly, onChange = viewModel::setDate)
+            if (!f.readOnly) BottleSection(state, viewModel)
 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.tasting_rating), style = MaterialTheme.typography.titleSmall)
@@ -214,6 +226,43 @@ private fun VintageSelector(state: TastingEditUiState, viewModel: TastingEditVie
     }
     if (showYearDialog) {
         YearDialog(onConfirm = viewModel::addVintage, onDismiss = { showYearDialog = false })
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BottleSection(state: TastingEditUiState, viewModel: TastingEditViewModel) {
+    val f = state.form
+    val options = state.cellarOptions
+    val selectedId = options.firstOrNull { it.cellar.id == f.bottleCellarId }?.cellar?.id ?: options.firstOrNull()?.cellar?.id
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Liquor, null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.tasting_from_cellar), modifier = Modifier.weight(1f))
+            Switch(
+                checked = f.takeBottle && options.isNotEmpty(),
+                enabled = options.isNotEmpty(),
+                onCheckedChange = viewModel::setTakeBottle,
+            )
+        }
+        if (options.isEmpty()) {
+            Text(
+                stringResource(R.string.tasting_from_cellar_none),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else if (f.takeBottle && options.size > 1) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                options.forEach { o ->
+                    FilterChip(
+                        selected = o.cellar.id == selectedId,
+                        onClick = { viewModel.setBottleCellar(o.cellar.id) },
+                        label = { Text("${o.cellar.name} (${o.available})") },
+                    )
+                }
+            }
+        }
     }
 }
 

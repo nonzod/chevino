@@ -7,6 +7,7 @@ import androidx.room.FtsOptions
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import app.chevino.core.model.DescriptorKind
+import app.chevino.core.model.MovementReason
 import app.chevino.core.model.PhotoKind
 import app.chevino.core.model.WineType
 
@@ -128,6 +129,55 @@ data class DescriptorEntity(
     val labelEn: String,
     val predefined: Boolean,
     val createdBy: String,
+    val updatedAt: String,
+    val deleted: Boolean = false,
+)
+
+@Entity(tableName = "cellars")
+data class CellarEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    /** false = cantina personale (non esce mai dal telefono); true = condivisa con i membri. */
+    val shared: Boolean,
+    val createdBy: String,
+    val updatedAt: String,
+    val deleted: Boolean = false,
+)
+
+@Entity(tableName = "cellar_members", indices = [Index("cellarId"), Index("userId")])
+data class CellarMemberEntity(
+    /** Deterministico (`cellarId:userId`): due telefoni che aggiungono lo stesso membro convergono. */
+    @PrimaryKey val id: String,
+    val cellarId: String,
+    val userId: String,
+    val updatedAt: String,
+    val deleted: Boolean = false,
+) {
+    companion object {
+        fun idFor(cellarId: String, userId: String) = "$cellarId:$userId"
+    }
+}
+
+/**
+ * Movimento di bottiglie: la giacenza di un'annata in una cantina è la somma dei [delta].
+ * Gli eventi non si sovrascrivono a vicenda, quindi nel merge basta l'unione.
+ */
+@Entity(
+    tableName = "cellar_movements",
+    indices = [Index("cellarId"), Index("vintageId"), Index("tastingId")],
+)
+data class CellarMovementEntity(
+    @PrimaryKey val id: String,
+    val cellarId: String,
+    val vintageId: String,
+    val delta: Int,
+    val reason: MovementReason,
+    /** Giorno del movimento (epoch day). */
+    val date: Long,
+    val authorId: String,
+    val note: String = "",
+    /** Se la bottiglia è stata tolta per una bevuta. */
+    val tastingId: String? = null,
     val updatedAt: String,
     val deleted: Boolean = false,
 )

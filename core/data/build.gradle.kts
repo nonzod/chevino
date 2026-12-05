@@ -16,6 +16,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     testOptions { unitTests.isIncludeAndroidResources = true }
+    // Gli schemi esportati servono ai test di migrazione.
+    sourceSets["test"].assets.srcDir("$projectDir/schemas")
 }
 
 kotlin {
@@ -42,4 +44,5 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.room.testing)
 }
