@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.chevino.R
 import app.chevino.ui.cellar.CellarTab
+import app.chevino.ui.search.SearchTab
 import app.chevino.ui.wines.WinesTab
 
 private enum class Tab(@StringRes val label: Int, val icon: ImageVector) {
@@ -99,27 +100,9 @@ fun HomeScreen(
         when (tab) {
             Tab.Wines -> WinesTab(onOpenWine = onOpenWine, modifier = modifier)
             Tab.Cellar -> CellarTab(onOpenWine = onOpenWine, modifier = modifier)
-            Tab.Search -> EmptyState(Icons.Outlined.Search, R.string.search_empty_title, R.string.search_empty_body, modifier)
+            Tab.Search -> SearchTab(onOpenWine = onOpenWine, modifier = modifier)
             Tab.More -> MoreTab(onOpenProfile, modifier)
         }
-    }
-}
-
-@Composable
-private fun EmptyState(icon: ImageVector, @StringRes title: Int, @StringRes body: Int, modifier: Modifier) {
-    Column(
-        modifier = modifier.fillMaxSize().padding(32.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(56.dp), tint = MaterialTheme.colorScheme.primary)
-        Text(stringResource(title), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-        Text(
-            stringResource(body),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
     }
 }
 

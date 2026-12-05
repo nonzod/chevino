@@ -9,11 +9,15 @@ import app.chevino.core.data.db.WineDao
 import app.chevino.core.data.db.WineEntity
 import app.chevino.core.data.db.WineSummary
 import app.chevino.core.data.photo.PhotoStore
+import app.chevino.core.data.search.Embeddings
+import app.chevino.core.data.search.PhotoEmbedder
 import app.chevino.core.model.Ids
 import app.chevino.core.model.PhotoKind
 import app.chevino.core.model.WineType
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -46,6 +50,7 @@ class WineRepository @Inject constructor(
     private val dao: WineDao,
     private val clock: ChangeClock,
     private val photos: PhotoStore,
+    private val embedder: PhotoEmbedder,
 ) {
     fun observeSummaries(query: String = ""): Flow<List<WineSummary>> {
         if (query.isBlank()) return dao.observeSummaries()
@@ -127,6 +132,7 @@ class WineRepository @Inject constructor(
             id = Ids.newId(), wineId = wineId, vintageId = vintageId, kind = kind,
             sha256 = stored.sha256, width = stored.width, height = stored.height,
             ocrText = ocrText?.takeIf { it.isNotBlank() },
+            embedding = runCatching { embedder.embed(photos.file(stored.sha256)) }.getOrNull()?.let(Embeddings::toBytes),
             createdBy = clock.selfId(), updatedAt = clock.next(),
         )
         dao.upsertPhoto(p)
@@ -136,6 +142,30 @@ class WineRepository @Inject constructor(
     suspend fun deletePhoto(id: String) {
         val p = dao.getPhoto(id) ?: return
         dao.upsertPhoto(p.copy(deleted = true, updatedAt = clock.next()))
+    }
+
+    /**
+     * Calcola le impronte visive mancanti (foto vecchie o arrivate col sync).
+     * Restituisce quante ne ha calcolate.
+     */
+    suspend fun backfillEmbeddings(): Int = withContext(Dispatchers.Default) {
+        var done = 0
+        while (true) {
+            val batch = dao.photosMissingEmbedding(20)
+            if (batch.isEmpty()) break
+            var progressed = false
+            for (p in batch) {
+                val file = photos.file(p.sha256)
+                // File non ancora arrivato (sync in corso): verrà ripreso al prossimo giro.
+                if (!file.isFile) continue
+                val v = runCatching { embedder.embed(file) }.getOrNull() ?: FloatArray(0)
+                dao.setEmbedding(p.id, Embeddings.toBytes(v))
+                done++
+                progressed = true
+            }
+            if (!progressed) break
+        }
+        done
     }
 
     companion object {

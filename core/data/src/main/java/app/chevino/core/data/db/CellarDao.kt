@@ -92,4 +92,14 @@ interface CellarDao {
     suspend fun movementForTasting(tastingId: String): CellarMovementEntity?
 
     @Upsert suspend fun upsertMovement(movement: CellarMovementEntity)
+
+    @Query(
+        """
+        SELECT COALESCE(SUM(m.delta), 0) FROM cellar_movements m
+        JOIN vintages v ON v.id = m.vintageId AND v.deleted = 0
+        JOIN cellars c ON c.id = m.cellarId AND c.deleted = 0
+        WHERE v.wineId = :wineId AND m.deleted = 0
+        """,
+    )
+    suspend fun bottlesForWine(wineId: String): Int
 }

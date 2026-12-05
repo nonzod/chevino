@@ -14,8 +14,6 @@
     <string name="wines_empty_title">Ancora nessun vino</string>
     <string name="wines_empty_body">Tocca + e fotografa l\'etichetta per aggiungere il tuo primo vino.</string>
     <string name="cellar_empty_title">La cantina è vuota</string>
-    <string name="search_empty_title">Cerca dall\'etichetta</string>
-    <string name="search_empty_body">Inquadra una bottiglia per sapere se l\'hai già assaggiata.</string>
     <string name="coming_soon">In arrivo</string>
 
     <string name="more_profile">Profilo</string>
@@ -144,4 +142,11 @@
     <string name="scan_remove_photo">Togli la foto</string>
     <string name="scan_add_to">Aggiungo annata e foto a «%1$s».</string>
     <string name="scan_retake">Rifai le foto</string>
+    <string name="search_live_hint">Inquadra un\'etichetta…</string>
+    <string name="search_db_empty">La lista dei vini è vuota: non c\'è ancora niente da confrontare.</string>
+    <string name="search_no_match">Non trovato tra i tuoi vini.</string>
+    <string name="search_pause">Pausa</string>
+    <string name="search_resume">Riprendi</string>
+    <string name="search_from_gallery">Cerca da una foto</string>
+    <string name="search_bottles_in_cellar">%1$s in cantina</string>
 </resources>

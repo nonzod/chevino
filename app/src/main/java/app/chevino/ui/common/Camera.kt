@@ -81,14 +81,15 @@ fun CameraPreview(
         var provider: ProcessCameraProvider? = null
         val useCases = mutableListOf<UseCase>()
         providerFuture.addListener({
-            provider = providerFuture.get()
+            val p = providerFuture.get()
+            provider = p
             val preview = Preview.Builder().build().also { it.surfaceProvider = previewView.surfaceProvider }
             useCases += preview
             imageCapture?.let { useCases += it }
             imageAnalysis?.let { useCases += it }
             runCatching {
-                provider?.unbindAll()
-                provider?.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, *useCases.toTypedArray())
+                p.unbindAll()
+                p.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, *useCases.toTypedArray())
             }
         }, ContextCompat.getMainExecutor(context))
         onDispose { provider?.unbind(*useCases.toTypedArray()) }

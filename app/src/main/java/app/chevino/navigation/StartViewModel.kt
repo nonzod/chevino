@@ -8,6 +8,7 @@ import app.chevino.R
 import app.chevino.core.data.repo.CellarRepository
 import app.chevino.core.data.repo.DescriptorRepository
 import app.chevino.core.data.repo.UserRepository
+import app.chevino.core.data.repo.WineRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +31,7 @@ class StartViewModel @Inject constructor(
     descriptors: DescriptorRepository,
     users: UserRepository,
     cellars: CellarRepository,
+    private val wines: WineRepository,
 ) : ViewModel() {
     private val _state = MutableStateFlow(StartState.Loading)
     val state: StateFlow<StartState> = _state.asStateFlow()
@@ -43,6 +45,8 @@ class StartViewModel @Inject constructor(
                 cellars.ensureDefaultCellar(context.getString(R.string.cellar_default_name))
             }
             _state.value = if (registered) StartState.Ready else StartState.NeedsOnboarding
+            // Impronte visive mancanti (foto vecchie o ricevute col sync), senza bloccare l'avvio.
+            launch { runCatching { wines.backfillEmbeddings() } }
         }
     }
 }

@@ -16,8 +16,6 @@
     <string name="wines_empty_title">No wines yet</string>
     <string name="wines_empty_body">Tap + and photograph the label to add your first wine.</string>
     <string name="cellar_empty_title">Your cellar is empty</string>
-    <string name="search_empty_title">Search by label</string>
-    <string name="search_empty_body">Point the camera at a bottle to see if you already tasted it.</string>
     <string name="coming_soon">Coming soon</string>
 
     <string name="more_profile">Profile</string>
@@ -146,4 +144,11 @@
     <string name="scan_remove_photo">Remove photo</string>
     <string name="scan_add_to">Add the vintage and photos to “%1$s”.</string>
     <string name="scan_retake">Retake</string>
+    <string name="search_live_hint">Point the camera at a label…</string>
+    <string name="search_db_empty">Your wine list is empty: nothing to compare yet.</string>
+    <string name="search_no_match">Not found among your wines.</string>
+    <string name="search_pause">Pause</string>
+    <string name="search_resume">Resume</string>
+    <string name="search_from_gallery">Search from a photo</string>
+    <string name="search_bottles_in_cellar">%1$s in the cellar</string>
 </resources>

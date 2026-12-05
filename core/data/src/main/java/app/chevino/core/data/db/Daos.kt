@@ -18,6 +18,11 @@ data class WineSummary(
     val coverSha: String?,
 )
 
+/** Foto ridotta ai campi che servono all'indice di ricerca. */
+data class PhotoIndexRow(val id: String, val wineId: String, val ocrText: String?, val embedding: ByteArray?)
+
+data class PhotoFileRow(val id: String, val sha256: String)
+
 data class TastingWithContext(
     @Embedded val tasting: TastingEntity,
     val authorName: String?,
@@ -79,6 +84,25 @@ interface WineDao {
     fun observePhotos(wineId: String): Flow<List<PhotoEntity>>
     @Query("SELECT * FROM photos WHERE id = :id") suspend fun getPhoto(id: String): PhotoEntity?
     @Upsert suspend fun upsertPhoto(photo: PhotoEntity)
+
+    @Query("SELECT * FROM wines WHERE deleted = 0 AND mergedInto IS NULL")
+    fun observeActiveWines(): Flow<List<WineEntity>>
+
+    @Query(
+        "SELECT p.id, p.wineId, p.ocrText, p.embedding FROM photos p JOIN wines w ON w.id = p.wineId " +
+            "WHERE p.deleted = 0 AND w.deleted = 0",
+    )
+    fun observePhotoIndex(): Flow<List<PhotoIndexRow>>
+
+    @Query("SELECT id, sha256 FROM photos WHERE deleted = 0 AND embedding IS NULL LIMIT :limit")
+    suspend fun photosMissingEmbedding(limit: Int): List<PhotoFileRow>
+
+    /** L'impronta è un dato locale (non si sincronizza): non cambia updatedAt. */
+    @Query("UPDATE photos SET embedding = :embedding WHERE id = :id")
+    suspend fun setEmbedding(id: String, embedding: ByteArray)
+
+    @Query("$SUMMARY_SELECT AND w.id IN (:ids)")
+    suspend fun summariesByIds(ids: List<String>): List<WineSummary>
 }
 
 @Dao
@@ -96,6 +120,18 @@ interface TastingDao {
     fun observeForWine(wineId: String): Flow<List<TastingWithContext>>
 
     @Query("SELECT * FROM tastings WHERE id = :id") suspend fun get(id: String): TastingEntity?
+
+    @Query(
+        """
+        SELECT t.*, u.displayName AS authorName, v.year AS vintageYear
+        FROM tastings t
+        JOIN vintages v ON t.vintageId = v.id
+        LEFT JOIN users u ON u.id = t.authorId
+        WHERE v.wineId = :wineId AND t.deleted = 0 AND v.deleted = 0
+        ORDER BY t.date DESC, t.updatedAt DESC LIMIT :limit
+        """,
+    )
+    suspend fun latestForWine(wineId: String, limit: Int): List<TastingWithContext>
     @Upsert suspend fun upsert(tasting: TastingEntity)
 }
 

@@ -28,6 +28,7 @@ dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(libs.mlkit.text.recognition)
+    implementation(libs.mediapipe.tasks.vision)
 
     testImplementation(libs.junit)
 }
