@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Chevino</string>
+
+    <string name="onboarding_title">Welcome to Chevino</string>
+    <string name="onboarding_body">Your wines, tastings and cellar, all on this phone. No account and no server: just tell us what to call you. You can use your full name or a nickname.</string>
+    <string name="onboarding_name_label">Name or nickname</string>
+    <string name="onboarding_continue">Start</string>
+    <string name="onboarding_privacy">Your name is only shared with friends you sync with.</string>
+
+    <string name="tab_wines">Wines</string>
+    <string name="tab_cellar">Cellar</string>
+    <string name="tab_search">Search</string>
+    <string name="tab_more">More</string>
+
+    <string name="wines_empty_title">No wines yet</string>
+    <string name="wines_empty_body">Photograph a label to add your first wine.</string>
+    <string name="cellar_empty_title">Your cellar is empty</string>
+    <string name="cellar_empty_body">Bottles you own will show up here.</string>
+    <string name="search_empty_title">Search by label</string>
+    <string name="search_empty_body">Point the camera at a bottle to see if you already tasted it.</string>
+    <string name="coming_soon">Coming soon</string>
+
+    <string name="more_profile">Profile</string>
+    <string name="more_sync">Find a friend</string>
+    <string name="more_stats">Statistics</string>
+    <string name="more_backup">Backup and restore</string>
+    <string name="more_ai_model">Label recognition model</string>
+
+    <string name="profile_title">Profile</string>
+    <string name="profile_name">Name</string>
+    <string name="profile_save">Save</string>
+    <string name="profile_saved">Name updated</string>
+    <string name="profile_id">Your unique ID</string>
+    <string name="profile_id_help">Generated randomly on this phone. It identifies you as the author of your tastings when you sync with friends and never changes.</string>
+    <string name="back">Back</string>
+</resources>

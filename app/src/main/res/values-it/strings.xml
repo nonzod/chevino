@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_title">Ti diamo il benvenuto in Chevino</string>
+    <string name="onboarding_body">I tuoi vini, le bevute e la cantina, tutto su questo telefono. Niente account e niente server: dicci solo che nome usare. Va bene nome e cognome o un soprannome.</string>
+    <string name="onboarding_name_label">Nome o soprannome</string>
+    <string name="onboarding_continue">Inizia</string>
+    <string name="onboarding_privacy">Il tuo nome viene condiviso solo con gli amici con cui ti sincronizzi.</string>
+
+    <string name="tab_wines">Vini</string>
+    <string name="tab_cellar">Cantina</string>
+    <string name="tab_search">Cerca</string>
+    <string name="tab_more">Altro</string>
+
+    <string name="wines_empty_title">Ancora nessun vino</string>
+    <string name="wines_empty_body">Fotografa un\'etichetta per aggiungere il tuo primo vino.</string>
+    <string name="cellar_empty_title">La cantina è vuota</string>
+    <string name="cellar_empty_body">Qui compariranno le bottiglie che possiedi.</string>
+    <string name="search_empty_title">Cerca dall\'etichetta</string>
+    <string name="search_empty_body">Inquadra una bottiglia per sapere se l\'hai già assaggiata.</string>
+    <string name="coming_soon">In arrivo</string>
+
+    <string name="more_profile">Profilo</string>
+    <string name="more_sync">Cerca amico</string>
+    <string name="more_stats">Statistiche</string>
+    <string name="more_backup">Backup e ripristino</string>
+    <string name="more_ai_model">Modello di riconoscimento etichette</string>
+
+    <string name="profile_title">Profilo</string>
+    <string name="profile_name">Nome</string>
+    <string name="profile_save">Salva</string>
+    <string name="profile_saved">Nome aggiornato</string>
+    <string name="profile_id">Il tuo ID univoco</string>
+    <string name="profile_id_help">Generato a caso su questo telefono. Ti identifica come autore delle tue bevute quando ti sincronizzi con gli amici e non cambia mai.</string>
+    <string name="back">Indietro</string>
+</resources>

@@ -1,0 +1,40 @@
+package app.chevino.ui.onboarding
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.chevino.core.data.identity.IdentityRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class OnboardingUiState(
+    val name: String = "",
+    val saving: Boolean = false,
+) {
+    val canContinue: Boolean get() = IdentityRepository.normalizeName(name).isNotEmpty() && !saving
+}
+
+@HiltViewModel
+class OnboardingViewModel @Inject constructor(
+    private val identity: IdentityRepository,
+) : ViewModel() {
+    private val _state = MutableStateFlow(OnboardingUiState())
+    val state: StateFlow<OnboardingUiState> = _state.asStateFlow()
+
+    fun onNameChange(value: String) {
+        _state.update { it.copy(name = value.take(IdentityRepository.MAX_NAME_LENGTH)) }
+    }
+
+    fun submit(onDone: () -> Unit) {
+        if (!_state.value.canContinue) return
+        _state.update { it.copy(saving = true) }
+        viewModelScope.launch {
+            identity.register(_state.value.name)
+            onDone()
+        }
+    }
+}
