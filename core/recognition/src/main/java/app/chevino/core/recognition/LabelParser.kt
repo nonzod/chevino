@@ -1,0 +1,310 @@
+package app.chevino.core.recognition
+
+import app.chevino.core.model.WineType
+
+/** Una riga di testo riconosciuta, con altezza e posizione relative all'immagine. */
+data class OcrLine(val text: String, val height: Float, val top: Float = 0f)
+
+data class OcrPage(val lines: List<OcrLine>) {
+    val text: String get() = lines.joinToString("\n") { it.text }
+}
+
+data class LabelGuess(
+    val producer: String = "",
+    val name: String = "",
+    val denomination: String = "",
+    val region: String = "",
+    val country: String = "",
+    val type: WineType? = null,
+    val vintage: Int? = null,
+    val grapes: List<String> = emptyList(),
+    /** 0..1: quanto l'etichetta sembra riconosciuta. */
+    val confidence: Float = 0f,
+    val rawText: String = "",
+) {
+    val isEmpty: Boolean get() = producer.isBlank() && name.isBlank() && denomination.isBlank()
+
+    /** Campi del primo, completati con quelli del secondo (es. fronte + retro). */
+    fun mergedWith(other: LabelGuess): LabelGuess = copy(
+        producer = producer.ifBlank { other.producer },
+        name = name.ifBlank { other.name.takeIf { n -> Text.normalize(n) != Text.normalize(producer) }.orEmpty() },
+        denomination = denomination.ifBlank { other.denomination },
+        region = region.ifBlank { other.region },
+        country = country.ifBlank { other.country },
+        type = type ?: other.type,
+        vintage = vintage ?: other.vintage,
+        grapes = (grapes + other.grapes).distinctBy { Text.normalize(it) },
+        rawText = listOf(rawText, other.rawText).filter { it.isNotBlank() }.joinToString("\n---\n"),
+    ).let { it.copy(confidence = LabelParser.confidenceOf(it)) }
+}
+
+/**
+ * Estrae i dati del vino dal testo OCR di un'etichetta, con euristiche e dizionari.
+ * Non dipende da Android: si testa con semplici righe di testo.
+ */
+class LabelParser(private val dict: WineDictionary, private val currentYear: Int) {
+
+    fun parse(page: OcrPage): LabelGuess {
+        val maxHeight = page.lines.maxOfOrNull { it.height }?.takeIf { it > 0f } ?: 1f
+        val lines = page.lines
+            .filter { it.text.isNotBlank() }
+            .map { Line(it.text.trim(), Text.normalize(it.text), it.height / maxHeight) }
+        if (lines.isEmpty()) return LabelGuess()
+
+        val fullNorm = lines.joinToString(" \n ") { it.norm }
+        val denomination = findDenomination(lines)
+        val vintage = findVintage(lines)
+        val producer = findProducer(lines, denomination)
+        val grapes = findGrapes(fullNorm, denomination?.key)
+        val name = findName(lines, producer, denomination, vintage)
+        val type = findType(fullNorm, denomination?.value, grapes)
+
+        val guess = LabelGuess(
+            producer = producer?.let { Text.smartCase(it) }.orEmpty(),
+            name = name?.let { Text.smartCase(it) }.orEmpty(),
+            denomination = denomination?.let { formatDenomination(it.value) }.orEmpty(),
+            region = denomination?.value?.region.orEmpty(),
+            country = denomination?.value?.country?.ifBlank { null } ?: findCountry(fullNorm),
+            type = type,
+            vintage = vintage?.year,
+            grapes = grapes.map { it.name },
+            rawText = page.text,
+        )
+        return guess.copy(confidence = confidenceOf(guess))
+    }
+
+    private data class Line(val raw: String, val norm: String, val rel: Float)
+    private data class YearHit(val year: Int, val line: Line)
+
+    // ---------- Annata ----------
+
+    private val yearRegex = Regex("(?<![\\d.,])(19\\d{2}|20\\d{2})(?![\\d.,%])")
+    private val foundedWords = listOf("dal ", "since", "fondat", "founded", "est.", "depuis", "seit", "desde", "anno di", "©", "copyright", "dall'anno", "established")
+    private val vintageWords = listOf("vendemmia", "vintage", "millesime", "cosecha", "annata", "jahrgang", "harvest", "colheita")
+
+    private fun findVintage(lines: List<Line>): YearHit? {
+        var best: YearHit? = null
+        var bestScore = Float.NEGATIVE_INFINITY
+        for (line in lines) {
+            if (foundedWords.any { it in line.norm }) continue
+            for (m in yearRegex.findAll(line.norm)) {
+                val year = m.value.toInt()
+                if (year < 1900 || year > currentYear) continue
+                var score = line.rel * 2f
+                if (vintageWords.any { it in line.norm }) score += 3f
+                if (line.norm.trim() == m.value) score += 1.5f
+                if (isNoise(line.norm)) score -= 1f
+                if (score > bestScore) { bestScore = score; best = YearHit(year, line) }
+            }
+        }
+        return best
+    }
+
+    // ---------- Denominazione ----------
+
+    private val classMarkers = listOf(
+        "docg", "d.o.c.g", "doc", "d.o.c", "igt", "i.g.t", "igp", "i.g.p", "dop", "d.o.p", "aoc", "aop",
+        "denominazione di origine", "indicazione geografica", "appellation", "controlee", "controllata",
+        "denominacion de origen", "qualitatswein", "pradikatswein", "ava", "vino de pago",
+    )
+
+    private fun hasMarker(norm: String) = classMarkers.any { Text.findWord(norm, it) >= 0 || (it.contains(' ') && it in norm) }
+
+    private fun findDenomination(lines: List<Line>): Map.Entry<String, Denomination>? {
+        var best: Pair<String, Denomination>? = null
+        var bestScore = 0f
+        for ((i, line) in lines.withIndex()) {
+            if (isAddressOrLegal(line.norm)) continue
+            val near = listOfNotNull(lines.getOrNull(i - 1), line, lines.getOrNull(i + 1))
+            val markerNear = near.any { hasMarker(it.norm) }
+            for ((key, d) in dict.denominations) {
+                if (Text.findWord(line.norm, key) < 0) continue
+                val multiWord = key.contains(' ')
+                // Le denominazioni di una parola sola (Toscana, Porto, Roma…) sono spesso nomi di luogo:
+                // valgono solo con una dicitura DOC/AOC vicina o se sono la scritta principale.
+                if (!multiWord && !markerNear && line.rel < 0.5f) continue
+                var score = key.length.toFloat() / 10f + line.rel
+                if (markerNear) score += 2f
+                if (score > bestScore) { bestScore = score; best = key to d }
+                break // la lista è ordinata per lunghezza: la prima trovata nella riga è la più specifica
+            }
+        }
+        return best?.let { java.util.AbstractMap.SimpleEntry(it.first, it.second) }
+    }
+
+    private fun formatDenomination(d: Denomination): String =
+        if (d.`class`.isNotBlank() && d.`class` !in setOf("AVA") && !d.name.endsWith(d.`class`)) "${d.name} ${d.`class`}" else d.name
+
+    // ---------- Produttore ----------
+
+    private val producerKeywords = listOf(
+        "tenuta", "tenute", "cantina", "cantine", "castello", "fattoria", "podere", "poderi", "cascina", "villa",
+        "marchesi", "marchese", "conti", "conte", "principe", "baroni", "barone", "agricola", "vigneti", "vignaioli",
+        "chateau", "domaine", "clos", "maison", "mas", "bodega", "bodegas", "quinta", "weingut", "schloss",
+        "winery", "estate", "estates", "vineyards", "cellars", "wines", "famiglia", "fratelli", "f.lli",
+    )
+    private val bottledBy = Regex(
+        "(?:imbottigliat[oa](?: all'origine)?(?: in zona di produzione)?|prodott[oa] e imbottigliat[oa]|bottled|estate bottled|" +
+            "mis en bouteille(?: au chateau| au domaine| a la propriete)?|embotellado|abgefullt|engarrafado)" +
+            "\\s*(?:da(?:ll[a'o]?|l)?|by|par|por|von|durch|pela|pelo)?\\s+(.+)",
+    )
+    private val legalNoise = Regex(
+        "\\b(?:az(?:ienda)?\\.? ?agr(?:icola)?\\.?|soc(?:iet[aà])?\\.? ?agr(?:icola)?\\.?|societ[aà] agricola|s\\.?r\\.?l\\.?|s\\.?p\\.?a\\.?|" +
+            "s\\.s\\.?|s\\.?a\\.?s\\.?|s\\.?n\\.?c\\.?|gmbh|ltd|inc)(?=\\s|$|[,.])\\.?",
+        RegexOption.IGNORE_CASE,
+    )
+
+    private fun findProducer(lines: List<Line>, denomination: Map.Entry<String, Denomination>?): String? {
+        val keywordLine = lines
+            .filter { l -> !isNoise(l.norm) && producerKeywords.any { Text.findWord(l.norm, it) >= 0 } }
+            .filter { l -> l.norm.length <= 45 }
+            .maxByOrNull { it.rel }
+        if (keywordLine != null && keywordLine.rel >= 0.2f) return clean(keywordLine.raw)
+
+        for (l in lines) {
+            val m = bottledBy.find(l.norm) ?: continue
+            val start = m.groups[1]!!.range.first
+            // Recupera il testo originale (con maiuscole) dalla stessa posizione circa.
+            val original = l.raw.substring(minOf(start, l.raw.length))
+            val who = original.split(Regex(" - |, | – |\\(| via | Via | VIA |;")).first()
+            val cleaned = clean(who.replace(legalNoise, " ").replace(Regex("^(?i)(dall'|dalla |dal |da |by |par |por |von )"), ""))
+            if (cleaned.length >= 3 && denomination?.key != Text.normalize(cleaned)) return cleaned
+        }
+        return keywordLine?.let { clean(it.raw) }
+    }
+
+    // ---------- Nome ----------
+
+    private fun findName(
+        lines: List<Line>,
+        producer: String?,
+        denomination: Map.Entry<String, Denomination>?,
+        vintage: YearHit?,
+    ): String? {
+        val producerNorm = producer?.let { Text.normalize(it) }
+        val candidates = lines.filter { l ->
+            l !== vintage?.line &&
+                !isNoise(l.norm) &&
+                !hasMarker(l.norm) &&
+                l.norm.length in 2..40 &&
+                l.norm.any { it.isLetter() } &&
+                (producerNorm == null || (l.norm != producerNorm && producerNorm !in l.norm && l.norm !in producerNorm)) &&
+                (denomination == null || (l.norm != denomination.key && !l.norm.startsWith(denomination.key + " "))) &&
+                !isGrapeList(l.norm) &&
+                !isTypeWordOnly(l.norm)
+        }
+        val best = candidates.maxByOrNull { it.rel } ?: return null
+        if (best.rel < 0.3f) return null
+        return clean(best.raw)
+    }
+
+    private fun isGrapeList(norm: String): Boolean {
+        var rest = norm
+        var found = 0
+        for ((key, _) in dict.grapes) {
+            val i = Text.findWord(rest, key)
+            if (i >= 0) { found++; rest = rest.removeRange(i, i + key.length) }
+        }
+        return found >= 2 || (found == 1 && rest.replace(Regex("[^a-z]"), "").length < 3)
+    }
+
+    private val typeOnlyWords = setOf(
+        "rosso", "bianco", "rosato", "brut", "extra brut", "extra dry", "dry", "sec", "demi-sec", "dosaggio zero", "pas dose",
+        "spumante", "red wine", "white wine", "vino rosso", "vino bianco", "riserva", "superiore", "classico", "reserva",
+        "gran reserva", "crianza", "vin rouge", "vin blanc", "metodo classico", "methode traditionnelle", "frizzante",
+    )
+
+    private fun isTypeWordOnly(norm: String) = norm in typeOnlyWords
+
+    // ---------- Vitigni ----------
+
+    private fun findGrapes(fullNorm: String, denominationKey: String?): List<app.chevino.core.recognition.Grape> {
+        var text = fullNorm
+        // Le parole della denominazione non contano come vitigni (es. "Montepulciano" in Vino Nobile di Montepulciano).
+        if (denominationKey != null) text = text.replace(denominationKey, " ")
+        val found = mutableListOf<Pair<Int, app.chevino.core.recognition.Grape>>()
+        for ((key, g) in dict.grapes) {
+            var from = 0
+            while (true) {
+                val i = Text.findWord(text, key, from)
+                if (i < 0) break
+                found += i to g
+                text = text.replaceRange(i, i + key.length, " ".repeat(key.length))
+                from = i + key.length
+            }
+        }
+        return found.sortedBy { it.first }.map { it.second }.distinctBy { it.name }
+    }
+
+    // ---------- Tipo ----------
+
+    private val sparkling = listOf("spumante", "brut", "extra dry", "metodo classico", "methode traditionnelle", "methode champenoise",
+        "cremant", "champagne", "prosecco", "cava", "franciacorta", "pas dose", "dosaggio zero", "sekt", "sparkling", "frizzante", "petillant", "pet-nat")
+    private val fortified = listOf("porto", "port wine", "marsala", "sherry", "jerez", "madeira", "vino liquoroso", "fortified", "vin doux naturel")
+    private val sweet = listOf("passito", "vendemmia tardiva", "late harvest", "moelleux", "liquoreux", "recioto", "icewine", "eiswein",
+        "beerenauslese", "trockenbeerenauslese", "vin santo", "vino dolce", "dolce naturale", "muffato", "sauternes", "tokaji aszu")
+    private val rose = listOf("rosato", "rose", "rosado", "rosé", "cerasuolo d'abruzzo", "chiaretto", "blush", "kretzer")
+    private val red = listOf("rosso", "red", "rouge", "tinto", "rotwein", "vino rosso", "red wine")
+    private val white = listOf("bianco", "white", "blanc", "blanco", "weisswein", "branco", "vino bianco", "white wine")
+
+    private fun containsAny(text: String, words: List<String>) = words.any { Text.findWord(text, Text.normalize(it)) >= 0 }
+
+    private fun findType(fullNorm: String, d: Denomination?, grapes: List<app.chevino.core.recognition.Grape>): WineType? = when {
+        containsAny(fullNorm, sparkling) -> WineType.BOLLICINE
+        d?.type == WineType.FORTIFICATO || containsAny(fullNorm, fortified) -> WineType.FORTIFICATO
+        d?.type == WineType.DOLCE || containsAny(fullNorm, sweet) -> WineType.DOLCE
+        // "Cerasuolo di Vittoria" è un rosso: si controlla la denominazione prima delle parole del rosato.
+        d?.type == WineType.ROSATO -> WineType.ROSATO
+        d?.type == WineType.ROSSO || d?.type == WineType.BIANCO -> d.type
+        containsAny(fullNorm, rose) -> WineType.ROSATO
+        containsAny(fullNorm, red) -> WineType.ROSSO
+        containsAny(fullNorm, white) -> WineType.BIANCO
+        grapes.isNotEmpty() -> if (grapes.count { it.color == "R" } >= grapes.count { it.color == "B" }) WineType.ROSSO else WineType.BIANCO
+        else -> null
+    }
+
+    // ---------- Paese ----------
+
+    private val countries = listOf(
+        "Italia" to listOf("italia", "italy", "prodotto in italia", "product of italy"),
+        "Francia" to listOf("france", "francia", "produit de france", "product of france"),
+        "Spagna" to listOf("espana", "spain", "spagna", "product of spain"),
+        "Portogallo" to listOf("portugal", "portogallo"),
+        "Germania" to listOf("deutschland", "germany", "germania"),
+        "Austria" to listOf("osterreich", "austria"),
+    )
+
+    private fun findCountry(fullNorm: String): String =
+        countries.firstOrNull { (_, words) -> words.any { Text.findWord(fullNorm, it) >= 0 } }?.first.orEmpty()
+
+    // ---------- Rumore ----------
+
+    private val noiseRegex = Regex(
+        "\\d+([.,]\\d+)?\\s*%|\\b\\d+\\s*(ml|cl|lt?)\\b|\\b(e|℮)\\s*\\d|www\\.|@|\\.(com|it|fr|es|de|wine)\\b|" +
+            "solfiti|sulfites|sulphites|sulfitos|sulfite|allergen|contiene|contains|enthalt|lotto|\\blot\\b|\\bl\\.\\s?\\d|" +
+            "\\d{7,}|\\btel\\b|\\bfax\\b|\\bvol\\b|recycl|riciclo|gravidanza|pregnan|servire|serve at|temperatura|" +
+            "premier grand cru|grand cru classe|cru bourgeois|appellation|controlee|contrôlée|mis en bouteille|imbottigliat|bottled|prodotto in|product of",
+    )
+
+    private fun isNoise(norm: String) = noiseRegex.containsMatchIn(norm) || isAddressOrLegal(norm)
+
+    private val addressRegex = Regex("\\b(via|viale|piazza|loc\\.|localita|frazione|strada|str\\.|rue|route|calle|street|road|cap)\\b|\\b\\d{5}\\b")
+    private fun isAddressOrLegal(norm: String) = addressRegex.containsMatchIn(norm)
+
+    private fun clean(s: String) = s.trim().trim('-', '–', ',', '.', ':', ';', '"', '\'', '«', '»').replace(Regex("\\s+"), " ").trim()
+
+    companion object {
+        fun confidenceOf(g: LabelGuess): Float {
+            var c = 0f
+            if (g.producer.isNotBlank()) c += 0.3f
+            if (g.name.isNotBlank() || g.denomination.isNotBlank()) c += if (g.denomination.isNotBlank()) 0.3f else 0.2f
+            if (g.vintage != null) c += 0.2f
+            if (g.type != null) c += 0.1f
+            if (g.grapes.isNotEmpty()) c += 0.1f
+            return c.coerceAtMost(1f)
+        }
+
+        /** Sotto questa soglia conviene il modello AI (se installato) o la conferma manuale. */
+        const val LOW_CONFIDENCE = 0.5f
+    }
+}

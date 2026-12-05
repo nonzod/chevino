@@ -14,7 +14,7 @@
     <string name="tab_more">More</string>
 
     <string name="wines_empty_title">No wines yet</string>
-    <string name="wines_empty_body">Tap + to add your first wine.</string>
+    <string name="wines_empty_body">Tap + and photograph the label to add your first wine.</string>
     <string name="cellar_empty_title">Your cellar is empty</string>
     <string name="search_empty_title">Search by label</string>
     <string name="search_empty_body">Point the camera at a bottle to see if you already tasted it.</string>
@@ -128,4 +128,22 @@
     <string name="tasting_from_cellar_none">No bottles of this vintage in your cellars.</string>
     <string name="tasting_no_bottles">There are no bottles left in that cellar.</string>
     <string name="cellar_choose">Cellar</string>
+    <string name="camera_permission">Chevino needs the camera to read wine labels. Photos stay on this phone.</string>
+    <string name="camera_allow">Allow camera</string>
+    <string name="scan_title">Scan a label</string>
+    <string name="scan_hint">Frame the front label and take a photo. You can add the back label too.</string>
+    <string name="scan_shoot">Take photo</string>
+    <string name="scan_done">Read label</string>
+    <string name="scan_manual">Enter manually</string>
+    <string name="scan_analyzing">Reading the label…</string>
+    <string name="scan_review_title">Check the wine</string>
+    <string name="scan_matches">Already in your wines?</string>
+    <string name="scan_new_wine">No, it\'s a new wine</string>
+    <string name="scan_low_confidence">The label was only partly readable: please check the fields.</string>
+    <string name="scan_ai_used">Recognised with the on-device AI model.</string>
+    <string name="scan_front">Front</string>
+    <string name="scan_back">Back</string>
+    <string name="scan_remove_photo">Remove photo</string>
+    <string name="scan_add_to">Add the vintage and photos to “%1$s”.</string>
+    <string name="scan_retake">Retake</string>
 </resources>

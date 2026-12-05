@@ -1,0 +1,162 @@
+package app.chevino.core.recognition
+
+import app.chevino.core.model.WineType
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class LabelParserTest {
+    private val dict = WineDictionary.fromJson(
+        File("src/main/assets/denominations.json").readText(),
+        File("src/main/assets/grapes.json").readText(),
+    )
+    private val parser = LabelParser(dict, currentYear = 2026)
+
+    private fun page(vararg lines: Pair<String, Float>) = OcrPage(lines.map { OcrLine(it.first, it.second) })
+
+    @Test
+    fun `Barolo con produttore dall'imbottigliatore`() {
+        val g = parser.parse(
+            page(
+                "BARTOLO MASCARELLO" to 60f,
+                "BAROLO" to 80f,
+                "DENOMINAZIONE DI ORIGINE CONTROLLATA E GARANTITA" to 15f,
+                "2016" to 30f,
+                "Imbottigliato all'origine dall'Az. Agr. Bartolo Mascarello - Barolo - Italia" to 10f,
+                "14% vol" to 12f,
+                "750 ml" to 12f,
+            ),
+        )
+        assertEquals("Barolo DOCG", g.denomination)
+        assertEquals("Piemonte", g.region)
+        assertEquals("Italia", g.country)
+        assertEquals(WineType.ROSSO, g.type)
+        assertEquals(2016, g.vintage)
+        assertEquals("Bartolo Mascarello", g.name.ifBlank { g.producer })
+        assertTrue(g.confidence >= LabelParser.LOW_CONFIDENCE)
+    }
+
+    @Test
+    fun `IGT con nome di fantasia, produttore e vitigni`() {
+        val g = parser.parse(
+            page(
+                "TIGNANELLO" to 80f,
+                "MARCHESI ANTINORI" to 30f,
+                "TOSCANA" to 20f,
+                "INDICAZIONE GEOGRAFICA TIPICA" to 12f,
+                "2019" to 25f,
+                "Sangiovese, Cabernet Sauvignon, Cabernet Franc" to 10f,
+                "Contiene solfiti" to 8f,
+            ),
+        )
+        assertEquals("Tignanello", g.name)
+        assertEquals("Marchesi Antinori", g.producer)
+        assertEquals("Toscana IGT", g.denomination)
+        assertEquals(listOf("Sangiovese", "Cabernet Sauvignon", "Cabernet Franc"), g.grapes)
+        assertEquals(2019, g.vintage)
+        assertEquals(WineType.ROSSO, g.type)
+    }
+
+    @Test
+    fun `Champagne riconosciuto come bollicine francese`() {
+        val g = parser.parse(
+            page(
+                "CHAMPAGNE" to 40f,
+                "BOLLINGER" to 70f,
+                "SPECIAL CUVÉE" to 30f,
+                "BRUT" to 20f,
+                "AŸ - FRANCE" to 10f,
+                "12% vol" to 10f,
+            ),
+        )
+        assertEquals(WineType.BOLLICINE, g.type)
+        assertEquals("Champagne AOC", g.denomination)
+        assertEquals("Francia", g.country)
+        assertEquals("Bollinger", g.name)
+    }
+
+    @Test
+    fun `Chateau di Bordeaux`() {
+        val g = parser.parse(
+            page(
+                "CHÂTEAU MARGAUX" to 60f,
+                "PREMIER GRAND CRU CLASSÉ" to 15f,
+                "MARGAUX" to 25f,
+                "APPELLATION MARGAUX CONTRÔLÉE" to 12f,
+                "2015" to 30f,
+                "MIS EN BOUTEILLE AU CHÂTEAU" to 10f,
+            ),
+        )
+        assertEquals("Château Margaux", g.producer)
+        assertEquals("Margaux AOC", g.denomination)
+        assertEquals(2015, g.vintage)
+        assertEquals(WineType.ROSSO, g.type)
+        assertEquals("Francia", g.country)
+    }
+
+    @Test
+    fun `anno di fondazione ignorato`() {
+        val g = parser.parse(
+            page(
+                "TENUTA SAN GUIDO" to 40f,
+                "Dal 1944" to 20f,
+                "Vendemmia 2018" to 15f,
+                "BOLGHERI SASSICAIA" to 50f,
+                "Denominazione di Origine Controllata" to 10f,
+            ),
+        )
+        assertEquals(2018, g.vintage)
+        assertEquals("Tenuta San Guido", g.producer)
+        assertEquals("Bolgheri Sassicaia DOC", g.denomination)
+    }
+
+    @Test
+    fun `Prosecco e nome con particella`() {
+        val g = parser.parse(
+            page(
+                "BORTOLOMIOL" to 50f,
+                "PROSECCO SUPERIORE" to 35f,
+                "CONEGLIANO VALDOBBIADENE" to 20f,
+                "DOCG" to 10f,
+                "EXTRA DRY" to 15f,
+            ),
+        )
+        assertEquals(WineType.BOLLICINE, g.type)
+        assertTrue(g.denomination, g.denomination.startsWith("Conegliano Valdobbiadene Prosecco") || g.denomination.startsWith("Prosecco Superiore"))
+        assertEquals("Bortolomiol", g.name.ifBlank { g.producer })
+    }
+
+    @Test
+    fun `retro completa il fronte`() {
+        val front = parser.parse(page("GAJA" to 60f, "BARBARESCO" to 40f, "2017" to 20f))
+        val back = parser.parse(
+            page(
+                "Barbaresco Denominazione di Origine Controllata e Garantita" to 12f,
+                "Uve: 100% Nebbiolo" to 10f,
+                "Prodotto e imbottigliato da Gaja Società Agricola s.s. Barbaresco Italia" to 10f,
+            ),
+        )
+        val g = front.mergedWith(back)
+        assertEquals("Barbaresco DOCG", g.denomination)
+        assertEquals(listOf("Nebbiolo"), g.grapes)
+        assertEquals(2017, g.vintage)
+        assertEquals(WineType.ROSSO, g.type)
+        assertTrue(g.name == "Gaja" || g.producer == "Gaja")
+    }
+
+    @Test
+    fun `smartCase`() {
+        assertEquals("Barbera d'Asti", Text.smartCase("BARBERA D'ASTI"))
+        assertEquals("Saint-Émilion", Text.smartCase("SAINT-ÉMILION"))
+        assertEquals("Vino Nobile di Montepulciano", Text.smartCase("VINO NOBILE DI MONTEPULCIANO"))
+        assertEquals("già Misto", Text.smartCase("già Misto"))
+    }
+
+    @Test
+    fun `pagina vuota`() {
+        val g = parser.parse(OcrPage(emptyList()))
+        assertTrue(g.isEmpty)
+        assertEquals(0f, g.confidence)
+    }
+}

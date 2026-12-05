@@ -12,7 +12,7 @@
     <string name="tab_more">Altro</string>
 
     <string name="wines_empty_title">Ancora nessun vino</string>
-    <string name="wines_empty_body">Tocca + per aggiungere il tuo primo vino.</string>
+    <string name="wines_empty_body">Tocca + e fotografa l\'etichetta per aggiungere il tuo primo vino.</string>
     <string name="cellar_empty_title">La cantina è vuota</string>
     <string name="search_empty_title">Cerca dall\'etichetta</string>
     <string name="search_empty_body">Inquadra una bottiglia per sapere se l\'hai già assaggiata.</string>
@@ -126,4 +126,22 @@
     <string name="tasting_from_cellar_none">Nessuna bottiglia di questa annata nelle tue cantine.</string>
     <string name="tasting_no_bottles">In quella cantina non ci sono più bottiglie.</string>
     <string name="cellar_choose">Cantina</string>
+    <string name="camera_permission">Chevino usa la fotocamera per leggere le etichette. Le foto restano su questo telefono.</string>
+    <string name="camera_allow">Consenti la fotocamera</string>
+    <string name="scan_title">Scansiona l\'etichetta</string>
+    <string name="scan_hint">Inquadra l\'etichetta frontale e scatta. Puoi aggiungere anche il retro.</string>
+    <string name="scan_shoot">Scatta</string>
+    <string name="scan_done">Leggi l\'etichetta</string>
+    <string name="scan_manual">Inserisci a mano</string>
+    <string name="scan_analyzing">Sto leggendo l\'etichetta…</string>
+    <string name="scan_review_title">Controlla il vino</string>
+    <string name="scan_matches">È già tra i tuoi vini?</string>
+    <string name="scan_new_wine">No, è un vino nuovo</string>
+    <string name="scan_low_confidence">L\'etichetta è stata letta solo in parte: controlla i campi.</string>
+    <string name="scan_ai_used">Riconosciuto con il modello AI sul telefono.</string>
+    <string name="scan_front">Fronte</string>
+    <string name="scan_back">Retro</string>
+    <string name="scan_remove_photo">Togli la foto</string>
+    <string name="scan_add_to">Aggiungo annata e foto a «%1$s».</string>
+    <string name="scan_retake">Rifai le foto</string>
 </resources>

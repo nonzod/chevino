@@ -58,6 +58,30 @@ class WineRepository @Inject constructor(
     fun observePhotos(wineId: String): Flow<List<PhotoEntity>> = dao.observePhotos(wineId)
 
     suspend fun getWine(id: String): WineEntity? = dao.get(id)
+
+    /**
+     * Vini già presenti che somigliano a [draft] (es. appena riconosciuto da un'etichetta),
+     * ordinati per somiglianza. Somiglianza = quota di parole del vino ritrovate nella bozza.
+     */
+    suspend fun findSimilar(draft: WineDraft, limit: Int = 3, minScore: Double = 0.5): List<Pair<WineEntity, Double>> {
+        val text = listOf(draft.producer, draft.name, draft.denomination).joinToString(" ")
+        val match = FtsQuery.anyOf(text) ?: return emptyList()
+        val wanted = FtsQuery.tokens(text).filter { it.length >= 3 }.toSet()
+        return dao.searchOnce(match)
+            .map { w -> w to similarity(wanted, w) }
+            .filter { it.second >= minScore }
+            .sortedByDescending { it.second }
+            .take(limit)
+    }
+
+    private fun similarity(wanted: Set<String>, w: WineEntity): Double {
+        val own = FtsQuery.tokens("${w.producer} ${w.name}").filter { it.length >= 3 }.toSet()
+        if (own.isEmpty()) return 0.0
+        val hit = own.count { it in wanted }
+        // Denominazione uguale: piccolo bonus (stesso vino, produttori diversi restano distinti).
+        val denomBonus = if (w.denomination.isNotBlank() && FtsQuery.tokens(w.denomination).all { it in wanted }) 0.1 else 0.0
+        return hit.toDouble() / own.size + denomBonus
+    }
     suspend fun getVintage(id: String): VintageEntity? = dao.getVintage(id)
 
     /** Crea un vino se [id] è null, altrimenti lo aggiorna. Restituisce l'id. */
@@ -97,11 +121,12 @@ class WineRepository @Inject constructor(
         dao.upsertVintage(v.copy(deleted = true, updatedAt = clock.next()))
     }
 
-    suspend fun addPhoto(wineId: String, vintageId: String?, kind: PhotoKind, uri: Uri): String {
+    suspend fun addPhoto(wineId: String, vintageId: String?, kind: PhotoKind, uri: Uri, ocrText: String? = null): String {
         val stored = photos.import(uri)
         val p = PhotoEntity(
             id = Ids.newId(), wineId = wineId, vintageId = vintageId, kind = kind,
             sha256 = stored.sha256, width = stored.width, height = stored.height,
+            ocrText = ocrText?.takeIf { it.isNotBlank() },
             createdBy = clock.selfId(), updatedAt = clock.next(),
         )
         dao.upsertPhoto(p)

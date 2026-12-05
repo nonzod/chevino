@@ -93,4 +93,13 @@ class WineDaoTest {
         assertEquals("nv", wines.findVintage("w1", null)?.id)
         assertEquals("v15", wines.findVintage("w1", 2015)?.id)
     }
+
+    @Test
+    fun `ricerca OR per vini simili`() = runTest {
+        wines.upsert(wine("w1", "Bartolo Mascarello", "Barolo", "Barolo DOCG"))
+        wines.upsert(wine("w2", "Gaja", "Barbaresco", "Barbaresco DOCG"))
+        val match = FtsQuery.anyOf("Az Agr Bartolo Mascarello 2016 Barolo")!!
+        assertEquals(listOf("w1"), wines.searchOnce(match).map { it.id })
+        assertNull(FtsQuery.anyOf("ab 12"))
+    }
 }

@@ -1,0 +1,841 @@
+{
+"version": 1,
+"grapes": [
+{
+"name": "Nebbiolo",
+"color": "R"
+},
+{
+"name": "Chiavennasca",
+"color": "R"
+},
+{
+"name": "Spanna",
+"color": "R"
+},
+{
+"name": "Sangiovese",
+"color": "R"
+},
+{
+"name": "Brunello",
+"color": "R"
+},
+{
+"name": "Prugnolo Gentile",
+"color": "R"
+},
+{
+"name": "Morellino",
+"color": "R"
+},
+{
+"name": "Barbera",
+"color": "R"
+},
+{
+"name": "Dolcetto",
+"color": "R"
+},
+{
+"name": "Montepulciano",
+"color": "R"
+},
+{
+"name": "Aglianico",
+"color": "R"
+},
+{
+"name": "Primitivo",
+"color": "R"
+},
+{
+"name": "Zinfandel",
+"color": "R"
+},
+{
+"name": "Negroamaro",
+"color": "R"
+},
+{
+"name": "Nero d'Avola",
+"color": "R"
+},
+{
+"name": "Calabrese",
+"color": "R"
+},
+{
+"name": "Nerello Mascalese",
+"color": "R"
+},
+{
+"name": "Nerello Cappuccio",
+"color": "R"
+},
+{
+"name": "Frappato",
+"color": "R"
+},
+{
+"name": "Cannonau",
+"color": "R"
+},
+{
+"name": "Grenache",
+"color": "R"
+},
+{
+"name": "Garnacha",
+"color": "R"
+},
+{
+"name": "Carignano",
+"color": "R"
+},
+{
+"name": "Carignan",
+"color": "R"
+},
+{
+"name": "Cariñena",
+"color": "R"
+},
+{
+"name": "Corvina",
+"color": "R"
+},
+{
+"name": "Corvinone",
+"color": "R"
+},
+{
+"name": "Rondinella",
+"color": "R"
+},
+{
+"name": "Molinara",
+"color": "R"
+},
+{
+"name": "Lagrein",
+"color": "R"
+},
+{
+"name": "Schiava",
+"color": "R"
+},
+{
+"name": "Vernatsch",
+"color": "R"
+},
+{
+"name": "Teroldego",
+"color": "R"
+},
+{
+"name": "Marzemino",
+"color": "R"
+},
+{
+"name": "Refosco",
+"color": "R"
+},
+{
+"name": "Refosco dal Peduncolo Rosso",
+"color": "R"
+},
+{
+"name": "Schioppettino",
+"color": "R"
+},
+{
+"name": "Pignolo",
+"color": "R"
+},
+{
+"name": "Lambrusco",
+"color": "R"
+},
+{
+"name": "Sagrantino",
+"color": "R"
+},
+{
+"name": "Cesanese",
+"color": "R"
+},
+{
+"name": "Gaglioppo",
+"color": "R"
+},
+{
+"name": "Magliocco",
+"color": "R"
+},
+{
+"name": "Nero di Troia",
+"color": "R"
+},
+{
+"name": "Uva di Troia",
+"color": "R"
+},
+{
+"name": "Bombino Nero",
+"color": "R"
+},
+{
+"name": "Susumaniello",
+"color": "R"
+},
+{
+"name": "Piedirosso",
+"color": "R"
+},
+{
+"name": "Tintilia",
+"color": "R"
+},
+{
+"name": "Freisa",
+"color": "R"
+},
+{
+"name": "Grignolino",
+"color": "R"
+},
+{
+"name": "Ruchè",
+"color": "R"
+},
+{
+"name": "Pelaverga",
+"color": "R"
+},
+{
+"name": "Croatina",
+"color": "R"
+},
+{
+"name": "Bonarda",
+"color": "R"
+},
+{
+"name": "Vespolina",
+"color": "R"
+},
+{
+"name": "Uva Rara",
+"color": "R"
+},
+{
+"name": "Ciliegiolo",
+"color": "R"
+},
+{
+"name": "Canaiolo",
+"color": "R"
+},
+{
+"name": "Colorino",
+"color": "R"
+},
+{
+"name": "Mammolo",
+"color": "R"
+},
+{
+"name": "Lacrima",
+"color": "R"
+},
+{
+"name": "Aleatico",
+"color": "R"
+},
+{
+"name": "Brachetto",
+"color": "R"
+},
+{
+"name": "Pinot Nero",
+"color": "R"
+},
+{
+"name": "Pinot Noir",
+"color": "R"
+},
+{
+"name": "Blauburgunder",
+"color": "R"
+},
+{
+"name": "Spätburgunder",
+"color": "R"
+},
+{
+"name": "Cabernet Sauvignon",
+"color": "R"
+},
+{
+"name": "Cabernet Franc",
+"color": "R"
+},
+{
+"name": "Merlot",
+"color": "R"
+},
+{
+"name": "Petit Verdot",
+"color": "R"
+},
+{
+"name": "Malbec",
+"color": "R"
+},
+{
+"name": "Côt",
+"color": "R"
+},
+{
+"name": "Carménère",
+"color": "R"
+},
+{
+"name": "Syrah",
+"color": "R"
+},
+{
+"name": "Shiraz",
+"color": "R"
+},
+{
+"name": "Mourvèdre",
+"color": "R"
+},
+{
+"name": "Monastrell",
+"color": "R"
+},
+{
+"name": "Mataro",
+"color": "R"
+},
+{
+"name": "Tempranillo",
+"color": "R"
+},
+{
+"name": "Tinta Roriz",
+"color": "R"
+},
+{
+"name": "Aragonez",
+"color": "R"
+},
+{
+"name": "Tinto Fino",
+"color": "R"
+},
+{
+"name": "Touriga Nacional",
+"color": "R"
+},
+{
+"name": "Touriga Franca",
+"color": "R"
+},
+{
+"name": "Gamay",
+"color": "R"
+},
+{
+"name": "Cinsault",
+"color": "R"
+},
+{
+"name": "Pinotage",
+"color": "R"
+},
+{
+"name": "Tannat",
+"color": "R"
+},
+{
+"name": "Mencía",
+"color": "R"
+},
+{
+"name": "Graciano",
+"color": "R"
+},
+{
+"name": "Blaufränkisch",
+"color": "R"
+},
+{
+"name": "Zweigelt",
+"color": "R"
+},
+{
+"name": "St. Laurent",
+"color": "R"
+},
+{
+"name": "Kadarka",
+"color": "R"
+},
+{
+"name": "Saperavi",
+"color": "R"
+},
+{
+"name": "Xinomavro",
+"color": "R"
+},
+{
+"name": "Agiorgitiko",
+"color": "R"
+},
+{
+"name": "Mazuelo",
+"color": "R"
+},
+{
+"name": "Petite Sirah",
+"color": "R"
+},
+{
+"name": "Chardonnay",
+"color": "B"
+},
+{
+"name": "Sauvignon Blanc",
+"color": "B"
+},
+{
+"name": "Sauvignon",
+"color": "B"
+},
+{
+"name": "Riesling",
+"color": "B"
+},
+{
+"name": "Riesling Renano",
+"color": "B"
+},
+{
+"name": "Pinot Grigio",
+"color": "B"
+},
+{
+"name": "Pinot Gris",
+"color": "B"
+},
+{
+"name": "Grauburgunder",
+"color": "B"
+},
+{
+"name": "Pinot Bianco",
+"color": "B"
+},
+{
+"name": "Pinot Blanc",
+"color": "B"
+},
+{
+"name": "Weissburgunder",
+"color": "B"
+},
+{
+"name": "Gewürztraminer",
+"color": "B"
+},
+{
+"name": "Traminer Aromatico",
+"color": "B"
+},
+{
+"name": "Traminer",
+"color": "B"
+},
+{
+"name": "Müller-Thurgau",
+"color": "B"
+},
+{
+"name": "Sylvaner",
+"color": "B"
+},
+{
+"name": "Silvaner",
+"color": "B"
+},
+{
+"name": "Kerner",
+"color": "B"
+},
+{
+"name": "Grüner Veltliner",
+"color": "B"
+},
+{
+"name": "Veltliner",
+"color": "B"
+},
+{
+"name": "Moscato",
+"color": "B"
+},
+{
+"name": "Moscato Bianco",
+"color": "B"
+},
+{
+"name": "Muscat",
+"color": "B"
+},
+{
+"name": "Moscatel",
+"color": "B"
+},
+{
+"name": "Moscato Giallo",
+"color": "B"
+},
+{
+"name": "Moscato Rosa",
+"color": "B"
+},
+{
+"name": "Zibibbo",
+"color": "B"
+},
+{
+"name": "Malvasia",
+"color": "B"
+},
+{
+"name": "Malvasia Istriana",
+"color": "B"
+},
+{
+"name": "Vermentino",
+"color": "B"
+},
+{
+"name": "Favorita",
+"color": "B"
+},
+{
+"name": "Pigato",
+"color": "B"
+},
+{
+"name": "Arneis",
+"color": "B"
+},
+{
+"name": "Cortese",
+"color": "B"
+},
+{
+"name": "Erbaluce",
+"color": "B"
+},
+{
+"name": "Timorasso",
+"color": "B"
+},
+{
+"name": "Nascetta",
+"color": "B"
+},
+{
+"name": "Garganega",
+"color": "B"
+},
+{
+"name": "Trebbiano",
+"color": "B"
+},
+{
+"name": "Trebbiano di Lugana",
+"color": "B"
+},
+{
+"name": "Turbiana",
+"color": "B"
+},
+{
+"name": "Trebbiano Toscano",
+"color": "B"
+},
+{
+"name": "Trebbiano d'Abruzzo",
+"color": "B"
+},
+{
+"name": "Verdicchio",
+"color": "B"
+},
+{
+"name": "Pecorino",
+"color": "B"
+},
+{
+"name": "Passerina",
+"color": "B"
+},
+{
+"name": "Falanghina",
+"color": "B"
+},
+{
+"name": "Fiano",
+"color": "B"
+},
+{
+"name": "Greco",
+"color": "B"
+},
+{
+"name": "Coda di Volpe",
+"color": "B"
+},
+{
+"name": "Biancolella",
+"color": "B"
+},
+{
+"name": "Asprinio",
+"color": "B"
+},
+{
+"name": "Catarratto",
+"color": "B"
+},
+{
+"name": "Grillo",
+"color": "B"
+},
+{
+"name": "Inzolia",
+"color": "B"
+},
+{
+"name": "Insolia",
+"color": "B"
+},
+{
+"name": "Carricante",
+"color": "B"
+},
+{
+"name": "Grecanico",
+"color": "B"
+},
+{
+"name": "Vernaccia",
+"color": "B"
+},
+{
+"name": "Nuragus",
+"color": "B"
+},
+{
+"name": "Glera",
+"color": "B"
+},
+{
+"name": "Prosecco",
+"color": "B"
+},
+{
+"name": "Bianchetta",
+"color": "B"
+},
+{
+"name": "Durella",
+"color": "B"
+},
+{
+"name": "Ribolla Gialla",
+"color": "B"
+},
+{
+"name": "Ribolla",
+"color": "B"
+},
+{
+"name": "Friulano",
+"color": "B"
+},
+{
+"name": "Tocai Friulano",
+"color": "B"
+},
+{
+"name": "Sauvignonasse",
+"color": "B"
+},
+{
+"name": "Verduzzo",
+"color": "B"
+},
+{
+"name": "Picolit",
+"color": "B"
+},
+{
+"name": "Vitovska",
+"color": "B"
+},
+{
+"name": "Albana",
+"color": "B"
+},
+{
+"name": "Pignoletto",
+"color": "B"
+},
+{
+"name": "Grechetto",
+"color": "B"
+},
+{
+"name": "Bombino Bianco",
+"color": "B"
+},
+{
+"name": "Verdeca",
+"color": "B"
+},
+{
+"name": "Minutolo",
+"color": "B"
+},
+{
+"name": "Bellone",
+"color": "B"
+},
+{
+"name": "Manzoni Bianco",
+"color": "B"
+},
+{
+"name": "Incrocio Manzoni",
+"color": "B"
+},
+{
+"name": "Chenin Blanc",
+"color": "B"
+},
+{
+"name": "Sémillon",
+"color": "B"
+},
+{
+"name": "Semillon",
+"color": "B"
+},
+{
+"name": "Viognier",
+"color": "B"
+},
+{
+"name": "Marsanne",
+"color": "B"
+},
+{
+"name": "Roussanne",
+"color": "B"
+},
+{
+"name": "Muscadet",
+"color": "B"
+},
+{
+"name": "Melon de Bourgogne",
+"color": "B"
+},
+{
+"name": "Aligoté",
+"color": "B"
+},
+{
+"name": "Savagnin",
+"color": "B"
+},
+{
+"name": "Albariño",
+"color": "B"
+},
+{
+"name": "Alvarinho",
+"color": "B"
+},
+{
+"name": "Verdejo",
+"color": "B"
+},
+{
+"name": "Godello",
+"color": "B"
+},
+{
+"name": "Macabeo",
+"color": "B"
+},
+{
+"name": "Viura",
+"color": "B"
+},
+{
+"name": "Xarel·lo",
+"color": "B"
+},
+{
+"name": "Xarel-lo",
+"color": "B"
+},
+{
+"name": "Parellada",
+"color": "B"
+},
+{
+"name": "Palomino",
+"color": "B"
+},
+{
+"name": "Pedro Ximénez",
+"color": "B"
+},
+{
+"name": "Furmint",
+"color": "B"
+},
+{
+"name": "Hárslevelű",
+"color": "B"
+},
+{
+"name": "Assyrtiko",
+"color": "B"
+},
+{
+"name": "Torrontés",
+"color": "B"
+},
+{
+"name": "Loureiro",
+"color": "B"
+},
+{
+"name": "Encruzado",
+"color": "B"
+}
+]
+}

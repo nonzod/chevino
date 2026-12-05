@@ -58,6 +58,12 @@ interface WineDao {
     )
     fun observeSearch(match: String): Flow<List<WineSummary>>
 
+    @Query(
+        "SELECT * FROM wines WHERE deleted = 0 AND mergedInto IS NULL " +
+            "AND rowid IN (SELECT rowid FROM wines_fts WHERE wines_fts MATCH :match) LIMIT 200",
+    )
+    suspend fun searchOnce(match: String): List<WineEntity>
+
     @Query("SELECT * FROM wines WHERE id = :id") fun observe(id: String): Flow<WineEntity?>
     @Query("SELECT * FROM wines WHERE id = :id") suspend fun get(id: String): WineEntity?
     @Upsert suspend fun upsert(wine: WineEntity)

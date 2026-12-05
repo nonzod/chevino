@@ -17,6 +17,7 @@ import app.chevino.ui.cellar.CellarsScreen
 import app.chevino.ui.home.HomeScreen
 import app.chevino.ui.onboarding.OnboardingScreen
 import app.chevino.ui.photo.PhotoScreen
+import app.chevino.ui.scan.ScanScreen
 import app.chevino.ui.settings.ProfileScreen
 import app.chevino.ui.tasting.TastingEditScreen
 import app.chevino.ui.wine.WineDetailScreen
@@ -44,8 +45,15 @@ fun ChevinoNavHost(viewModel: StartViewModel = hiltViewModel()) {
                     HomeScreen(
                         onOpenProfile = { nav.navigate(ProfileRoute) },
                         onOpenWine = { nav.navigate(WineDetailRoute(it)) },
-                        onAddWine = { nav.navigate(WineEditRoute()) },
+                        onAddWine = { nav.navigate(ScanRoute) },
                         onManageCellars = { nav.navigate(CellarsRoute) },
+                    )
+                }
+                composable<ScanRoute> {
+                    ScanScreen(
+                        onBack = { nav.popBackStack() },
+                        onManual = { nav.navigate(WineEditRoute()) { popUpTo<ScanRoute> { inclusive = true } } },
+                        onSaved = { id -> nav.navigate(WineDetailRoute(id)) { popUpTo<ScanRoute> { inclusive = true } } },
                     )
                 }
                 composable<CellarsRoute> {
