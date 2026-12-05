@@ -35,6 +35,7 @@ class VlmEngine @Inject constructor(
     /** Chiede al modello [question] sull'immagine [photo]. Cancellare la coroutine interrompe la generazione. */
     suspend fun ask(photo: Uri, question: String, system: String): String? {
         val rgb = decode(photo) ?: return null
+        Log.i(TAG, "foto ${rgb.width}x${rgb.height}, avvio il modello")
         val prompt = "<|im_start|>system\n$system<|im_end|>\n<|im_start|>user\n${LlmNative.marker}$question<|im_end|>\n<|im_start|>assistant\n"
         return suspendCancellableCoroutine { cont -> run(cont, rgb, prompt) }
     }
@@ -79,13 +80,16 @@ class VlmEngine @Inject constructor(
     /** Legge la foto ruotata secondo l'EXIF e ridotta: il modello la ridimensiona comunque. */
     private fun decode(uri: Uri): Rgb? {
         val resolver = context.contentResolver
+        // Con inJustDecodeBounds decodeStream restituisce sempre null: contano solo outWidth/outHeight.
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
+        val stream = resolver.openInputStream(uri) ?: run { Log.w(TAG, "foto non apribile: $uri"); return null }
+        stream.use { BitmapFactory.decodeStream(it, null, bounds) }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) { Log.w(TAG, "foto non leggibile: $uri"); return null }
         var sample = 1
         while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_SIDE) sample *= 2
         val bmp = resolver.openInputStream(uri)?.use {
             BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = Bitmap.Config.ARGB_8888 })
-        } ?: return null
+        } ?: run { Log.w(TAG, "decodifica fallita: $uri"); return null }
         val rotation = runCatching {
             resolver.openInputStream(uri)?.use { ExifInterface(it).rotationDegrees } ?: 0
         }.getOrDefault(0)

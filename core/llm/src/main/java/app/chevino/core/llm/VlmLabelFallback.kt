@@ -31,6 +31,7 @@ class VlmLabelFallback @Inject constructor(
             if (hint.isNotEmpty()) append("\nText found by OCR (may contain errors): ").append(hint)
         }
         val answer = engine.ask(photo, question, SYSTEM) ?: return null
+        android.util.Log.i("ChevinoVlm", "lettura: $answer")
         return parse(answer)
     }
 
@@ -55,6 +56,7 @@ class VlmLabelFallback @Inject constructor(
             if (hint.isNotEmpty()) append("\nText found by OCR (may contain errors): ").append(hint)
         }
         val answer = engine.ask(photo, question, SYSTEM) ?: return null
+        android.util.Log.i("ChevinoVlm", "verifica: $answer")
         return parse(answer)
     }
 
