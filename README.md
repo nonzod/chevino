@@ -21,6 +21,17 @@ Scatta l'etichetta, vota le bevute e tieni d'occhio la cantina. Tutto offline.
 
 ---
 
+## 🧪 Cerco tester!
+
+> [!IMPORTANT]
+> Chevino è in fase di test e per pubblicarla sul Play Store mi servono tester per due settimane. Mi daresti una mano? Ci vogliono due minuti:
+>
+> 1. **Iscriviti al gruppo dei tester** (con l'account Google che usi sul telefono): https://groups.google.com/g/chevino-tester
+> 2. **Apri questo link e tocca "Diventa un tester"**: https://play.google.com/apps/testing/it.nicolatomassoni.chevino
+> 3. **Installa Chevino dal Play Store** (dallo stesso link, oppure cercandola).
+>
+> L'unica cosa importante: **resta iscritto e tieni l'app installata per almeno 14 giorni**, altrimenti per Google il test non conta. Se ogni tanto la apri e ci registri qualche vino, ancora meglio! 🍷
+
 ## ✨ Cosa fa
 
 | | |
