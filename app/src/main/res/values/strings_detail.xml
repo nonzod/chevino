@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="detail_more">More actions</string>
+    <string name="detail_wine_photos">Wine photos</string>
+    <string name="detail_cover_hint">Label photo</string>
+    <string name="detail_average">average %1$s</string>
+    <string name="detail_rating_hint">Rating · tap or drag</string>
+    <string name="detail_photo_hint">Pinch to zoom · double tap to reset</string>
+</resources>

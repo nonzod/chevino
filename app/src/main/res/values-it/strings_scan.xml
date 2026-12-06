@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scan_rd_wine_section">Il vino</string>
+    <string name="scan_rd_group_identity">Identità</string>
+    <string name="scan_rd_group_origin">Origine</string>
+</resources>

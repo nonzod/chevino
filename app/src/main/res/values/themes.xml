@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Chevino" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Fondo bordeaux scuro come la schermata di avvio pixel, così non c'è un lampo bianco all'apertura. -->
+    <style name="Theme.Chevino" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_bg</item>
+    </style>
 </resources>

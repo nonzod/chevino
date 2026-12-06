@@ -12,16 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Clear
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.WineBar
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,13 +22,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chevino.R
 import app.chevino.core.data.db.WineSummary
+import app.chevino.ui.common.CapsText
+import app.chevino.ui.common.DottedDivider
 import app.chevino.ui.common.PhotoThumb
+import app.chevino.ui.common.PixelIcon
+import app.chevino.ui.common.PixelTextField
+import app.chevino.ui.common.PxIcon
 import app.chevino.ui.common.RatingStars
+import app.chevino.ui.common.dither
+import app.chevino.ui.common.pixelFrame
 import app.chevino.ui.common.wineTypeLabel
+import app.chevino.ui.theme.Px
 
 @Composable
 fun WinesTab(
@@ -55,29 +54,34 @@ fun WinesTab(
     }
 
     Column(modifier.fillMaxSize()) {
-        OutlinedTextField(
+        PixelTextField(
             value = query,
             onValueChange = viewModel::onQueryChange,
-            placeholder = { Text(stringResource(R.string.wines_search_hint)) },
-            leadingIcon = { Icon(Icons.Outlined.Search, null) },
-            trailingIcon = if (query.isNotEmpty()) {
-                { IconButton(onClick = { viewModel.onQueryChange("") }) { Icon(Icons.Outlined.Clear, stringResource(R.string.close)) } }
+            placeholder = stringResource(R.string.wines_search_hint),
+            leadingIcon = PxIcon.Search,
+            trailing = if (query.isNotEmpty()) {
+                {
+                    Box(
+                        Modifier.size(28.dp).clickable { viewModel.onQueryChange("") },
+                        contentAlignment = Alignment.Center,
+                    ) { PixelIcon(PxIcon.Close, stringResource(R.string.close), size = 12.dp, tint = Px.Ink) }
+                }
             } else null,
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            shadow = 3.dp,
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 13.dp, top = 14.dp, bottom = 2.dp),
         )
         if (!state.loading && state.wines.isEmpty()) {
             Text(
                 stringResource(R.string.wines_no_results),
                 modifier = Modifier.fillMaxWidth().padding(32.dp),
                 textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = Px.Secondary,
             )
         }
-        LazyColumn(contentPadding = PaddingValues(bottom = 88.dp)) {
+        LazyColumn(contentPadding = PaddingValues(top = 4.dp, bottom = 88.dp)) {
             items(state.wines, key = { it.wine.id }) { s ->
                 WineRow(s, onClick = { onOpenWine(s.wine.id) })
-                HorizontalDivider()
+                DottedDivider()
             }
         }
     }
@@ -91,40 +95,48 @@ private fun WineRow(s: WineSummary, onClick: () -> Unit) {
         w.producer.takeIf { w.name.isNotBlank() && it.isNotBlank() },
         w.denomination.takeIf { it.isNotBlank() },
     ).joinToString(" · ")
-    ListItem(
-        modifier = Modifier.clickable(onClick = onClick),
-        leadingContent = { PhotoThumb(s.coverSha) },
-        headlineContent = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        supportingContent = {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                if (subtitle.isNotEmpty()) Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (s.avgHalves != null) {
-                        RatingStars(s.avgHalves!!, size = 14.dp)
-                        Text(
-                            "  ·  " + pluralStringResource(R.plurals.tastings_count, s.tastingCount, s.tastingCount),
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    } else {
-                        Text(stringResource(R.string.no_tastings), style = MaterialTheme.typography.labelMedium)
-                    }
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        PhotoThumb(s.coverSha, size = 56.dp, type = w.type)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, style = Px.ItemTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle.isNotEmpty()) Text(subtitle, style = Px.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val avg = s.avgHalves
+            if (avg != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    RatingStars(avg, size = 12.dp, showNumber = false)
+                    CapsText("· " + pluralStringResource(R.plurals.tastings_count, s.tastingCount, s.tastingCount))
                 }
+            } else {
+                CapsText(stringResource(R.string.no_tastings))
             }
-        },
-        trailingContent = w.type?.let { { Text(wineTypeLabel(it), style = MaterialTheme.typography.labelMedium) } },
-    )
+        }
+        w.type?.let { type ->
+            Box(Modifier.pixelFrame(Px.Paper).padding(horizontal = 6.dp, vertical = 3.dp)) {
+                CapsText(wineTypeLabel(type), color = Px.Ink, style = Px.Caps.copy(fontSize = 10.sp))
+            }
+        }
+    }
 }
 
 @Composable
 private fun EmptyWines(modifier: Modifier) {
     Box(modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(Icons.Outlined.WineBar, null, Modifier.size(56.dp), tint = MaterialTheme.colorScheme.primary)
-            Text(stringResource(R.string.wines_empty_title), style = MaterialTheme.typography.titleLarge)
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(
+                Modifier.padding(end = 4.dp, bottom = 4.dp).size(112.dp)
+                    .pixelFrame(Px.BordeauxDark, shadow = 4.dp)
+                    .dither(Px.GoldLight.copy(alpha = 0.22f)),
+                contentAlignment = Alignment.Center,
+            ) { PixelIcon(PxIcon.Glass, null, size = 72.dp, tint = Px.GoldLight) }
+            Text(stringResource(R.string.wines_empty_title), style = Px.Section, textAlign = TextAlign.Center)
             Text(
-                stringResource(R.string.wines_empty_body),
+                stringResource(R.string.home_wines_empty_body),
                 textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = Px.Body.copy(color = Px.Muted),
             )
         }
     }

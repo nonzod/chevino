@@ -3,45 +3,48 @@ package app.chevino.ui.backup
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.FileDownload
-import androidx.compose.material.icons.outlined.FileUpload
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chevino.R
 import app.chevino.core.data.backup.BackupRepository
+import app.chevino.ui.common.PixelButton
+import app.chevino.ui.common.PixelButtonStyle
+import app.chevino.ui.common.PixelCard
+import app.chevino.ui.common.PixelIcon
+import app.chevino.ui.common.PixelTopBar
+import app.chevino.ui.common.PxIcon
+import app.chevino.ui.common.StatusNote
+import app.chevino.ui.common.pixelFrame
+import app.chevino.ui.theme.Px
+import kotlinx.coroutines.delay
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BackupScreen(onBack: () -> Unit, viewModel: BackupViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -55,47 +58,32 @@ fun BackupScreen(onBack: () -> Unit, viewModel: BackupViewModel = hiltViewModel(
     val working = state == BackupUiState.Working
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.backup_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
-                },
-            )
-        },
+        containerColor = Px.Cream,
+        topBar = { PixelTopBar(stringResource(R.string.backup_title), onBack, backDescription = stringResource(R.string.back)) },
     ) { padding ->
         Column(
-            Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 12.dp, top = 22.dp, bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.backup_export_title), style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.backup_export_help), style = MaterialTheme.typography.bodyMedium)
-                    Button(onClick = { create.launch(viewModel.suggestedName()) }, enabled = !working) {
-                        Icon(Icons.Outlined.FileDownload, null)
-                        Text(stringResource(R.string.backup_export), Modifier.padding(start = 8.dp))
-                    }
-                }
+            BackupCard(PxIcon.Download, stringResource(R.string.backup_export_title), dark = true) {
+                Text(stringResource(R.string.backup_export_help), style = Px.BodySmall.copy(fontSize = 15.sp, lineHeight = 22.sp))
+                PixelButton(stringResource(R.string.backup_export), { create.launch(viewModel.suggestedName()) }, icon = PxIcon.Download, enabled = !working)
             }
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.backup_restore_title), style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.backup_restore_help), style = MaterialTheme.typography.bodyMedium)
-                    OutlinedButton(
-                        onClick = { open.launch(arrayOf(BackupRepository.MIME, "application/octet-stream", "application/x-zip-compressed")) },
-                        enabled = !working,
-                    ) {
-                        Icon(Icons.Outlined.FileUpload, null)
-                        Text(stringResource(R.string.backup_restore), Modifier.padding(start = 8.dp))
-                    }
-                }
+            BackupCard(PxIcon.Upload, stringResource(R.string.backup_restore_title), dark = false) {
+                Text(stringResource(R.string.backup_restore_help), style = Px.BodySmall.copy(fontSize = 15.sp, lineHeight = 22.sp))
+                PixelButton(
+                    stringResource(R.string.backup_restore),
+                    { open.launch(arrayOf(BackupRepository.MIME, "application/octet-stream", "application/x-zip-compressed")) },
+                    icon = PxIcon.Upload,
+                    style = PixelButtonStyle.Ghost,
+                    enabled = !working,
+                )
             }
             when (val s = state) {
                 BackupUiState.Idle -> Unit
                 BackupUiState.Working -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    Text(stringResource(R.string.backup_working))
+                    PixelDots()
+                    Text(stringResource(R.string.backup_working), style = Px.Body)
                 }
                 is BackupUiState.Exported -> Outcome(
                     ok = true,
@@ -121,13 +109,37 @@ fun BackupScreen(onBack: () -> Unit, viewModel: BackupViewModel = hiltViewModel(
     }
 }
 
+/** Card con testata (icona + titolo) e corpo; [dark] = testata bordeaux scuro con icona oro. */
+@Composable
+private fun BackupCard(icon: PxIcon, title: String, dark: Boolean, content: @Composable () -> Unit) {
+    PixelCard(contentPadding = PaddingValues(2.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+        Row(
+            Modifier.fillMaxWidth().background(if (dark) Px.BordeauxDark else Px.Paper).padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                Modifier.size(40.dp).pixelFrame(if (dark) Px.Bordeaux else Px.Cream, border = if (dark) Px.GoldLight else Px.Ink),
+                contentAlignment = Alignment.Center,
+            ) { PixelIcon(icon, null, tint = if (dark) Px.GoldLight else Px.Bordeaux) }
+            Text(title, style = Px.Section.copy(fontSize = 21.sp, color = if (dark) Px.Cream else Px.Ink), modifier = Modifier.weight(1f))
+        }
+        Box(Modifier.fillMaxWidth().height(2.dp).background(Px.Ink))
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) { content() }
+    }
+}
+
+/** Tre quadratini che si accendono in sequenza, al posto dello spinner. */
+@Composable
+private fun PixelDots() {
+    var step by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) { while (true) { delay(350); step = (step + 1) % 3 } }
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        repeat(3) { Box(Modifier.size(8.dp).background(if (it == step) Px.Bordeaux else Px.Track)) }
+    }
+}
+
 @Composable
 private fun Outcome(ok: Boolean, text: String) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Icon(
-            if (ok) Icons.Outlined.CheckCircle else Icons.Outlined.ErrorOutline, null,
-            tint = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-        )
-        Text(text)
-    }
+    StatusNote(ok, text, Modifier.fillMaxWidth().pixelFrame(Px.Sand).padding(horizontal = 16.dp, vertical = 14.dp))
 }

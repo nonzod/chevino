@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_ai_badge_in_use">In use</string>
+    <plurals name="settings_sync_label_wines"><item quantity="one">wine updated</item><item quantity="other">wines updated</item></plurals>
+    <plurals name="settings_sync_label_tastings"><item quantity="one">tasting updated</item><item quantity="other">tastings updated</item></plurals>
+    <plurals name="settings_sync_label_photos"><item quantity="one">photo received</item><item quantity="other">photos received</item></plurals>
+</resources>

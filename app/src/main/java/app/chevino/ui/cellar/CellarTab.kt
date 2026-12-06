@@ -5,20 +5,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Liquor
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,16 +22,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chevino.R
 import app.chevino.core.data.db.StockRow
+import app.chevino.ui.common.CapsText
+import app.chevino.ui.common.DottedDivider
 import app.chevino.ui.common.PhotoThumb
+import app.chevino.ui.common.PixelChip
+import app.chevino.ui.common.PixelIcon
+import app.chevino.ui.common.PxIcon
+import app.chevino.ui.common.dither
+import app.chevino.ui.common.pixelFrame
 import app.chevino.ui.common.yearLabel
+import app.chevino.ui.theme.Px
 
 @Composable
 fun CellarTab(
@@ -49,21 +56,21 @@ fun CellarTab(
     Column(modifier.fillMaxSize()) {
         if (state.cellars.size > 1) {
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 item {
-                    FilterChip(
+                    PixelChip(
+                        text = stringResource(R.string.cellar_all),
                         selected = state.selectedCellarId == null,
                         onClick = { viewModel.select(null) },
-                        label = { Text(stringResource(R.string.cellar_all)) },
                     )
                 }
                 items(state.cellars, key = { it.id }) { c ->
-                    FilterChip(
+                    PixelChip(
+                        text = c.name,
                         selected = state.selectedCellarId == c.id,
                         onClick = { viewModel.select(c.id) },
-                        label = { Text(c.name) },
                     )
                 }
             }
@@ -74,17 +81,44 @@ fun CellarTab(
             return@Column
         }
 
-        Text(
-            pluralStringResource(R.plurals.bottles, state.totalBottles, state.totalBottles),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        )
+        TotalPanel(state.totalBottles, cellars = state.rows.map { it.cellarId }.distinct().size, wines = state.rows.map { it.wine.id }.distinct().size)
         val showCellar = state.selectedCellarId == null && state.cellars.size > 1
         LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
             items(state.rows, key = { it.cellarId + it.vintageId }) { row ->
                 StockItem(row, cellarName = if (showCellar) state.cellarNames[row.cellarId] else null, onClick = { onOpenWine(row.wine.id) })
-                HorizontalDivider()
+                DottedDivider()
             }
+        }
+    }
+}
+
+/** Riquadro bordeaux scuro con il totale delle bottiglie in grande. */
+@Composable
+private fun TotalPanel(bottles: Int, cellars: Int, wines: Int) {
+    Row(
+        Modifier
+            .padding(start = 16.dp, end = 20.dp, top = 12.dp, bottom = 12.dp)
+            .fillMaxWidth()
+            .pixelFrame(Px.BordeauxDark, shadow = 4.dp)
+            .dither(Px.Gold.copy(alpha = 0.3f), step = 6.dp)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(bottles.toString(), style = Px.Number.copy(fontSize = 56.sp, lineHeight = 58.sp, color = Px.GoldLight))
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                pluralStringResource(R.plurals.home_bottles_word, bottles),
+                style = Px.Section.copy(fontSize = 22.sp, color = Px.Cream),
+            )
+            CapsText(
+                stringResource(
+                    R.string.home_cellar_summary,
+                    pluralStringResource(R.plurals.home_cellars_count, cellars, cellars),
+                    pluralStringResource(R.plurals.home_wines_count, wines, wines),
+                ),
+                color = Px.CreamDim,
+            )
         }
     }
 }
@@ -96,31 +130,49 @@ private fun StockItem(row: StockRow, cellarName: String?, onClick: () -> Unit) {
         w.producer.takeIf { w.name.isNotBlank() && it.isNotBlank() },
         cellarName,
     ).joinToString(" · ")
-    ListItem(
-        modifier = Modifier.clickable(onClick = onClick),
-        leadingContent = { PhotoThumb(row.coverSha) },
-        headlineContent = {
-            Text("${w.name.ifBlank { w.producer }} · ${yearLabel(row.year)}", maxLines = 1, overflow = TextOverflow.Ellipsis)
-        },
-        supportingContent = if (subtitle.isNotEmpty()) {
-            { Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-        } else null,
-        trailingContent = {
-            Text("× ${row.quantity}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        },
-    )
+    val year = yearLabel(row.year)
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        PhotoThumb(row.coverSha, size = 56.dp, type = w.type)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(
+                buildAnnotatedString {
+                    append(w.name.ifBlank { w.producer })
+                    withStyle(SpanStyle(color = Px.GoldText)) { append(" · $year") }
+                },
+                style = Px.ItemTitle,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (subtitle.isNotEmpty()) Text(subtitle, style = Px.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Box(
+            Modifier.widthIn(min = 52.dp).heightIn(min = 44.dp).pixelFrame(Px.Paper).padding(horizontal = 6.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("×${row.quantity}", style = Px.Number.copy(fontSize = 22.sp, lineHeight = 26.sp))
+        }
+    }
 }
 
 @Composable
 private fun EmptyCellar() {
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(Icons.Outlined.Liquor, null, Modifier.size(56.dp), tint = MaterialTheme.colorScheme.primary)
-            Text(stringResource(R.string.cellar_empty_title), style = MaterialTheme.typography.titleLarge)
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(
+                Modifier.padding(end = 4.dp, bottom = 4.dp).size(112.dp)
+                    .pixelFrame(Px.BordeauxDark, shadow = 4.dp)
+                    .dither(Px.GoldLight.copy(alpha = 0.22f)),
+                contentAlignment = Alignment.Center,
+            ) { PixelIcon(PxIcon.Bottle, null, size = 72.dp, tint = Px.GoldLight) }
+            Text(stringResource(R.string.cellar_empty_title), style = Px.Section, textAlign = TextAlign.Center)
             Text(
                 stringResource(R.string.cellar_empty_hint),
                 textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = Px.Body.copy(color = Px.Muted),
                 modifier = Modifier.fillMaxWidth(),
             )
         }

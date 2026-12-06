@@ -1,6 +1,7 @@
 package app.chevino.ui.stats
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,103 +11,103 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.selection.selectable
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chevino.R
 import app.chevino.core.data.stats.DescriptorCount
 import app.chevino.core.data.stats.Stats
 import app.chevino.core.model.WineType
+import app.chevino.ui.common.CapsText
+import app.chevino.ui.common.DottedDivider
+import app.chevino.ui.common.PixelCard
+import app.chevino.ui.common.PixelTopBar
 import app.chevino.ui.common.formatStars
 import app.chevino.ui.common.isItalian
+import app.chevino.ui.common.pixelFrame
 import app.chevino.ui.common.wineTypeLabel
+import app.chevino.ui.theme.Px
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlinx.coroutines.delay
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StatsScreen(onBack: () -> Unit, onOpenWine: (String) -> Unit, viewModel: StatsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.stats_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
-                },
-            )
-        },
+        containerColor = Px.Cream,
+        topBar = { PixelTopBar(stringResource(R.string.stats_title), onBack, backDescription = stringResource(R.string.back)) },
     ) { padding ->
         val stats = state.stats
         if (stats == null) {
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { PixelDots() }
             return@Scaffold
         }
         Column(
-            Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 12.dp, top = 18.dp, bottom = 40.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                SegmentedButton(!state.onlyMine, { viewModel.setOnlyMine(false) }, SegmentedButtonDefaults.itemShape(0, 2)) {
-                    Text(stringResource(R.string.stats_everyone))
-                }
-                SegmentedButton(state.onlyMine, { viewModel.setOnlyMine(true) }, SegmentedButtonDefaults.itemShape(1, 2)) {
-                    Text(stringResource(R.string.stats_mine))
-                }
+            Row(Modifier.fillMaxWidth().padding(end = 3.dp, bottom = 3.dp).pixelFrame(Px.Paper, border = Color.Transparent, shadow = 3.dp)) {
+                Segment(stringResource(R.string.stats_everyone), !state.onlyMine, { viewModel.setOnlyMine(false) }, Modifier.weight(1f))
+                Segment(stringResource(R.string.stats_mine), state.onlyMine, { viewModel.setOnlyMine(true) }, Modifier.weight(1f))
             }
             if (stats.isEmpty) {
-                Text(stringResource(R.string.stats_empty), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(32.dp))
+                Text(stringResource(R.string.stats_empty), style = Px.Body, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(32.dp))
                 return@Column
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Tile(stringResource(R.string.stats_wines), stats.wines.toString(), Modifier.weight(1f))
                 Tile(stringResource(R.string.stats_tastings), stats.tastings.toString(), Modifier.weight(1f))
-                Tile(stringResource(R.string.stats_avg), stats.avgHalves?.let { "${formatStars(it / 2)} ★" } ?: "–", Modifier.weight(1f))
+                Tile(
+                    stringResource(R.string.stats_avg),
+                    stats.avgHalves?.let { "${formatStars(it / 2)}\u2605" } ?: "\u2013",
+                    Modifier.weight(1f),
+                    dark = true,
+                )
             }
             Section(stringResource(R.string.stats_per_month)) { MonthBars(stats) }
             Section(stringResource(R.string.stats_ratings)) { RatingBars(stats) }
             if (stats.topWines.isNotEmpty()) Section(stringResource(R.string.stats_top_wines)) {
                 stats.topWines.forEachIndexed { i, t ->
+                    if (i > 0) DottedDivider()
                     Row(
-                        Modifier.fillMaxWidth().clickable { onOpenWine(t.wine.id) }.padding(vertical = 6.dp),
+                        Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { onOpenWine(t.wine.id) }.padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Text("${i + 1}.", Modifier.width(28.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Column(Modifier.weight(1f)) {
-                            Text(t.wine.name.ifBlank { t.wine.producer }, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
-                            if (t.wine.name.isNotBlank()) Text(t.wine.producer, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                        val medal = when (i) { 0 -> Px.GoldLight; 1 -> Px.Track; 2 -> Color(0xFFC9A07A); else -> Px.Sand }
+                        Box(Modifier.size(32.dp).pixelFrame(medal), contentAlignment = Alignment.Center) {
+                            Text("${i + 1}", style = Px.ItemTitle.copy(fontSize = 16.sp, lineHeight = 18.sp))
                         }
-                        Text("${formatStars(t.avgHalves / 2)} ★", fontWeight = FontWeight.SemiBold)
+                        Column(Modifier.weight(1f)) {
+                            Text(t.wine.name.ifBlank { t.wine.producer }, style = Px.ItemTitle.copy(fontSize = 17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (t.wine.name.isNotBlank()) Text(t.wine.producer, style = Px.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Text("${formatStars(t.avgHalves / 2)} \u2605", style = Px.ItemTitle.copy(fontSize = 18.sp, color = Px.Bordeaux))
                     }
                 }
             }
@@ -119,7 +120,7 @@ fun StatsScreen(onBack: () -> Unit, onOpenWine: (String) -> Unit, viewModel: Sta
                     HBar(
                         label = a.user?.displayName ?: stringResource(R.string.author_unknown),
                         value = a.tastings, max = max,
-                        trailing = "${a.tastings} · ${formatStars(a.avgHalves / 2)} ★",
+                        trailing = "${a.tastings} \u00b7 ${formatStars(a.avgHalves / 2)} \u2605",
                     )
                 }
             }
@@ -137,44 +138,64 @@ fun StatsScreen(onBack: () -> Unit, onOpenWine: (String) -> Unit, viewModel: Sta
     }
 }
 
+/** Segmento del selettore Tutti / Solo le mie. */
 @Composable
-private fun Tile(label: String, value: String, modifier: Modifier) {
-    Card(modifier) {
-        Column(Modifier.padding(12.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-            Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun Segment(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    Box(
+        modifier.heightIn(min = 48.dp)
+            .pixelFrame(if (selected) Px.Bordeaux else Px.Paper)
+            .selectable(selected, role = Role.RadioButton, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        CapsText(text, color = if (selected) Px.Paper else Px.Ink, style = Px.Button)
+    }
+}
+
+@Composable
+private fun Tile(label: String, value: String, modifier: Modifier, dark: Boolean = false) {
+    PixelCard(
+        modifier, background = if (dark) Px.BordeauxDark else Px.Paper,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(value, style = Px.Number.copy(color = if (dark) Px.GoldLight else Px.Ink), maxLines = 1)
+            CapsText(label, color = if (dark) Px.CreamDim else Px.Muted, style = Px.Caps.copy(fontSize = 10.sp))
         }
     }
 }
 
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 8.dp))
-            content()
-        }
+    PixelCard(Modifier.fillMaxWidth()) {
+        Text(title, style = Px.Section.copy(fontSize = 19.sp), modifier = Modifier.padding(bottom = 4.dp))
+        content()
     }
 }
 
-/** Colonne verticali con etichette sotto. */
+/** Tre quadratini che si accendono in sequenza, al posto dello spinner. */
 @Composable
-private fun Columns(values: List<Int>, labels: List<String>) {
+private fun PixelDots() {
+    var step by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) { while (true) { delay(350); step = (step + 1) % 3 } }
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        repeat(3) { Box(Modifier.size(8.dp).background(if (it == step) Px.Bordeaux else Px.Track)) }
+    }
+}
+
+/** Istogramma a colonne pixel: bordo inchiostro, riflesso oro in alto, binario sabbia quando vuota. */
+@Composable
+private fun Columns(values: List<Int>, labels: List<String>, height: androidx.compose.ui.unit.Dp) {
     val max = (values.maxOrNull() ?: 0).coerceAtLeast(1)
-    val bar = MaterialTheme.colorScheme.primary
-    val track = MaterialTheme.colorScheme.surfaceVariant
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
         values.forEachIndexed { i, v ->
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(if (v > 0) v.toString() else "", style = MaterialTheme.typography.labelSmall)
-                Canvas(Modifier.fillMaxWidth().height(96.dp)) {
-                    val w = size.width * 0.7f
-                    val x = (size.width - w) / 2
-                    drawRoundRect(track, Offset(x, 0f), Size(w, size.height), CornerRadius(4f))
-                    val h = size.height * v / max
-                    if (h > 0) drawRoundRect(bar, Offset(x, size.height - h), Size(w, h), CornerRadius(4f))
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                CapsText(if (v > 0) v.toString() else "", color = Px.Ink, style = Px.Caps.copy(fontSize = 10.sp), maxLines = 1)
+                val h = (height * v / max).coerceAtLeast(4.dp)
+                Box(Modifier.fillMaxWidth().height(h).pixelFrame(if (v > 0) Px.Bordeaux else Px.Sand)) {
+                    if (v > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 2.dp).padding(top = 2.dp).height(4.dp).background(Px.GoldLight.copy(alpha = 0.45f)))
                 }
-                Text(labels[i], style = MaterialTheme.typography.labelSmall, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                CapsText(labels[i], style = Px.Caps.copy(fontSize = 10.sp), maxLines = 1)
             }
         }
     }
@@ -186,12 +207,13 @@ private fun MonthBars(stats: Stats) {
     Columns(
         stats.perMonth.map { it.count },
         stats.perMonth.map { it.month.month.getDisplayName(TextStyle.NARROW_STANDALONE, locale) },
+        90.dp,
     )
 }
 
 @Composable
 private fun RatingBars(stats: Stats) {
-    Columns(stats.ratingDistribution, (2..10).map { formatStars(it / 2.0) })
+    Columns(stats.ratingDistribution, (2..10).map { formatStars(it / 2.0) }, 80.dp)
 }
 
 @Composable
@@ -211,16 +233,25 @@ private fun DescriptorBars(items: List<DescriptorCount>) {
 
 @Composable
 private fun HBar(label: String, value: Int, max: Int, trailing: String = value.toString()) {
-    Column(Modifier.padding(vertical = 2.dp)) {
+    Column(Modifier.padding(vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row {
-            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(trailing, style = MaterialTheme.typography.bodyMedium)
+            Text(label, Modifier.weight(1f), style = Px.BodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(trailing, style = Px.BodySmall.copy(fontFamily = Px.Pixel, fontSize = 15.sp))
         }
-        LinearProgressIndicator(
-            progress = { value.toFloat() / max.coerceAtLeast(1) },
-            modifier = Modifier.fillMaxWidth().height(6.dp),
-            drawStopIndicator = {},
-            gapSize = 0.dp,
-        )
+        val fraction = value.toFloat() / max.coerceAtLeast(1)
+        // Binario a blocchi da 10 dp separati da 2 dp.
+        Canvas(Modifier.fillMaxWidth().height(12.dp).pixelFrame(Px.Cream)) {
+            val step = 12.dp.toPx()
+            val block = 10.dp.toPx()
+            val inset = 2.dp.toPx()
+            val w = size.width - 2 * inset
+            val filled = w * fraction
+            var x = 0f
+            while (x < w) {
+                val bw = minOf(block, w - x)
+                drawRect(if (x < filled) Px.Bordeaux else Px.Sand, Offset(inset + x, inset), Size(bw, size.height - 2 * inset))
+                x += step
+            }
+        }
     }
 }

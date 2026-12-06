@@ -1,10 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Calice stilizzato -->
+<!-- Calice pixel su griglia 12×12 (unità da 5 dp), centrato nella zona sicura dell'icona adattiva. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#F6E9D8"
-        android:pathData="M38,30h32c0,14 -5,26 -14,28v14h9v4h-22v-4h9v-14c-9,-2 -14,-14 -14,-28z" />
-    <path android:fillColor="#B0253F"
-        android:pathData="M40.5,40h27c-1.2,8.5 -5.5,15 -13.5,15s-12.3,-6.5 -13.5,-15z" />
+    <group android:translateX="24" android:translateY="24">
+        <!-- vetro -->
+        <path android:fillColor="#F3E9D6"
+            android:pathData="M10,5h40v5H10z M10,10h5v20H10z M45,10h5v20H45z M15,25h5v5H15z M40,25h5v5H40z M15,30h30v5H15z M25,35h10v10H25z M15,45h30v5H15z M10,50h40v5H10z" />
+        <!-- vino -->
+        <path android:fillColor="#B0253F"
+            android:pathData="M15,15h30v10H15z M20,25h20v5H20z" />
+        <!-- riflesso oro -->
+        <path android:fillColor="#E6C46E"
+            android:pathData="M20,15h5v5H20z" />
+    </group>
 </vector>

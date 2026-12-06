@@ -9,17 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material.icons.outlined.PhotoLibrary
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +18,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import app.chevino.ui.theme.Px
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -65,12 +57,14 @@ fun ConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = text?.let { { Text(it) } },
-        confirmButton = { TextButton(onClick = { onConfirm(); onDismiss() }) { Text(confirmLabel) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    PixelDialog(
+        title = title,
+        onDismiss = onDismiss,
+        confirmLabel = confirmLabel,
+        onConfirm = { onConfirm(); onDismiss() },
+        dismissLabel = stringResource(R.string.cancel),
+        icon = PxIcon.Trash,
+        content = text?.let { t -> { Text(t, style = Px.Body) } },
     )
 }
 
@@ -81,37 +75,31 @@ fun YearDialog(onConfirm: (Int?) -> Unit, onDismiss: () -> Unit) {
     var nv by rememberSaveable { mutableStateOf(false) }
     val year = text.toIntOrNull()
     val valid = nv || (year != null && year in WineRepository.MIN_YEAR..WineRepository.MAX_YEAR)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.vintage_add)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { v -> text = v.filter(Char::isDigit).take(4) },
-                    label = { Text(stringResource(R.string.vintage_year)) },
-                    enabled = !nv,
-                    singleLine = true,
-                    isError = !nv && text.length == 4 && !valid,
-                    supportingText = if (!nv && text.length == 4 && !valid) {
-                        { Text(stringResource(R.string.vintage_invalid)) }
-                    } else null,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = nv, onCheckedChange = { nv = it })
-                    Text(stringResource(R.string.vintage_is_nv))
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(enabled = valid, onClick = { onConfirm(if (nv) null else year); onDismiss() }) {
-                Text(stringResource(R.string.ok))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
+    val showError = !nv && text.length == 4 && !valid
+    PixelDialog(
+        title = stringResource(R.string.vintage_add),
+        onDismiss = onDismiss,
+        confirmLabel = stringResource(R.string.ok),
+        onConfirm = { onConfirm(if (nv) null else year); onDismiss() },
+        confirmEnabled = valid,
+        dismissLabel = stringResource(R.string.cancel),
+    ) {
+        PixelTextField(
+            value = text,
+            onValueChange = { v -> text = v.filter(Char::isDigit).take(4) },
+            label = stringResource(R.string.vintage_year),
+            enabled = !nv,
+            isError = showError,
+            supportingText = if (showError) stringResource(R.string.vintage_invalid) else null,
+            background = Color.White,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PixelCheckbox(checked = nv, onCheckedChange = { nv = it })
+            Text(stringResource(R.string.vintage_is_nv), style = Px.Body)
+        }
+    }
 }
 
 /** Stato per aggiungere una foto da fotocamera di sistema o galleria. */
@@ -151,16 +139,8 @@ fun rememberPhotoPicker(onPicked: (Uri) -> Unit): PhotoPicker {
 /** Menu "Scatta una foto / Scegli dalla galleria" ancorato all'elemento che lo apre. */
 @Composable
 fun PhotoSourceMenu(expanded: Boolean, picker: PhotoPicker, onDismiss: () -> Unit) {
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.photo_camera)) },
-            leadingIcon = { Icon(Icons.Outlined.PhotoCamera, null) },
-            onClick = { onDismiss(); picker.openCamera() },
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.photo_gallery)) },
-            leadingIcon = { Icon(Icons.Outlined.PhotoLibrary, null) },
-            onClick = { onDismiss(); picker.openGallery() },
-        )
+    PixelDropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        PixelMenuItem(stringResource(R.string.photo_camera), icon = PxIcon.Camera, onClick = { onDismiss(); picker.openCamera() })
+        PixelMenuItem(stringResource(R.string.photo_gallery), icon = PxIcon.Gallery, onClick = { onDismiss(); picker.openGallery() })
     }
 }

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_scan">Scansiona</string>
+    <plurals name="home_wines_count">
+        <item quantity="one">%d vino</item>
+        <item quantity="other">%d vini</item>
+    </plurals>
+    <plurals name="home_cellars_count">
+        <item quantity="one">%d cantina</item>
+        <item quantity="other">%d cantine</item>
+    </plurals>
+    <plurals name="home_bottles_word">
+        <item quantity="one">bottiglia</item>
+        <item quantity="other">bottiglie</item>
+    </plurals>
+    <string name="home_cellar_summary">in %1$s · %2$s</string>
+    <string name="home_wines_empty_body">Tocca «Scansiona» e fotografa l\'etichetta per aggiungere il tuo primo vino.</string>
+    <string name="home_found">Trovato tra i tuoi vini</string>
+    <string name="home_group_you">Tu</string>
+    <string name="home_group_friends">Con gli amici</string>
+    <string name="home_group_data">I tuoi dati</string>
+    <string name="home_group_recognition">Riconoscimento</string>
+    <string name="home_more_profile_desc">Nome e ID univoco</string>
+    <string name="home_more_sync_desc">Sincronizza con un telefono vicino, senza internet</string>
+    <string name="home_more_stats_desc">Bevute, voti e cantina in numeri</string>
+    <string name="home_more_backup_desc">Salva o ripristina un file .zip</string>
+    <string name="home_more_ai_desc">AI sul telefono per le etichette difficili</string>
+    <string name="home_footer_private">Tutto resta su questo telefono</string>
+    <string name="home_onboarding_tagline">Vini · Bevute · Cantina</string>
+</resources>

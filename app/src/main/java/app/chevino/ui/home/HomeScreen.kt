@@ -1,35 +1,21 @@
 package app.chevino.ui.home
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ShowChart
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Liquor
-import androidx.compose.material.icons.outlined.MoreHoriz
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.People
-import androidx.compose.material.icons.outlined.Save
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.WineBar
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,23 +25,35 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chevino.R
 import app.chevino.ui.cellar.CellarTab
+import app.chevino.ui.common.CapsText
+import app.chevino.ui.common.DottedDivider
+import app.chevino.ui.common.HomeHeader
+import app.chevino.ui.common.PixelButton
+import app.chevino.ui.common.PixelIcon
+import app.chevino.ui.common.PixelIconButton
+import app.chevino.ui.common.PixelTab
+import app.chevino.ui.common.PixelTabBar
+import app.chevino.ui.common.PxIcon
+import app.chevino.ui.common.pixelFrame
 import app.chevino.ui.search.SearchTab
+import app.chevino.ui.theme.Px
 import app.chevino.ui.wines.WinesTab
+import app.chevino.ui.wines.WinesViewModel
 
-private enum class Tab(@StringRes val label: Int, val icon: ImageVector) {
-    Wines(R.string.tab_wines, Icons.Outlined.WineBar),
-    Cellar(R.string.tab_cellar, Icons.Outlined.Liquor),
-    Search(R.string.tab_search, Icons.Outlined.Search),
-    More(R.string.tab_more, Icons.Outlined.MoreHoriz),
+private enum class Tab(@StringRes val label: Int, val icon: PxIcon) {
+    Wines(R.string.tab_wines, PxIcon.Glass),
+    Cellar(R.string.tab_cellar, PxIcon.Bottle),
+    Search(R.string.tab_search, PxIcon.Search),
+    More(R.string.tab_more, PxIcon.More),
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     onOpenProfile: () -> Unit,
@@ -68,44 +66,55 @@ fun HomeScreen(
     onManageCellars: () -> Unit,
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.Wines) }
+    // Stesso ViewModel di WinesTab (stesso owner): serve solo per il conteggio nell'intestazione.
+    val winesVm: WinesViewModel = hiltViewModel()
+    val winesState by winesVm.state.collectAsStateWithLifecycle()
+    val winesQuery by winesVm.query.collectAsStateWithLifecycle()
 
     Scaffold(
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text(stringResource(tab.label)) },
-                actions = {
-                    if (tab == Tab.Cellar) {
-                        IconButton(onClick = onManageCellars) {
-                            Icon(Icons.Outlined.Settings, stringResource(R.string.cellar_manage))
-                        }
-                    }
-                },
-            )
-        },
+        containerColor = Px.Cream,
+        // L'intestazione e la barra delle schede gestiscono già status bar e navigation bar.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            NavigationBar {
-                Tab.entries.forEach { t ->
-                    NavigationBarItem(
-                        selected = t == tab,
-                        onClick = { tab = t },
-                        icon = { Icon(t.icon, contentDescription = null) },
-                        label = { Text(stringResource(t.label)) },
-                    )
-                }
-            }
+            PixelTabBar(
+                tabs = Tab.entries.map { PixelTab(it.icon, stringResource(it.label)) },
+                selected = tab.ordinal,
+                onSelect = { tab = Tab.entries[it] },
+            )
         },
         floatingActionButton = {
             if (tab == Tab.Wines) {
-                FloatingActionButton(onClick = onAddWine) { Icon(Icons.Outlined.Add, stringResource(R.string.wine_add)) }
+                PixelButton(
+                    text = stringResource(R.string.home_scan),
+                    onClick = onAddWine,
+                    icon = PxIcon.Plus,
+                    height = 56.dp,
+                )
             }
         },
     ) { padding ->
-        val modifier = Modifier.padding(padding)
-        when (tab) {
-            Tab.Wines -> WinesTab(onOpenWine = onOpenWine, modifier = modifier)
-            Tab.Cellar -> CellarTab(onOpenWine = onOpenWine, modifier = modifier)
-            Tab.Search -> SearchTab(onOpenWine = onOpenWine, modifier = modifier)
-            Tab.More -> MoreTab(onOpenProfile, onOpenSync, onOpenStats, onOpenBackup, onOpenAiModel, modifier)
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            HomeHeader(tab.icon, stringResource(tab.label), trailing = {
+                when (tab) {
+                    Tab.Cellar -> PixelIconButton(PxIcon.Gear, stringResource(R.string.cellar_manage), onManageCellars)
+                    Tab.Wines -> if (!winesState.loading && winesQuery.isEmpty() && winesState.wines.isNotEmpty()) {
+                        val n = winesState.wines.size
+                        CapsText(pluralStringResource(R.plurals.home_wines_count, n, n))
+                    }
+                    else -> Unit
+                }
+            })
+            val modifier = Modifier.weight(1f).fillMaxWidth()
+            when (tab) {
+                Tab.Wines -> WinesTab(onOpenWine = onOpenWine, modifier = modifier)
+                Tab.Cellar -> CellarTab(onOpenWine = onOpenWine, modifier = modifier)
+                Tab.Search -> {
+                    Spacer(Modifier.height(12.dp))
+                    Box(Modifier.fillMaxWidth().height(2.dp).background(Px.Ink))
+                    SearchTab(onOpenWine = onOpenWine, modifier = modifier)
+                }
+                Tab.More -> MoreTab(onOpenProfile, onOpenSync, onOpenStats, onOpenBackup, onOpenAiModel, modifier)
+            }
         }
     }
 }
@@ -119,24 +128,58 @@ private fun MoreTab(
     onOpenAiModel: () -> Unit,
     modifier: Modifier,
 ) {
-    Column(modifier.verticalScroll(rememberScrollState())) {
-        MoreItem(Icons.Outlined.Person, R.string.more_profile, onClick = onOpenProfile)
-        MoreItem(Icons.Outlined.People, R.string.more_sync, onClick = onOpenSync)
-        MoreItem(Icons.AutoMirrored.Outlined.ShowChart, R.string.more_stats, onClick = onOpenStats)
-        MoreItem(Icons.Outlined.Save, R.string.more_backup, onClick = onOpenBackup)
-        MoreItem(Icons.Outlined.AutoAwesome, R.string.more_ai_model, onClick = onOpenAiModel)
+    Column(modifier.verticalScroll(rememberScrollState()).padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        MoreGroup(R.string.home_group_you) {
+            MoreItem(PxIcon.User, R.string.more_profile, R.string.home_more_profile_desc, onOpenProfile)
+        }
+        MoreGroup(R.string.home_group_friends, topGap = true) {
+            MoreItem(PxIcon.People, R.string.more_sync, R.string.home_more_sync_desc, onOpenSync)
+        }
+        MoreGroup(R.string.home_group_data, topGap = true) {
+            MoreItem(PxIcon.Chart, R.string.more_stats, R.string.home_more_stats_desc, onOpenStats)
+            DottedDivider()
+            MoreItem(PxIcon.Save, R.string.more_backup, R.string.home_more_backup_desc, onOpenBackup)
+        }
+        MoreGroup(R.string.home_group_recognition, topGap = true) {
+            MoreItem(PxIcon.Sparkle, R.string.more_ai_model, R.string.home_more_ai_desc, onOpenAiModel)
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PixelIcon(PxIcon.Grape, null, size = 12.dp, tint = Px.GoldText)
+            CapsText(stringResource(R.string.home_footer_private), color = Px.GoldText)
+            PixelIcon(PxIcon.Grape, null, size = 12.dp, tint = Px.GoldText)
+        }
     }
 }
 
-/** Le voci senza [onClick] sono funzioni delle prossime milestone. */
+/** Etichetta di gruppo + riquadro con le voci. */
 @Composable
-private fun MoreItem(icon: ImageVector, @StringRes label: Int, onClick: (() -> Unit)? = null) {
-    ListItem(
-        headlineContent = { Text(stringResource(label)) },
-        supportingContent = if (onClick == null) {
-            { Text(stringResource(R.string.coming_soon)) }
-        } else null,
-        leadingContent = { Icon(icon, contentDescription = null) },
-        modifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier,
-    )
+private fun MoreGroup(@StringRes label: Int, topGap: Boolean = false, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        CapsText(stringResource(label), Modifier.padding(start = 16.dp, end = 16.dp, top = if (topGap) 8.dp else 0.dp))
+        Column(Modifier.padding(start = 16.dp, end = 20.dp, bottom = 4.dp).fillMaxWidth().pixelFrame(Px.Paper, shadow = 4.dp)) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun MoreItem(icon: PxIcon, @StringRes label: Int, @StringRes description: Int, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(40.dp).pixelFrame(Px.Cream), contentAlignment = Alignment.Center) {
+            PixelIcon(icon, null, tint = Px.Bordeaux)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(label), style = Px.ItemTitle)
+            Text(stringResource(description), style = Px.Secondary)
+        }
+        PixelIcon(PxIcon.ChevRight, null, size = 12.dp, tint = Px.Ink)
+    }
 }

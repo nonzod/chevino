@@ -6,7 +6,12 @@ import app.chevino.ui.backup.BackupScreen
 import app.chevino.ui.sync.SyncScreen
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.background
+import androidx.compose.ui.unit.dp
+import app.chevino.ui.common.PixelIcon
+import app.chevino.ui.common.PxIcon
+import app.chevino.ui.common.dither
+import app.chevino.ui.theme.Px
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -32,8 +37,8 @@ fun ChevinoNavHost(viewModel: StartViewModel = hiltViewModel()) {
     val start by viewModel.state.collectAsStateWithLifecycle()
 
     when (start) {
-        StartState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
+        StartState.Loading -> Box(Modifier.fillMaxSize().background(Px.BordeauxDark).dither(Px.GoldLight.copy(alpha = 0.22f)), contentAlignment = Alignment.Center) {
+            PixelIcon(PxIcon.Glass, null, size = 72.dp, tint = Px.GoldLight)
         }
         StartState.NeedsOnboarding, StartState.Ready -> {
             val nav = rememberNavController()

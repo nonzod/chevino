@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_scan">Scan</string>
+    <plurals name="home_wines_count">
+        <item quantity="one">%d wine</item>
+        <item quantity="other">%d wines</item>
+    </plurals>
+    <plurals name="home_cellars_count">
+        <item quantity="one">%d cellar</item>
+        <item quantity="other">%d cellars</item>
+    </plurals>
+    <plurals name="home_bottles_word">
+        <item quantity="one">bottle</item>
+        <item quantity="other">bottles</item>
+    </plurals>
+    <string name="home_cellar_summary">in %1$s · %2$s</string>
+    <string name="home_wines_empty_body">Tap Scan and photograph the label to add your first wine.</string>
+    <string name="home_found">Found among your wines</string>
+    <string name="home_group_you">You</string>
+    <string name="home_group_friends">With friends</string>
+    <string name="home_group_data">Your data</string>
+    <string name="home_group_recognition">Recognition</string>
+    <string name="home_more_profile_desc">Name and unique ID</string>
+    <string name="home_more_sync_desc">Sync with a nearby phone, no internet needed</string>
+    <string name="home_more_stats_desc">Tastings, ratings and cellar in numbers</string>
+    <string name="home_more_backup_desc">Save or restore a .zip file</string>
+    <string name="home_more_ai_desc">On-device AI for hard-to-read labels</string>
+    <string name="home_footer_private">Everything stays on this phone</string>
+    <string name="home_onboarding_tagline">Wines · Tastings · Cellar</string>
+</resources>

@@ -1,17 +1,18 @@
 package app.chevino.ui.photo
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -27,9 +28,17 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import app.chevino.R
 import app.chevino.core.data.photo.PhotoStore
+import app.chevino.ui.common.PixelIcon
+import app.chevino.ui.common.PxIcon
+import app.chevino.ui.common.pixelFrame
+import app.chevino.ui.theme.Px
 import coil3.compose.AsyncImage
 
 /** Foto a schermo intero: pizzica per ingrandire, doppio tocco per tornare alla dimensione normale. */
@@ -53,9 +62,21 @@ fun PhotoScreen(sha256: String, onBack: () -> Unit) {
                 .transformable(transform)
                 .graphicsLayer(scaleX = scale, scaleY = scale, translationX = offset.x, translationY = offset.y),
         )
-        IconButton(
-            onClick = onBack,
-            modifier = Modifier.align(Alignment.TopStart).safeDrawingPadding().padding(8.dp),
-        ) { Icon(Icons.Filled.Close, stringResource(R.string.close), tint = Color.White) }
+        // Pulsante chiudi: quadrato con bordo crema su fondo scuro semitrasparente.
+        Box(
+            Modifier
+                .align(Alignment.TopStart)
+                .safeDrawingPadding()
+                .padding(start = 12.dp, top = 16.dp)
+                .size(48.dp)
+                .pixelFrame(Color.Black.copy(alpha = 0.4f), border = Px.Cream)
+                .clickable(role = Role.Button, onClick = onBack),
+            contentAlignment = Alignment.Center,
+        ) { PixelIcon(PxIcon.Close, stringResource(R.string.close), tint = Px.Cream) }
+        Text(
+            stringResource(R.string.detail_photo_hint).uppercase(),
+            style = Px.Caps.copy(color = Color(0xFFB8A88E), fontSize = 10.sp, letterSpacing = 0.1.em, textAlign = TextAlign.Center),
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(bottom = 28.dp, start = 16.dp, end = 16.dp),
+        )
     }
 }

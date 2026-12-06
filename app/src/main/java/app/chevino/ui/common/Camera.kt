@@ -16,11 +16,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -39,6 +34,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.chevino.R
+import app.chevino.ui.theme.Px
 
 /** Mostra [content] se c'è il permesso della fotocamera, altrimenti lo chiede. */
 @Composable
@@ -55,12 +51,15 @@ fun WithCameraPermission(modifier: Modifier = Modifier, content: @Composable () 
     } else {
         Column(
             modifier.fillMaxSize().padding(32.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+            verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Icon(Icons.Outlined.PhotoCamera, null, Modifier.size(56.dp), tint = MaterialTheme.colorScheme.primary)
-            Text(stringResource(R.string.camera_permission), textAlign = TextAlign.Center)
-            Button(onClick = { launcher.launch(Manifest.permission.CAMERA) }) { Text(stringResource(R.string.camera_allow)) }
+            androidx.compose.foundation.layout.Box(
+                Modifier.padding(end = 6.dp, bottom = 6.dp).size(104.dp).pixelFrame(Px.BordeauxDark, shadow = 6.dp).dither(Px.GoldLight.copy(alpha = 0.25f)),
+                contentAlignment = Alignment.Center,
+            ) { PixelIcon(PxIcon.Camera, null, size = 72.dp, tint = Px.GoldLight) }
+            Text(stringResource(R.string.camera_permission), textAlign = TextAlign.Center, style = Px.Body)
+            PixelButton(stringResource(R.string.camera_allow), onClick = { launcher.launch(Manifest.permission.CAMERA) })
         }
     }
 }
@@ -74,7 +73,11 @@ fun CameraPreview(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val previewView = remember { PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER } }
+    val previewView = remember { PreviewView(context).apply {
+        scaleType = PreviewView.ScaleType.FILL_CENTER
+        // TextureView: si disegna nell'ordine dei composable, così i fondi scuri del design non la coprono.
+        implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+    } }
 
     DisposableEffect(lifecycleOwner, imageCapture, imageAnalysis) {
         val providerFuture = ProcessCameraProvider.getInstance(context)

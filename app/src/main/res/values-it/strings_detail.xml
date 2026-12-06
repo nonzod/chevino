@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="detail_more">Altre azioni</string>
+    <string name="detail_wine_photos">Foto del vino</string>
+    <string name="detail_cover_hint">Foto etichetta</string>
+    <string name="detail_average">media %1$s</string>
+    <string name="detail_rating_hint">Voto · tocca o trascina</string>
+    <string name="detail_photo_hint">Pizzica per ingrandire · doppio tocco per tornare</string>
+</resources>
