@@ -122,6 +122,14 @@
     <string name="bottles_title">Bottles · %1$s</string>
     <string name="bottles_add">Add a bottle</string>
     <string name="bottles_remove">Remove a bottle</string>
+    <string name="bottles_add_title">Add to %1$s</string>
+    <string name="bottles_quantity">Bottles</string>
+    <string name="bottles_less">One less</string>
+    <string name="bottles_more">One more</string>
+    <string name="bottles_price">Price per bottle (optional)</string>
+    <string name="bottles_price_help">Leave empty if you don’t know it</string>
+    <string name="bottles_price_invalid">Enter a price like 12,50</string>
+    <string name="bottles_add_confirm">Add</string>
     <string name="tasting_from_cellar">Bottle taken from the cellar</string>
     <string name="tasting_from_cellar_none">No bottles of this vintage in your cellars.</string>
     <string name="tasting_no_bottles">There are no bottles left in that cellar.</string>

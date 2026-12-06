@@ -48,6 +48,24 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun `migrazione 3 a 4 aggiunge prezzo e posizione ai movimenti senza toccare quelli esistenti`() {
+        helper.createDatabase(DB, 3).use { db ->
+            db.execSQL(
+                "INSERT INTO cellar_movements (id, cellarId, vintageId, delta, reason, date, authorId, note, tastingId, updatedAt, deleted) " +
+                    "VALUES ('m1', 'c1', 'v1', 3, 'ACQUISTO', 0, 'u1', '', NULL, '1', 0)",
+            )
+        }
+        helper.runMigrationsAndValidate(DB, 4, true).use { db ->
+            db.query("SELECT delta, unitPriceCents, location FROM cellar_movements WHERE id = 'm1'").use { c ->
+                c.moveToFirst()
+                assertEquals(3, c.getInt(0))
+                assertEquals(true, c.isNull(1))
+                assertEquals(true, c.isNull(2))
+            }
+        }
+    }
+
     private companion object {
         const val DB = "migration-test"
     }

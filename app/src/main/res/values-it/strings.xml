@@ -120,6 +120,14 @@
     <string name="bottles_title">Bottiglie · %1$s</string>
     <string name="bottles_add">Aggiungi una bottiglia</string>
     <string name="bottles_remove">Togli una bottiglia</string>
+    <string name="bottles_add_title">Aggiungi a %1$s</string>
+    <string name="bottles_quantity">Bottiglie</string>
+    <string name="bottles_less">Una in meno</string>
+    <string name="bottles_more">Una in più</string>
+    <string name="bottles_price">Prezzo per bottiglia (facoltativo)</string>
+    <string name="bottles_price_help">Lascia vuoto se non lo sai</string>
+    <string name="bottles_price_invalid">Scrivi un prezzo come 12,50</string>
+    <string name="bottles_add_confirm">Aggiungi</string>
     <string name="tasting_from_cellar">Bottiglia presa dalla cantina</string>
     <string name="tasting_from_cellar_none">Nessuna bottiglia di questa annata nelle tue cantine.</string>
     <string name="tasting_no_bottles">In quella cantina non ci sono più bottiglie.</string>

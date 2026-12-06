@@ -110,8 +110,9 @@ class WineDetailViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WineDetailUiState())
 
-    fun addBottle(cellarId: String, vintageId: String) = viewModelScope.launch {
-        cellarRepo.move(cellarId, vintageId, +1, MovementReason.ACQUISTO)
+    /** Carica [quantity] bottiglie in un unico movimento; [unitPriceCents] è il prezzo di ciascuna, se indicato. */
+    fun addBottles(cellarId: String, vintageId: String, quantity: Int, unitPriceCents: Long?) = viewModelScope.launch {
+        cellarRepo.move(cellarId, vintageId, quantity, MovementReason.ACQUISTO, unitPriceCents = unitPriceCents)
     }
 
     fun removeBottle(cellarId: String, vintageId: String) = viewModelScope.launch {

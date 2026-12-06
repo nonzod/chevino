@@ -193,4 +193,11 @@ data class CellarMovementEntity(
     val tastingId: String? = null,
     val updatedAt: String,
     val deleted: Boolean = false,
+    /** Prezzo pagato per ogni bottiglia, in centesimi di euro (solo per i carichi; null = non indicato). */
+    val unitPriceCents: Long? = null,
+    /**
+     * Posizione in cantina delle bottiglie caricate (es. "scaffale B, ripiano 3").
+     * Predisposta per una versione futura: per ora nessuna schermata la scrive o la mostra.
+     */
+    val location: String? = null,
 )

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -38,6 +39,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -57,6 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -66,6 +69,7 @@ import app.chevino.core.data.db.DescriptorEntity
 import app.chevino.core.data.db.PhotoEntity
 import app.chevino.core.data.db.TastingWithContext
 import app.chevino.core.data.db.WineEntity
+import app.chevino.core.data.repo.CellarRepository
 import app.chevino.ui.common.ConfirmDialog
 import app.chevino.ui.common.PhotoSourceMenu
 import app.chevino.ui.common.PhotoThumb
@@ -163,7 +167,7 @@ fun WineDetailScreen(
                 VintageCard(
                     v = v,
                     cellars = state.cellars,
-                    onAddBottle = { cellarId -> viewModel.addBottle(cellarId, v.vintage.id) },
+                    onAddBottles = { cellarId, qty, price -> viewModel.addBottles(cellarId, v.vintage.id, qty, price) },
                     onRemoveBottle = { cellarId -> viewModel.removeBottle(cellarId, v.vintage.id) },
                     descriptors = state.descriptors,
                     onOpenPhoto = onOpenPhoto,
@@ -226,7 +230,7 @@ private fun WineHeader(wine: WineEntity, state: WineDetailUiState) {
 private fun VintageCard(
     v: VintageUi,
     cellars: List<CellarEntity>,
-    onAddBottle: (String) -> Unit,
+    onAddBottles: (cellarId: String, quantity: Int, unitPriceCents: Long?) -> Unit,
     onRemoveBottle: (String) -> Unit,
     descriptors: Map<String, DescriptorEntity>,
     onOpenPhoto: (String) -> Unit,
@@ -264,7 +268,7 @@ private fun VintageCard(
             title = stringResource(R.string.bottles_title, year),
             cellars = cellars,
             bottles = v.bottles,
-            onAdd = onAddBottle,
+            onAdd = onAddBottles,
             onRemove = onRemoveBottle,
             onDismiss = { showBottles = false },
         )
@@ -296,16 +300,20 @@ private fun BottlesRow(total: Int, onClick: () -> Unit) {
     }
 }
 
-/** Uno stepper − / + per ogni cantina: ogni tocco registra un movimento di una bottiglia. */
+/**
+ * Uno stepper − / + per ogni cantina: il − toglie subito una bottiglia, il + apre [AddBottlesDialog]
+ * per indicare quante bottiglie si caricano e quanto sono costate.
+ */
 @Composable
 private fun BottlesDialog(
     title: String,
     cellars: List<CellarEntity>,
     bottles: Map<String, Int>,
-    onAdd: (String) -> Unit,
+    onAdd: (cellarId: String, quantity: Int, unitPriceCents: Long?) -> Unit,
     onRemove: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var addingTo by rememberSaveable { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -319,7 +327,7 @@ private fun BottlesDialog(
                             Icon(Icons.Outlined.Remove, stringResource(R.string.bottles_remove))
                         }
                         Text("$qty", style = MaterialTheme.typography.titleMedium)
-                        IconButton(onClick = { onAdd(c.id) }) {
+                        IconButton(onClick = { addingTo = c.id }) {
                             Icon(Icons.Outlined.Add, stringResource(R.string.bottles_add))
                         }
                     }
@@ -328,6 +336,73 @@ private fun BottlesDialog(
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ok)) } },
     )
+    val target = cellars.firstOrNull { it.id == addingTo }
+    if (target != null) {
+        AddBottlesDialog(
+            cellarName = target.name,
+            onConfirm = { qty, price -> onAdd(target.id, qty, price) },
+            onDismiss = { addingTo = null },
+        )
+    }
+}
+
+/** Carico di bottiglie: quantità (predefinita 1) e prezzo facoltativo per bottiglia. */
+@Composable
+private fun AddBottlesDialog(
+    cellarName: String,
+    onConfirm: (quantity: Int, unitPriceCents: Long?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var quantity by rememberSaveable { mutableStateOf(1) }
+    var priceText by rememberSaveable { mutableStateOf("") }
+    val price = parsePriceCents(priceText)
+    val priceValid = priceText.isBlank() || price != null
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.bottles_add_title, cellarName)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.bottles_quantity), modifier = Modifier.weight(1f))
+                    IconButton(enabled = quantity > 1, onClick = { quantity-- }) {
+                        Icon(Icons.Outlined.Remove, stringResource(R.string.bottles_less))
+                    }
+                    Text("$quantity", style = MaterialTheme.typography.titleMedium)
+                    IconButton(enabled = quantity < CellarRepository.MAX_ADD, onClick = { quantity++ }) {
+                        Icon(Icons.Outlined.Add, stringResource(R.string.bottles_more))
+                    }
+                }
+                OutlinedTextField(
+                    value = priceText,
+                    onValueChange = { v -> priceText = v.filter { it.isDigit() || it == ',' || it == '.' }.take(9) },
+                    label = { Text(stringResource(R.string.bottles_price)) },
+                    suffix = { Text("€") },
+                    singleLine = true,
+                    isError = !priceValid,
+                    supportingText = {
+                        Text(stringResource(if (priceValid) R.string.bottles_price_help else R.string.bottles_price_invalid))
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                // Qui in futuro: posizione in cantina (CellarMovementEntity.location).
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = priceValid, onClick = { onConfirm(quantity, price); onDismiss() }) {
+                Text(stringResource(R.string.bottles_add_confirm))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/** "12", "12,5", "12.50" → centesimi; null se vuoto o non valido (al massimo due decimali). */
+internal fun parsePriceCents(text: String): Long? {
+    val t = text.trim().replace(',', '.')
+    if (!Regex("""\d{1,6}(\.\d{0,2})?""").matches(t)) return null
+    val (whole, frac) = t.split('.').let { it[0] to it.getOrElse(1) { "" } }
+    return whole.toLong() * 100 + frac.padEnd(2, '0').toLong()
 }
 
 @Composable

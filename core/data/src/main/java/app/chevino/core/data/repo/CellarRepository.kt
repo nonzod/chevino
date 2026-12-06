@@ -70,7 +70,10 @@ class CellarRepository @Inject constructor(
         dao.upsertMember(CellarMemberEntity(id, cellarId, userId, clock.next(), deleted = !member))
     }
 
-    /** Aggiunge (delta > 0) o toglie (delta < 0) bottiglie. Non si scende sotto zero. */
+    /**
+     * Aggiunge (delta > 0) o toglie (delta < 0) bottiglie. Non si scende sotto zero.
+     * [unitPriceCents] e [location] valgono solo per i carichi e si riferiscono a ogni bottiglia del movimento.
+     */
     suspend fun move(
         cellarId: String,
         vintageId: String,
@@ -79,14 +82,19 @@ class CellarRepository @Inject constructor(
         date: LocalDate = LocalDate.now(),
         note: String = "",
         tastingId: String? = null,
+        unitPriceCents: Long? = null,
+        location: String? = null,
     ): String {
         require(delta != 0)
+        require(unitPriceCents == null || (delta > 0 && unitPriceCents >= 0))
+        require(location == null || delta > 0)
         return db.withTransaction {
             if (delta < 0 && dao.quantity(cellarId, vintageId) + delta < 0) throw NotEnoughBottlesException()
             val m = CellarMovementEntity(
                 id = Ids.newId(), cellarId = cellarId, vintageId = vintageId, delta = delta, reason = reason,
                 date = date.toEpochDay(), authorId = clock.selfId(), note = note.trim(), tastingId = tastingId,
-                updatedAt = clock.next(),
+                updatedAt = clock.next(), unitPriceCents = unitPriceCents,
+                location = location?.trim()?.take(MAX_LOCATION)?.ifEmpty { null },
             )
             dao.upsertMovement(m)
             m.id
@@ -115,5 +123,8 @@ class CellarRepository @Inject constructor(
 
     companion object {
         const val MAX_NAME = 40
+        const val MAX_LOCATION = 60
+        /** Massimo di bottiglie in un solo carico. */
+        const val MAX_ADD = 99
     }
 }
