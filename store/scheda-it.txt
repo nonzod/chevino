@@ -1,0 +1,17 @@
+Titolo (max 30)
+Chevino – i tuoi vini
+
+Descrizione breve (max 80)
+Scatta l'etichetta, vota le bevute e tieni d'occhio la cantina. Tutto offline.
+
+Descrizione completa
+Chevino è il quaderno dei vini che bevi, in stile pixel art.
+
+• Scatta l'etichetta: Chevino legge produttore, nome, annata e denominazione direttamente sul telefono.
+• Vota e racconta: mezze stelle, odori, sapori, recensione e luogo di ogni bevuta.
+• Ogni annata, la sua storia: foto, bevute e media dei voti per annata.
+• La tua cantina: quante bottiglie hai, dove e a che prezzo, anche in cantine condivise.
+• Cerca inquadrando: punta la fotocamera su una bottiglia e scopri se l'hai già bevuta.
+• Statistiche: bevute per mese, voti, vini preferiti.
+• Con gli amici: sincronizza vini e bevute con un telefono vicino, senza internet.
+• Privato: nessun account, nessun server. Tutto resta sul tuo telefono; backup in un file .zip.

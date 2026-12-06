@@ -8,3 +8,6 @@ captures/
 .DS_Store
 /third_party/
 .cxx/
+key.properties
+*.jks
+*.keystore
