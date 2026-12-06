@@ -11,3 +11,4 @@ captures/
 key.properties
 *.jks
 *.keystore
+store/video/
