@@ -1,6 +1,7 @@
 package app.chevino.core.recognition
 
-import app.chevino.core.model.WineType
+import app.chevino.core.model.WineColor
+import app.chevino.core.model.WineStyle
 
 /** Una riga di testo riconosciuta, con altezza e posizione relative all'immagine. */
 data class OcrLine(val text: String, val height: Float, val top: Float = 0f)
@@ -15,7 +16,9 @@ data class LabelGuess(
     val denomination: String = "",
     val region: String = "",
     val country: String = "",
-    val type: WineType? = null,
+    val color: WineColor? = null,
+    /** null se l'etichetta non dice nulla sulle bollicine. */
+    val style: WineStyle? = null,
     val vintage: Int? = null,
     val grapes: List<String> = emptyList(),
     /** 0..1: quanto l'etichetta sembra riconosciuta. */
@@ -31,7 +34,8 @@ data class LabelGuess(
         denomination = denomination.ifBlank { other.denomination },
         region = region.ifBlank { other.region },
         country = country.ifBlank { other.country },
-        type = type ?: other.type,
+        color = color ?: other.color,
+        style = style ?: other.style,
         vintage = vintage ?: other.vintage,
         grapes = (grapes + other.grapes).distinctBy { Text.normalize(it) },
         rawText = listOf(rawText, other.rawText).filter { it.isNotBlank() }.joinToString("\n---\n"),
@@ -59,7 +63,8 @@ class LabelParser(private val dict: WineDictionary, private val currentYear: Int
         val producer = findProducer(lines, denomination)
         val grapes = findGrapes(fullNorm, denomination?.key ?: marked?.let { Text.normalize(it.place) })
         val name = findName(lines, producer, denomination, vintage, exclude = marked?.lines.orEmpty())
-        val type = findType(fullNorm, denomination?.value, grapes)
+        val style = findStyle(fullNorm, denomination?.value)
+        val color = findColor(fullNorm, denomination?.value, style, grapes)
 
         val guess = LabelGuess(
             producer = producer?.let { Text.smartCase(it) }.orEmpty(),
@@ -67,7 +72,8 @@ class LabelParser(private val dict: WineDictionary, private val currentYear: Int
             denomination = denomination?.let { formatDenomination(it.value) } ?: marked?.text.orEmpty(),
             region = denomination?.value?.region.orEmpty(),
             country = denomination?.value?.country?.ifBlank { null } ?: findCountry(fullNorm),
-            type = type,
+            color = color,
+            style = style,
             vintage = vintage?.year,
             grapes = grapes.map { it.name },
             rawText = page.text,
@@ -325,30 +331,36 @@ class LabelParser(private val dict: WineDictionary, private val currentYear: Int
         return found.sortedBy { it.first }.map { it.second }.distinctBy { it.name }
     }
 
-    // ---------- Tipo ----------
+    // ---------- Colore e tipologia ----------
 
-    private val sparkling = listOf("spumante", "brut", "extra dry", "metodo classico", "methode traditionnelle", "methode champenoise",
-        "cremant", "champagne", "prosecco", "cava", "franciacorta", "pas dose", "dosaggio zero", "sekt", "sparkling", "frizzante", "petillant", "pet-nat")
-    private val fortified = listOf("porto", "port wine", "marsala", "sherry", "jerez", "madeira", "vino liquoroso", "fortified", "vin doux naturel")
-    private val sweet = listOf("passito", "vendemmia tardiva", "late harvest", "moelleux", "liquoreux", "recioto", "icewine", "eiswein",
-        "beerenauslese", "trockenbeerenauslese", "vin santo", "vino dolce", "dolce naturale", "muffato", "sauternes", "tokaji aszu")
+    private val semiSparkling = listOf("frizzante", "vino frizzante", "petillant", "pet-nat", "pet nat", "col fondo", "perlwein", "aguja")
+    private val sparkling = listOf("spumante", "brut", "extra dry", "extra brut", "metodo classico", "metodo martinotti", "methode traditionnelle",
+        "methode champenoise", "cremant", "champagne", "prosecco", "cava", "franciacorta", "pas dose", "dosaggio zero", "sekt", "sparkling",
+        "mousseux", "espumoso", "espumante")
     private val rose = listOf("rosato", "rose", "rosado", "rosé", "cerasuolo d'abruzzo", "chiaretto", "blush", "kretzer")
     private val red = listOf("rosso", "red", "rouge", "tinto", "rotwein", "vino rosso", "red wine")
     private val white = listOf("bianco", "white", "blanc", "blanco", "weisswein", "branco", "vino bianco", "white wine")
 
     private fun containsAny(text: String, words: List<String>) = words.any { Text.findWord(text, Text.normalize(it)) >= 0 }
 
-    private fun findType(fullNorm: String, d: Denomination?, grapes: List<app.chevino.core.recognition.Grape>): WineType? = when {
-        containsAny(fullNorm, sparkling) -> WineType.BOLLICINE
-        d?.type == WineType.FORTIFICATO || containsAny(fullNorm, fortified) -> WineType.FORTIFICATO
-        d?.type == WineType.DOLCE || containsAny(fullNorm, sweet) -> WineType.DOLCE
+    /** "Frizzante" scritto in etichetta vince su "Prosecco" (che di solito è spumante). */
+    private fun findStyle(fullNorm: String, d: Denomination?): WineStyle? = when {
+        containsAny(fullNorm, semiSparkling) -> WineStyle.FRIZZANTE
+        containsAny(fullNorm, sparkling) -> WineStyle.SPUMANTE
+        else -> d?.style
+    }
+
+    private fun findColor(fullNorm: String, d: Denomination?, style: WineStyle?, grapes: List<Grape>): WineColor? = when {
+        // Le bollicine di una denominazione bianca possono essere rosé: lo dice l'etichetta.
+        d?.color == WineColor.BIANCO && style?.sparkling == true && containsAny(fullNorm, rose) -> WineColor.ROSATO
         // "Cerasuolo di Vittoria" è un rosso: si controlla la denominazione prima delle parole del rosato.
-        d?.type == WineType.ROSATO -> WineType.ROSATO
-        d?.type == WineType.ROSSO || d?.type == WineType.BIANCO -> d.type
-        containsAny(fullNorm, rose) -> WineType.ROSATO
-        containsAny(fullNorm, red) -> WineType.ROSSO
-        containsAny(fullNorm, white) -> WineType.BIANCO
-        grapes.isNotEmpty() -> if (grapes.count { it.color == "R" } >= grapes.count { it.color == "B" }) WineType.ROSSO else WineType.BIANCO
+        d?.color != null -> d.color
+        containsAny(fullNorm, rose) -> WineColor.ROSATO
+        containsAny(fullNorm, red) -> WineColor.ROSSO
+        containsAny(fullNorm, white) -> WineColor.BIANCO
+        // Un metodo classico senza altre indicazioni è quasi sempre bianco, anche da uve rosse (blanc de noirs).
+        style == WineStyle.SPUMANTE -> WineColor.BIANCO
+        grapes.isNotEmpty() -> if (grapes.count { it.color == "R" } >= grapes.count { it.color == "B" }) WineColor.ROSSO else WineColor.BIANCO
         else -> null
     }
 
@@ -388,7 +400,7 @@ class LabelParser(private val dict: WineDictionary, private val currentYear: Int
             if (g.producer.isNotBlank()) c += 0.3f
             if (g.name.isNotBlank() || g.denomination.isNotBlank()) c += if (g.denomination.isNotBlank()) 0.3f else 0.2f
             if (g.vintage != null) c += 0.2f
-            if (g.type != null) c += 0.1f
+            if (g.color != null) c += 0.1f
             if (g.grapes.isNotEmpty()) c += 0.1f
             return c.coerceAtMost(1f)
         }

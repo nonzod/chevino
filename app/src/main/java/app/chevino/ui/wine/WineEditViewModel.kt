@@ -53,7 +53,7 @@ class WineEditViewModel @Inject constructor(
     fun save(onSaved: (String) -> Unit) {
         val s = _state.value
         if (s.saving) return
-        if (!s.draft.isValid || !s.yearValid) {
+        if (!s.draft.isComplete || !s.yearValid) {
             _state.update { it.copy(showErrors = true) }
             return
         }

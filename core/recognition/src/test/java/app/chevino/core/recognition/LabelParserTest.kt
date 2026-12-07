@@ -1,6 +1,7 @@
 package app.chevino.core.recognition
 
-import app.chevino.core.model.WineType
+import app.chevino.core.model.WineColor
+import app.chevino.core.model.WineStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -17,6 +18,30 @@ class LabelParserTest {
             ),
             currentYear = 2026,
         )
+    }
+
+    @Test
+    fun `frizzante scritto in etichetta vince sulla denominazione`() {
+        val g = parser.parse(page("CASA COSTE PIANE" to 50f, "PROSECCO" to 30f, "DOC" to 10f, "FRIZZANTE" to 15f))
+        assertEquals(WineColor.BIANCO, g.color)
+        assertEquals(WineStyle.FRIZZANTE, g.style)
+    }
+
+    @Test
+    fun `bollicine rosé e lambrusco`() {
+        val rose = parser.parse(page("FRANCIACORTA" to 40f, "BELLAVISTA" to 60f, "ROSÉ" to 20f, "BRUT" to 15f))
+        assertEquals(WineColor.ROSATO, rose.color)
+        assertEquals(WineStyle.SPUMANTE, rose.style)
+        val lambrusco = parser.parse(page("CLETO CHIARLI" to 50f, "LAMBRUSCO DI SORBARA" to 30f, "DOC" to 10f))
+        assertEquals(WineColor.ROSSO, lambrusco.color)
+        assertEquals(WineStyle.FRIZZANTE, lambrusco.style)
+    }
+
+    @Test
+    fun `vino fermo da dizionario`() {
+        val g = parser.parse(page("GAJA" to 60f, "BARBARESCO" to 30f, "DOCG" to 10f))
+        assertEquals(WineColor.ROSSO, g.color)
+        assertEquals(WineStyle.FERMO, g.style)
     }
 
     private fun page(vararg lines: Pair<String, Float>) = OcrPage(lines.map { OcrLine(it.first, it.second) })
@@ -37,7 +62,7 @@ class LabelParserTest {
         assertEquals("Barolo DOCG", g.denomination)
         assertEquals("Piemonte", g.region)
         assertEquals("Italia", g.country)
-        assertEquals(WineType.ROSSO, g.type)
+        assertEquals(WineColor.ROSSO, g.color)
         assertEquals(2016, g.vintage)
         assertEquals("Bartolo Mascarello", g.name.ifBlank { g.producer })
         assertTrue(g.confidence >= LabelParser.LOW_CONFIDENCE)
@@ -61,7 +86,7 @@ class LabelParserTest {
         assertEquals("Toscana IGT", g.denomination)
         assertEquals(listOf("Sangiovese", "Cabernet Sauvignon", "Cabernet Franc"), g.grapes)
         assertEquals(2019, g.vintage)
-        assertEquals(WineType.ROSSO, g.type)
+        assertEquals(WineColor.ROSSO, g.color)
     }
 
     @Test
@@ -76,7 +101,8 @@ class LabelParserTest {
                 "12% vol" to 10f,
             ),
         )
-        assertEquals(WineType.BOLLICINE, g.type)
+        assertEquals(WineColor.BIANCO, g.color)
+        assertEquals(WineStyle.SPUMANTE, g.style)
         assertEquals("Champagne AOC", g.denomination)
         assertEquals("Francia", g.country)
         assertEquals("Bollinger", g.name)
@@ -97,7 +123,7 @@ class LabelParserTest {
         assertEquals("Château Margaux", g.producer)
         assertEquals("Margaux AOC", g.denomination)
         assertEquals(2015, g.vintage)
-        assertEquals(WineType.ROSSO, g.type)
+        assertEquals(WineColor.ROSSO, g.color)
         assertEquals("Francia", g.country)
     }
 
@@ -128,7 +154,8 @@ class LabelParserTest {
                 "EXTRA DRY" to 15f,
             ),
         )
-        assertEquals(WineType.BOLLICINE, g.type)
+        assertEquals(WineColor.BIANCO, g.color)
+        assertEquals(WineStyle.SPUMANTE, g.style)
         assertTrue(g.denomination, g.denomination.startsWith("Conegliano Valdobbiadene Prosecco") || g.denomination.startsWith("Prosecco Superiore"))
         assertEquals("Bortolomiol", g.name.ifBlank { g.producer })
     }
@@ -147,7 +174,7 @@ class LabelParserTest {
         assertEquals("Barbaresco DOCG", g.denomination)
         assertEquals(listOf("Nebbiolo"), g.grapes)
         assertEquals(2017, g.vintage)
-        assertEquals(WineType.ROSSO, g.type)
+        assertEquals(WineColor.ROSSO, g.color)
         assertTrue(g.name == "Gaja" || g.producer == "Gaja")
     }
 

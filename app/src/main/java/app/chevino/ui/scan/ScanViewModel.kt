@@ -11,7 +11,8 @@ import app.chevino.core.llm.LabelFields
 import app.chevino.core.llm.ModelManager
 import app.chevino.core.llm.TrainingExamples
 import app.chevino.core.model.PhotoKind
-import app.chevino.core.model.WineType
+import app.chevino.core.model.WineColor
+import app.chevino.core.model.WineStyle
 import app.chevino.core.recognition.LabelGuess
 import app.chevino.core.recognition.LabelParser
 import app.chevino.core.recognition.LabelRecognizer
@@ -29,7 +30,7 @@ import javax.inject.Inject
 enum class ScanStep { Capture, Analyzing, Review }
 
 /** Campi in cui l'utente può spostare un testo letto, e che l'AI può correggere. */
-enum class DraftField { PRODUCER, NAME, DENOMINATION, REGION, COUNTRY, TYPE, GRAPES, YEAR, NOTES }
+enum class DraftField { PRODUCER, NAME, DENOMINATION, REGION, COUNTRY, COLOR, STYLE, GRAPES, YEAR, NOTES }
 
 /** Correzione proposta dall'AI per un campo; [accepted] = spuntata dall'utente. */
 data class FieldChange(val field: DraftField, val old: String, val new: String, val accepted: Boolean = true)
@@ -80,7 +81,8 @@ data class ScanUiState(
         DraftField.DENOMINATION -> draft.denomination
         DraftField.REGION -> draft.region
         DraftField.COUNTRY -> draft.country
-        DraftField.TYPE -> draft.type?.name.orEmpty()
+        DraftField.COLOR -> draft.color?.name.orEmpty()
+        DraftField.STYLE -> draft.style?.name.orEmpty()
         DraftField.GRAPES -> draft.grapes
         DraftField.YEAR -> year
         DraftField.NOTES -> draft.notes
@@ -192,7 +194,7 @@ class ScanViewModel @Inject constructor(
             DraftField.GRAPES -> d = d.copy(grapes = append(d.grapes))
             DraftField.NOTES -> d = d.copy(notes = if (d.notes.isBlank()) t else d.notes + "\n" + t)
             DraftField.YEAR -> YEAR.find(t)?.let { year = it.value }
-            DraftField.TYPE -> Unit
+            DraftField.COLOR, DraftField.STYLE -> Unit
         }
         s.copy(draft = d, year = year)
     }
@@ -206,7 +208,7 @@ class ScanViewModel @Inject constructor(
         _state.update { it.copy(validation = Validation.Running) }
         val proposed = LabelGuess(
             producer = s.draft.producer, name = s.draft.name, denomination = s.draft.denomination,
-            region = s.draft.region, country = s.draft.country, type = s.draft.type,
+            region = s.draft.region, country = s.draft.country, color = s.draft.color, style = s.draft.style,
             vintage = s.year.toIntOrNull(), grapes = s.draft.grapes.split(',').map { it.trim() }.filter { it.isNotEmpty() },
         )
         validationJob = viewModelScope.launch {
@@ -240,7 +242,8 @@ class ScanViewModel @Inject constructor(
             DraftField.DENOMINATION -> d = d.copy(denomination = c.new)
             DraftField.REGION -> d = d.copy(region = c.new)
             DraftField.COUNTRY -> d = d.copy(country = c.new)
-            DraftField.TYPE -> d = d.copy(type = c.new.takeIf { it.isNotEmpty() }?.let { runCatching { WineType.valueOf(it) }.getOrNull() })
+            DraftField.COLOR -> WineColor.entries.firstOrNull { it.name == c.new }?.let { d = d.copy(color = it) }
+            DraftField.STYLE -> WineStyle.entries.firstOrNull { it.name == c.new }?.let { d = d.copy(style = it) }
             DraftField.GRAPES -> d = d.copy(grapes = c.new)
             DraftField.YEAR -> year = c.new
             DraftField.NOTES -> Unit
@@ -261,7 +264,8 @@ class ScanViewModel @Inject constructor(
             DraftField.DENOMINATION to g.denomination,
             DraftField.REGION to g.region,
             DraftField.COUNTRY to g.country,
-            DraftField.TYPE to g.type?.name.orEmpty(),
+            DraftField.COLOR to g.color?.name.orEmpty(),
+            DraftField.STYLE to g.style?.name.orEmpty(),
             DraftField.GRAPES to g.grapes.joinToString(", "),
             DraftField.YEAR to g.vintage?.toString().orEmpty(),
         )
@@ -282,7 +286,7 @@ class ScanViewModel @Inject constructor(
     fun save(onSaved: (String) -> Unit) {
         val s = _state.value
         if (s.saving) return
-        if ((s.selectedMatchId == null && !s.draft.isValid) || !s.yearValid) {
+        if ((s.selectedMatchId == null && !s.draft.isComplete) || !s.yearValid) {
             _state.update { it.copy(showErrors = true) }
             return
         }
@@ -312,15 +316,15 @@ class ScanViewModel @Inject constructor(
         val photo = frontPhotoId?.let { wines.photoFile(it) } ?: return
         val match = s.selectedMatch
         val confirmed = if (match != null) {
-            LabelFields(match.producer, match.name, match.denomination, match.region, match.country, typeKey(match.type), s.year.toIntOrNull(),
+            LabelFields(match.producer, match.name, match.denomination, match.region, match.country, match.color?.key.orEmpty(), match.style?.key.orEmpty(), s.year.toIntOrNull(),
                 match.grapes.split(',').map { it.trim() }.filter { it.isNotEmpty() })
         } else {
             val d = s.draft.normalized()
-            LabelFields(d.producer, d.name, d.denomination, d.region, d.country, typeKey(d.type), s.year.toIntOrNull(),
+            LabelFields(d.producer, d.name, d.denomination, d.region, d.country, d.color?.key.orEmpty(), d.style?.key.orEmpty(), s.year.toIntOrNull(),
                 d.grapes.split(',').map { it.trim() }.filter { it.isNotEmpty() })
         }
         val recognized = LabelFields(reading.producer, reading.name, reading.denomination, reading.region, reading.country,
-            typeKey(reading.type), reading.vintage, reading.grapes)
+            reading.color?.key.orEmpty(), reading.style?.key.orEmpty(), reading.vintage, reading.grapes)
         runCatching {
             training.record(
                 photo = photo,
@@ -331,16 +335,6 @@ class ScanViewModel @Inject constructor(
                 confirmed = confirmed,
             )
         }
-    }
-
-    private fun typeKey(t: WineType?) = when (t) {
-        WineType.ROSSO -> "red"
-        WineType.BIANCO -> "white"
-        WineType.ROSATO -> "rose"
-        WineType.BOLLICINE -> "sparkling"
-        WineType.DOLCE -> "sweet"
-        WineType.FORTIFICATO -> "fortified"
-        null -> ""
     }
 
     private fun deleteTempShots() {
@@ -360,7 +354,9 @@ class ScanViewModel @Inject constructor(
         denomination = denomination,
         region = region,
         country = country,
-        type = type,
+        color = color,
+        // Se l'etichetta non dice nulla sulle bollicine, il vino si presume fermo.
+        style = style ?: WineStyle.FERMO,
         grapes = grapes.joinToString(", "),
     )
 

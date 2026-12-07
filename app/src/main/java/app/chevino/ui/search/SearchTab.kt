@@ -175,7 +175,7 @@ private fun HitCard(hit: SearchHit, expanded: Boolean, onClick: () -> Unit) {
         onClick = onClick,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PhotoThumb(hit.summary.coverSha, size = if (expanded) 64.dp else 44.dp, type = w.type)
+            PhotoThumb(hit.summary.coverSha, size = if (expanded) 64.dp else 44.dp, color = w.color)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 if (expanded) CapsText(stringResource(R.string.home_found), color = Tokens.AccentText)
                 Text(

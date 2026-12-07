@@ -73,7 +73,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import app.chevino.core.model.WineType
+import app.chevino.core.model.WineColor
 import app.chevino.ui.theme.LineKind
 import app.chevino.ui.theme.ShadowKind
 import app.chevino.ui.theme.Tokens
@@ -214,7 +214,7 @@ fun Modifier.dashedFrame(color: Color, dash: Dp, gap: Dp, background: Color = Co
 }
 
 /** Colori di un tipo di vino (segnaposto senza foto, copertina del dettaglio). */
-fun wineTypeColors(type: WineType?): WineTypeColors = Tokens.wineType(type)
+fun wineColors(color: WineColor?): WineTypeColors = Tokens.wineColor(color)
 
 // ---------------------------------------------------------------------------------------------
 // Testi e decori

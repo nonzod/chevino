@@ -4,6 +4,9 @@ import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.AutoMigrationSpec
+import androidx.sqlite.db.SupportSQLiteDatabase
+import app.chevino.core.model.LegacyWineType
 
 @Database(
     entities = [
@@ -18,12 +21,13 @@ import androidx.room.TypeConverters
         CellarMemberEntity::class,
         CellarMovementEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4),
+        AutoMigration(from = 4, to = 5, spec = SplitWineTypeMigration::class),
     ],
 )
 @TypeConverters(Converters::class)
@@ -37,5 +41,18 @@ abstract class ChevinoDatabase : RoomDatabase() {
 
     companion object {
         const val NAME = "chevino.db"
+    }
+}
+
+/**
+ * v4 → v5: il vecchio tipo unico si divide in colore (colonna "type") e tipologia (nuova colonna
+ * "style"), come in [LegacyWineType]. Non si tocca updatedAt: ogni telefono fa la stessa conversione.
+ */
+internal class SplitWineTypeMigration : AutoMigrationSpec {
+    override fun onPostMigrate(db: SupportSQLiteDatabase) {
+        for (old in listOf("ROSSO", "BIANCO", "ROSATO", "BOLLICINE", "DOLCE", "FORTIFICATO")) {
+            val (color, style) = LegacyWineType.split(old)
+            db.execSQL("UPDATE wines SET type = ?, style = ? WHERE type = ?", arrayOf(color?.name, style?.name, old))
+        }
     }
 }

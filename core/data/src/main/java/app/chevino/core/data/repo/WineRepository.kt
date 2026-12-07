@@ -13,7 +13,8 @@ import app.chevino.core.data.search.Embeddings
 import app.chevino.core.data.search.PhotoEmbedder
 import app.chevino.core.model.Ids
 import app.chevino.core.model.PhotoKind
-import app.chevino.core.model.WineType
+import app.chevino.core.model.WineColor
+import app.chevino.core.model.WineStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -28,11 +29,17 @@ data class WineDraft(
     val denomination: String = "",
     val region: String = "",
     val country: String = "",
-    val type: WineType? = null,
+    /** Obbligatorio nei form (vedi [isComplete]); null solo per i vini senza colore salvati prima. */
+    val color: WineColor? = null,
+    /** Obbligatoria nei form; i vini nuovi partono da fermo. */
+    val style: WineStyle? = WineStyle.FERMO,
     val grapes: String = "",
     val notes: String = "",
 ) {
     val isValid: Boolean get() = producer.isNotBlank() || name.isNotBlank()
+
+    /** Nome valido, colore e tipologia scelti: quello che chiedono i form. */
+    val isComplete: Boolean get() = isValid && color != null && style != null
 
     fun normalized() = copy(
         producer = producer.clean(), name = name.clean(), denomination = denomination.clean(),
@@ -40,7 +47,7 @@ data class WineDraft(
     )
 
     companion object {
-        fun of(w: WineEntity) = WineDraft(w.producer, w.name, w.denomination, w.region, w.country, w.type, w.grapes, w.notes)
+        fun of(w: WineEntity) = WineDraft(w.producer, w.name, w.denomination, w.region, w.country, w.color, w.style, w.grapes, w.notes)
         private fun String.clean() = trim().replace(Regex("\\s+"), " ")
     }
 }
@@ -97,10 +104,10 @@ class WineRepository @Inject constructor(
         val existing = id?.let { dao.get(it) }
         val wine = existing?.copy(
             producer = d.producer, name = d.name, denomination = d.denomination, region = d.region,
-            country = d.country, type = d.type, grapes = d.grapes, notes = d.notes, updatedAt = now,
+            country = d.country, color = d.color, style = d.style, grapes = d.grapes, notes = d.notes, updatedAt = now,
         ) ?: WineEntity(
             id = Ids.newId(), producer = d.producer, name = d.name, denomination = d.denomination,
-            region = d.region, country = d.country, type = d.type, grapes = d.grapes, notes = d.notes,
+            region = d.region, country = d.country, color = d.color, style = d.style, grapes = d.grapes, notes = d.notes,
             createdBy = clock.selfId(), updatedAt = now,
         )
         dao.upsert(wine)

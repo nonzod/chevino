@@ -1,7 +1,8 @@
 package app.chevino.core.llm
 
 import android.net.Uri
-import app.chevino.core.model.WineType
+import app.chevino.core.model.WineColor
+import app.chevino.core.model.WineStyle
 import app.chevino.core.recognition.LabelAiFallback
 import app.chevino.core.recognition.LabelGuess
 import kotlinx.serialization.json.Json
@@ -43,7 +44,8 @@ class VlmLabelFallback @Inject constructor(
             put("denomination", proposed.denomination)
             put("region", proposed.region)
             put("country", proposed.country)
-            put("type", proposed.type?.let(::typeKey).orEmpty())
+            put("color", proposed.color?.key.orEmpty())
+            put("style", proposed.style?.key.orEmpty())
             put("vintage", proposed.vintage ?: 0)
             put("grapes", JsonArray(proposed.grapes.map(::JsonPrimitive)))
         }
@@ -81,19 +83,11 @@ class VlmLabelFallback @Inject constructor(
                 "inside an official name like \"Barbera d'Asti DOCG\"). Put grape varieties in grapes. " +
                 "If no class is written on the label, denomination is \"\"."
 
-        private fun typeKey(t: WineType) = when (t) {
-            WineType.ROSSO -> "red"
-            WineType.BIANCO -> "white"
-            WineType.ROSATO -> "rose"
-            WineType.BOLLICINE -> "sparkling"
-            WineType.DOLCE -> "sweet"
-            WineType.FORTIFICATO -> "fortified"
-        }
         private const val SYSTEM = "You read wine labels and extract data precisely. You never invent information."
         private const val QUESTION =
             "Read this wine label. Answer only with JSON, no other text: " +
                 "{\"producer\":\"\",\"name\":\"\",\"denomination\":\"\",\"region\":\"\",\"country\":\"\"," +
-                "\"type\":\"red|white|rose|sparkling|sweet|fortified\",\"vintage\":0,\"grapes\":[]}. " +
+                "\"color\":\"white|rose|red\",\"style\":\"still|frizzante|sparkling\",\"vintage\":0,\"grapes\":[]}. " +
                 RULES + " Use \"\" or 0 for anything not written on the label."
 
         private val json = Json { isLenient = true; ignoreUnknownKeys = true }
@@ -116,7 +110,8 @@ class VlmLabelFallback @Inject constructor(
                 denomination = str("denomination"),
                 region = str("region"),
                 country = str("country"),
-                type = type(str("type")),
+                color = WineColor.fromKey(str("color")),
+                style = WineStyle.fromKey(str("style")),
                 vintage = vintage,
                 grapes = grapes.distinct().take(6),
                 confidence = 0.8f,
@@ -125,15 +120,6 @@ class VlmLabelFallback @Inject constructor(
             return guess.takeUnless { it.isEmpty }
         }
 
-        private fun type(s: String): WineType? = when (s.lowercase().trim()) {
-            "red", "rosso" -> WineType.ROSSO
-            "white", "bianco" -> WineType.BIANCO
-            "rose", "rosé", "rosato" -> WineType.ROSATO
-            "sparkling", "spumante", "bollicine" -> WineType.BOLLICINE
-            "sweet", "dolce", "dessert" -> WineType.DOLCE
-            "fortified", "fortificato" -> WineType.FORTIFICATO
-            else -> null
-        }
     }
 }
 

@@ -27,20 +27,34 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import app.chevino.R
 import app.chevino.core.data.repo.WineRepository
-import app.chevino.core.model.WineType
+import app.chevino.core.model.WineColor
+import app.chevino.core.model.WineStyle
 import java.io.File
 
 @Composable
-fun wineTypeLabel(type: WineType): String = stringResource(
-    when (type) {
-        WineType.ROSSO -> R.string.type_rosso
-        WineType.BIANCO -> R.string.type_bianco
-        WineType.ROSATO -> R.string.type_rosato
-        WineType.BOLLICINE -> R.string.type_bollicine
-        WineType.DOLCE -> R.string.type_dolce
-        WineType.FORTIFICATO -> R.string.type_fortificato
+fun wineColorLabel(color: WineColor): String = stringResource(
+    when (color) {
+        WineColor.BIANCO -> R.string.color_bianco
+        WineColor.ROSATO -> R.string.color_rosato
+        WineColor.ROSSO -> R.string.color_rosso
     },
 )
+
+@Composable
+fun wineStyleLabel(style: WineStyle): String = stringResource(
+    when (style) {
+        WineStyle.FERMO -> R.string.style_fermo
+        WineStyle.FRIZZANTE -> R.string.style_frizzante
+        WineStyle.SPUMANTE -> R.string.style_spumante
+    },
+)
+
+/** "Rosso", "Bianco spumante": il colore, più la tipologia se non è fermo. Vuoto se manca il colore. */
+@Composable
+fun wineKindLabel(color: WineColor?, style: WineStyle?): String {
+    val c = color?.let { wineColorLabel(it) } ?: return style?.takeIf { it.sparkling }?.let { wineStyleLabel(it) }.orEmpty()
+    return if (style?.sparkling == true) "$c ${wineStyleLabel(style).lowercase()}" else c
+}
 
 @Composable
 fun yearLabel(year: Int?): String = year?.toString() ?: stringResource(R.string.vintage_nv)

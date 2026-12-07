@@ -26,7 +26,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import app.chevino.R
-import app.chevino.core.model.WineType
+import app.chevino.core.model.WineColor
 import app.chevino.ui.common.Glyph
 
 // ---------------------------------------------------------------------------------------------
@@ -114,21 +114,15 @@ data class ThemeColors(
     val error: Color,
     /** Medaglia di bronzo nelle statistiche. */
     val bronze: Color,
-    // Colori per tipo di vino: miniature senza foto e, se il tema lo prevede, copertina del dettaglio.
+    // Colori per colore del vino: miniature senza foto e, se il tema lo prevede, copertina del dettaglio.
     val typeRosso: WineTypeColors,
     val typeBianco: WineTypeColors,
     val typeRosato: WineTypeColors,
-    val typeBollicine: WineTypeColors,
-    val typeDolce: WineTypeColors,
-    val typeFortificato: WineTypeColors,
 ) {
-    fun wineType(type: WineType?): WineTypeColors = when (type) {
-        WineType.ROSSO, null -> typeRosso
-        WineType.BIANCO -> typeBianco
-        WineType.ROSATO -> typeRosato
-        WineType.BOLLICINE -> typeBollicine
-        WineType.DOLCE -> typeDolce
-        WineType.FORTIFICATO -> typeFortificato
+    fun wineColor(color: WineColor?): WineTypeColors = when (color) {
+        WineColor.ROSSO, null -> typeRosso
+        WineColor.BIANCO -> typeBianco
+        WineColor.ROSATO -> typeRosato
     }
 
     internal fun toMaterial(): ColorScheme = lightColorScheme(
@@ -164,7 +158,7 @@ data class ThemeColors(
 }
 
 /**
- * Colori di un tipo di vino: fondo sfumato da [top] a [bottom] (uguali = fondo pieno), [on] per
+ * Colori di un colore di vino (bianco, rosato, rosso): fondo sfumato da [top] a [bottom] (uguali = fondo pieno), [on] per
  * testo e icone sopra, [accent] per i decori sopra.
  */
 data class WineTypeColors(val top: Color, val bottom: Color = top, val on: Color, val accent: Color) {
@@ -270,7 +264,7 @@ data class ThemeShapes(
     /** Pallini di caricamento rotondi (altrimenti quadrati). */
     val roundDots: Boolean,
     /**
-     * La copertina del dettaglio vino prende il colore del tipo di vino ([WineTypeColors]).
+     * La copertina del dettaglio vino prende il colore del vino ([WineTypeColors]); frizzanti e spumanti ci aggiungono le bollicine.
      * Come la si disegna lo decide [blocky]: fondo piatto con retino e linea d'inchiostro in basso,
      * oppure sfumatura con il contenuto su un foglio dagli angoli arrotondati.
      * Spento: fondo [ThemeColors.primary] per tutti i tipi.
@@ -354,7 +348,7 @@ object Tokens {
     val NightRaised get() = c.nightRaised
     val Error get() = c.error
     val Bronze get() = c.bronze
-    fun wineType(type: WineType?): WineTypeColors = c.wineType(type)
+    fun wineColor(color: WineColor?): WineTypeColors = c.wineColor(color)
 
     // Famiglie
     val DisplayFont get() = t.displayFont

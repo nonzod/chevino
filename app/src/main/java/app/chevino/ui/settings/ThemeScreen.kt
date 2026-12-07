@@ -28,7 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.chevino.R
-import app.chevino.core.model.WineType
+import app.chevino.core.model.WineColor
 import app.chevino.ui.common.AppCard
 import app.chevino.ui.common.AppRadio
 import app.chevino.ui.common.AppTopBar
@@ -101,8 +101,8 @@ private fun ThemePreview(style: AppStyle) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            WineType.entries.forEach { type ->
-                val tc = c.wineType(type)
+            WineColor.entries.forEach { color ->
+                val tc = c.wineColor(color)
                 Box(Modifier.weight(1f).height(22.dp).clip(RoundedCornerShape(style.shapes.smallCorner / 2)).background(tc.brush))
             }
         }

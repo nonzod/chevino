@@ -36,7 +36,7 @@ import app.chevino.ui.common.Glyph
 import app.chevino.ui.common.RatingStars
 import app.chevino.ui.common.texture
 import app.chevino.ui.common.frame
-import app.chevino.ui.common.wineTypeLabel
+import app.chevino.ui.common.wineKindLabel
 import app.chevino.ui.theme.Tokens
 
 @Composable
@@ -100,7 +100,7 @@ private fun WineRow(s: WineSummary, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        PhotoThumb(s.coverSha, size = 56.dp, type = w.type)
+        PhotoThumb(s.coverSha, size = 56.dp, color = w.color)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(title, style = Tokens.ItemTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subtitle.isNotEmpty()) Text(subtitle, style = Tokens.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -114,9 +114,10 @@ private fun WineRow(s: WineSummary, onClick: () -> Unit) {
                 CapsText(stringResource(R.string.no_tastings))
             }
         }
-        w.type?.let { type ->
+        val kind = wineKindLabel(w.color, w.style)
+        if (kind.isNotEmpty()) {
             Box(Modifier.frame(Tokens.Surface).padding(horizontal = 6.dp, vertical = 3.dp)) {
-                CapsText(wineTypeLabel(type), color = Tokens.Ink, style = Tokens.Caps.copy(fontSize = 10.sp))
+                CapsText(kind, color = Tokens.Ink, style = Tokens.Caps.copy(fontSize = 10.sp))
             }
         }
     }

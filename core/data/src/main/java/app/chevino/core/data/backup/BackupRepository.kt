@@ -117,7 +117,7 @@ class BackupRepository @Inject constructor(
             }
             val m = manifest?.takeIf { it.format == BackupManifest.FORMAT } ?: throw InvalidBackupException("not a Chevino backup")
             val bundle = runCatching {
-                SyncBundle.json.decodeFromString(SyncBundle.serializer(), checkNotNull(data).decodeToString())
+                SyncBundle.decode(checkNotNull(data).decodeToString())
             }.getOrElse { throw InvalidBackupException("corrupted data") }
 
             var photoCount = 0

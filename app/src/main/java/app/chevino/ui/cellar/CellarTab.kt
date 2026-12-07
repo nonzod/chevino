@@ -136,7 +136,7 @@ private fun StockItem(row: StockRow, cellarName: String?, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        PhotoThumb(row.coverSha, size = 56.dp, type = w.type)
+        PhotoThumb(row.coverSha, size = 56.dp, color = w.color)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
                 buildAnnotatedString {

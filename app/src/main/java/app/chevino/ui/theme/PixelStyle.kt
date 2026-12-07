@@ -47,14 +47,11 @@ val PixelStyle: AppStyle by lazy {
         nightRaised = Color(0xFF2A1218),
         error = Color(0xFF9E1B1B),
         bronze = Color(0xFFC9A07A),
-        // Fondi pieni, anche della copertina del dettaglio. I tipi chiari hanno il contenuto in
+        // Fondi pieni, anche della copertina del dettaglio. I colori chiari hanno il contenuto in
         // inchiostro (e la status bar con icone scure), quelli scuri in carta e oro chiaro.
         typeRosso = pixelType(0xFF6E1A2B),
         typeBianco = pixelTypeLight(0xFFE3C766, accent = 0xFF7A5900),
         typeRosato = pixelTypeLight(0xFFF2BCBA, accent = 0xFF8E2E40),
-        typeBollicine = pixelTypeLight(0xFFE8DCA0, accent = 0xFF9A7020),
-        typeDolce = pixelType(0xFF8A5A12),
-        typeFortificato = pixelType(0xFF5A2E1A),
     )
     AppStyle(colors, pixelTypography(colors), PixelShapes, PixelGlyphs)
 }

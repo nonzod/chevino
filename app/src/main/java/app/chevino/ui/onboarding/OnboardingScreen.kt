@@ -69,7 +69,7 @@ fun OnboardingScreen(
                 .height(270.dp),
         ) {
             GlyphIcon(Glyph.Grape, null, Modifier.align(Alignment.TopStart).padding(start = 24.dp, top = 28.dp), size = 36.dp, tint = Tokens.AccentOnDark)
-            GlyphIcon(Glyph.Sparkle, null, Modifier.align(Alignment.TopEnd).padding(end = 28.dp, top = 56.dp), size = 24.dp, tint = Tokens.wineType(app.chevino.core.model.WineType.ROSATO).top)
+            GlyphIcon(Glyph.Sparkle, null, Modifier.align(Alignment.TopEnd).padding(end = 28.dp, top = 56.dp), size = 24.dp, tint = Tokens.wineColor(app.chevino.core.model.WineColor.ROSATO).top)
             Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 GlyphIcon(Glyph.Bottle, null, size = 96.dp, tint = Tokens.OnDark)
                 GlyphIcon(Glyph.Glass, null, size = 72.dp, tint = Tokens.AccentOnDark)

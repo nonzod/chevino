@@ -9,7 +9,9 @@ import androidx.room.PrimaryKey
 import app.chevino.core.model.DescriptorKind
 import app.chevino.core.model.MovementReason
 import app.chevino.core.model.PhotoKind
-import app.chevino.core.model.WineType
+import app.chevino.core.model.WineColor
+import app.chevino.core.model.WineStyle
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -44,7 +46,10 @@ data class WineEntity(
     val denomination: String = "",
     val region: String = "",
     val country: String = "",
-    val type: WineType? = null,
+    /** Colore. Colonna e chiave JSON restano "type" (nome del vecchio campo unico, vedi LegacyWineType). */
+    @ColumnInfo(name = "type") @SerialName("type") val color: WineColor? = null,
+    /** Tipologia: fermo, frizzante, spumante. */
+    val style: WineStyle? = null,
     val grapes: String = "",
     val notes: String = "",
     /** Se valorizzato, questo vino è un duplicato unito in un altro (redirect). */

@@ -11,7 +11,7 @@ import app.chevino.core.data.db.UserEntity
 import app.chevino.core.data.db.VintageEntity
 import app.chevino.core.data.db.WineEntity
 import app.chevino.core.model.DescriptorKind
-import app.chevino.core.model.WineType
+import app.chevino.core.model.WineColor
 import java.time.LocalDate
 import java.time.YearMonth
 import javax.inject.Inject
@@ -32,10 +32,10 @@ data class Stats(
     val topWines: List<TopWine>,
     val topOdors: List<DescriptorCount>,
     val topFlavors: List<DescriptorCount>,
-    val byType: Map<WineType?, Int>,
+    val byType: Map<WineColor?, Int>,
     val authors: List<AuthorStats>,
     val bottles: Int,
-    val bottlesByType: Map<WineType?, Int>,
+    val bottlesByType: Map<WineColor?, Int>,
     val bottlesByRegion: List<Pair<String, Int>>,
 ) {
     val isEmpty: Boolean get() = wines == 0 && tastings == 0 && bottles == 0
@@ -123,10 +123,10 @@ class StatsRepository @Inject constructor(
                 topWines = topWines,
                 topOdors = descCounts.filter { it.descriptor.kind == DescriptorKind.ODORE }.take(TOP * 2),
                 topFlavors = descCounts.filter { it.descriptor.kind == DescriptorKind.SAPORE }.take(TOP * 2),
-                byType = ts.groupingBy { wineOf(it).type }.eachCount(),
+                byType = ts.groupingBy { wineOf(it).color }.eachCount(),
                 authors = authors,
                 bottles = stock.sumOf { it.second },
-                bottlesByType = stock.groupBy { it.first.type }.mapValues { (_, l) -> l.sumOf { it.second } },
+                bottlesByType = stock.groupBy { it.first.color }.mapValues { (_, l) -> l.sumOf { it.second } },
                 bottlesByRegion = stock.groupBy { it.first.region.ifBlank { it.first.country } }
                     .mapValues { (_, l) -> l.sumOf { it.second } }.toList().sortedByDescending { it.second }.take(TOP * 2),
             )

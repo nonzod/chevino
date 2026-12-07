@@ -42,7 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chevino.R
 import app.chevino.core.data.stats.DescriptorCount
 import app.chevino.core.data.stats.Stats
-import app.chevino.core.model.WineType
+import app.chevino.core.model.WineColor
 import app.chevino.ui.common.CapsText
 import app.chevino.ui.common.AppDivider
 import app.chevino.ui.common.AppCard
@@ -51,7 +51,7 @@ import app.chevino.ui.common.formatStars
 import app.chevino.ui.common.isItalian
 import app.chevino.ui.common.LoadingDots
 import app.chevino.ui.common.frame
-import app.chevino.ui.common.wineTypeLabel
+import app.chevino.ui.common.wineColorLabel
 import app.chevino.ui.theme.Tokens
 import java.time.format.TextStyle
 import java.util.Locale
@@ -209,10 +209,10 @@ private fun RatingBars(stats: Stats) {
 }
 
 @Composable
-private fun TypeBars(counts: Map<WineType?, Int>) {
+private fun TypeBars(counts: Map<WineColor?, Int>) {
     val max = counts.values.maxOrNull() ?: return
     for ((type, n) in counts.entries.sortedByDescending { it.value }) {
-        HBar(type?.let { wineTypeLabel(it) } ?: stringResource(R.string.stats_unknown_type), n, max)
+        HBar(type?.let { wineColorLabel(it) } ?: stringResource(R.string.stats_unknown_type), n, max)
     }
 }
 

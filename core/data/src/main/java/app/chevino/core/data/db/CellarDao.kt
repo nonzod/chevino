@@ -54,7 +54,7 @@ interface CellarDao {
         """
         SELECT s.cellarId, s.vintageId, s.quantity, v.year,
             w.id AS w_id, w.producer AS w_producer, w.name AS w_name, w.denomination AS w_denomination,
-            w.region AS w_region, w.country AS w_country, w.type AS w_type, w.grapes AS w_grapes,
+            w.region AS w_region, w.country AS w_country, w.type AS w_type, w.style AS w_style, w.grapes AS w_grapes,
             w.notes AS w_notes, w.mergedInto AS w_mergedInto, w.createdBy AS w_createdBy,
             w.updatedAt AS w_updatedAt, w.deleted AS w_deleted,
             COALESCE(

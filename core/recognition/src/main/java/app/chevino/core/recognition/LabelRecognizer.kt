@@ -107,7 +107,8 @@ class LabelRecognizer @Inject constructor(
             denomination = denomination,
             region = ai.region.ifBlank { fromDict.region },
             country = ai.country.ifBlank { fromDict.country },
-            type = ai.type ?: fromDict.type,
+            color = ai.color ?: fromDict.color,
+            style = ai.style ?: fromDict.style,
             grapes = ai.grapes.map { g -> known.firstOrNull { Text.normalize(it) == Text.normalize(g) } ?: Text.smartCase(g) },
             confidence = maxOf(ai.confidence, 0.7f),
         )

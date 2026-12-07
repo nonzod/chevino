@@ -1,3854 +1,3781 @@
 {
-"version": 1,
+"version": 2,
 "denominations": [
 {
 "name": "Barolo",
 "region": "Piemonte",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Barbaresco",
 "region": "Piemonte",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Roero",
 "region": "Piemonte",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Gattinara",
 "region": "Piemonte",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Ghemme",
 "region": "Piemonte",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Dogliani",
 "region": "Piemonte",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Diano d'Alba",
 "region": "Piemonte",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Barbera d'Asti",
 "region": "Piemonte",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Barbera del Monferrato Superiore",
 "region": "Piemonte",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Nizza",
 "region": "Piemonte",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Ruchè di Castagnole Monferrato",
 "region": "Piemonte",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Dolcetto di Ovada Superiore",
 "region": "Piemonte",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Gavi",
 "region": "Piemonte",
 "country": "Italia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Cortese di Gavi",
 "region": "Piemonte",
 "country": "Italia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Erbaluce di Caluso",
 "region": "Piemonte",
 "country": "Italia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Asti",
 "region": "Piemonte",
 "country": "Italia",
-"type": "BOLLICINE",
+"color": "BIANCO",
+"style": "SPUMANTE",
 "class": "DOCG"
 },
 {
 "name": "Alta Langa",
 "region": "Piemonte",
 "country": "Italia",
-"type": "BOLLICINE",
+"color": "BIANCO",
+"style": "SPUMANTE",
 "class": "DOCG"
 },
 {
 "name": "Moscato d'Asti",
 "region": "Piemonte",
 "country": "Italia",
-"type": "DOLCE",
+"color": "BIANCO",
+"style": "FRIZZANTE",
 "class": "DOCG"
 },
 {
 "name": "Brachetto d'Acqui",
 "region": "Piemonte",
 "country": "Italia",
-"type": "DOLCE",
+"color": "ROSSO",
+"style": "SPUMANTE",
 "class": "DOCG"
 },
 {
 "name": "Asti Spumante",
 "region": "Piemonte",
 "country": "Italia",
-"type": "DOLCE",
+"color": "BIANCO",
+"style": "SPUMANTE",
 "class": "DOCG"
 },
 {
 "name": "Valtellina Superiore",
 "region": "Lombardia",
 "country": "Italia",
-"type": null,
 "class": "DOCG"
 },
 {
 "name": "Sforzato di Valtellina",
 "region": "Lombardia",
 "country": "Italia",
-"type": null,
 "class": "DOCG"
 },
 {
 "name": "Sfursat",
 "region": "Lombardia",
 "country": "Italia",
-"type": null,
 "class": "DOCG"
 },
 {
 "name": "Oltrepò Pavese Metodo Classico",
 "region": "Lombardia",
 "country": "Italia",
-"type": null,
+"color": "BIANCO",
+"style": "SPUMANTE",
 "class": "DOCG"
 },
 {
 "name": "Franciacorta",
 "region": "Lombardia",
 "country": "Italia",
-"type": "BOLLICINE",
+"color": "BIANCO",
+"style": "SPUMANTE",
 "class": "DOCG"
 },
 {
 "name": "Amarone della Valpolicella",
 "region": "Veneto",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Recioto della Valpolicella",
 "region": "Veneto",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Bardolino Superiore",
 "region": "Veneto",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Soave Superiore",
 "region": "Veneto",
 "country": "Italia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Recioto di Soave",
 "region": "Veneto",
 "country": "Italia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Conegliano Valdobbiadene Prosecco",
 "region": "Veneto",
 "country": "Italia",
-"type": "BOLLICINE",
+"color": "BIANCO",
+"style": "SPUMANTE",
 "class": "DOCG"
 },
 {
 "name": "Prosecco Superiore",
 "region": "Veneto",
 "country": "Italia",
-"type": "BOLLICINE",
+"color": "BIANCO",
+"style": "SPUMANTE",
 "class": "DOCG"
 },
 {
 "name": "Asolo Prosecco",
 "region": "Veneto",
 "country": "Italia",
-"type": "BOLLICINE",
+"color": "BIANCO",
+"style": "SPUMANTE",
 "class": "DOCG"
 },
 {
 "name": "Colli Asolani",
 "region": "Veneto",
 "country": "Italia",
-"type": "BOLLICINE",
+"color": "BIANCO",
+"style": "SPUMANTE",
 "class": "DOCG"
 },
 {
 "name": "Piave Malanotte",
 "region": "Veneto",
 "country": "Italia",
-"type": null,
 "class": "DOCG"
 },
 {
 "name": "Lison",
 "region": "Veneto",
 "country": "Italia",
-"type": null,
 "class": "DOCG"
 },
 {
 "name": "Ramandolo",
 "region": "Friuli-Venezia Giulia",
 "country": "Italia",
-"type": null,
 "class": "DOCG"
 },
 {
 "name": "Picolit",
 "region": "Friuli-Venezia Giulia",
 "country": "Italia",
-"type": null,
 "class": "DOCG"
 },
 {
 "name": "Colli Orientali del Friuli Picolit",
 "region": "Friuli-Venezia Giulia",
 "country": "Italia",
-"type": null,
 "class": "DOCG"
 },
 {
 "name": "Rosazzo",
 "region": "Friuli-Venezia Giulia",
 "country": "Italia",
-"type": null,
 "class": "DOCG"
 },
 {
 "name": "Brunello di Montalcino",
 "region": "Toscana",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Vino Nobile di Montepulciano",
 "region": "Toscana",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Chianti Classico",
 "region": "Toscana",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Chianti",
 "region": "Toscana",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Carmignano",
 "region": "Toscana",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Morellino di Scansano",
 "region": "Toscana",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Montecucco Sangiovese",
 "region": "Toscana",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Suvereto",
 "region": "Toscana",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Val di Cornia Rosso",
 "region": "Toscana",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Elba Aleatico Passito",
 "region": "Toscana",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Vernaccia di San Gimignano",
 "region": "Toscana",
 "country": "Italia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Albana di Romagna",
 "region": "Emilia-Romagna",
 "country": "Italia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Romagna Albana",
 "region": "Emilia-Romagna",
 "country": "Italia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Colli Bolognesi Pignoletto",
 "region": "Emilia-Romagna",
 "country": "Italia",
-"type": "BOLLICINE",
+"color": "BIANCO",
+"style": "FRIZZANTE",
 "class": "DOCG"
 },
 {
 "name": "Sagrantino di Montefalco",
 "region": "Umbria",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Montefalco Sagrantino",
 "region": "Umbria",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Torgiano Rosso Riserva",
 "region": "Umbria",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Verdicchio dei Castelli di Jesi Riserva",
 "region": "Marche",
 "country": "Italia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Castelli di Jesi Verdicchio Riserva",
 "region": "Marche",
 "country": "Italia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Verdicchio di Matelica Riserva",
 "region": "Marche",
 "country": "Italia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Conero",
 "region": "Marche",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Vernaccia di Serrapetrona",
 "region": "Marche",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Offida",
 "region": "Marche",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Cesanese del Piglio",
 "region": "Lazio",
 "country": "Italia",
-"type": null,
 "class": "DOCG"
 },
 {
 "name": "Cannellino di Frascati",
 "region": "Lazio",
 "country": "Italia",
-"type": null,
 "class": "DOCG"
 },
 {
 "name": "Frascati Superiore",
 "region": "Lazio",
 "country": "Italia",
-"type": null,
 "class": "DOCG"
 },
 {
 "name": "Montepulciano d'Abruzzo Colline Teramane",
 "region": "Abruzzo",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Terre Tollesi",
 "region": "Abruzzo",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Tullum",
 "region": "Abruzzo",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Taurasi",
 "region": "Campania",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Aglianico del Taburno",
 "region": "Campania",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Fiano di Avellino",
 "region": "Campania",
 "country": "Italia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Greco di Tufo",
 "region": "Campania",
 "country": "Italia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Aglianico del Vulture Superiore",
 "region": "Basilicata",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Castel del Monte Nero di Troia Riserva",
 "region": "Puglia",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Castel del Monte Bombino Nero",
 "region": "Puglia",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Castel del Monte Rosso Riserva",
 "region": "Puglia",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Primitivo di Manduria Dolce Naturale",
 "region": "Puglia",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Cerasuolo di Vittoria",
 "region": "Sicilia",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Vermentino di Gallura",
 "region": "Sardegna",
 "country": "Italia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DOCG"
 },
 {
 "name": "Langhe",
 "region": "Piemonte",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Nebbiolo d'Alba",
 "region": "Piemonte",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Barbera d'Alba",
 "region": "Piemonte",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Dolcetto d'Alba",
 "region": "Piemonte",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Dolcetto di Dogliani",
 "region": "Piemonte",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Grignolino",
 "region": "Piemonte",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Freisa",
 "region": "Piemonte",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Carema",
 "region": "Piemonte",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Boca",
 "region": "Piemonte",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Bramaterra",
 "region": "Piemonte",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Lessona",
 "region": "Piemonte",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Piemonte",
 "region": "Piemonte",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Monferrato",
 "region": "Piemonte",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Ovada",
 "region": "Piemonte",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Valsusa",
 "region": "Piemonte",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Roero Arneis",
 "region": "Piemonte",
 "country": "Italia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DOC"
 },
 {
 "name": "Langhe Arneis",
 "region": "Piemonte",
 "country": "Italia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DOC"
 },
 {
 "name": "Valle d'Aosta",
 "region": "Valle d'Aosta",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Vallée d'Aoste",
 "region": "Valle d'Aosta",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Valtellina Rosso",
 "region": "Lombardia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Rosso di Valtellina",
 "region": "Lombardia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Lugana",
 "region": "Lombardia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Oltrepò Pavese",
 "region": "Lombardia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Bonarda dell'Oltrepò Pavese",
 "region": "Lombardia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Curtefranca",
 "region": "Lombardia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "San Colombano",
 "region": "Lombardia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Trento",
 "region": "Trentino",
 "country": "Italia",
-"type": "BOLLICINE",
+"color": "BIANCO",
+"style": "SPUMANTE",
 "class": "DOC"
 },
 {
 "name": "Trentodoc",
 "region": "Trentino",
 "country": "Italia",
-"type": "BOLLICINE",
+"color": "BIANCO",
+"style": "SPUMANTE",
 "class": "DOC"
 },
 {
 "name": "Teroldego Rotaliano",
 "region": "Trentino-Alto Adige",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Trentino",
 "region": "Trentino-Alto Adige",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Alto Adige",
 "region": "Trentino-Alto Adige",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Südtirol",
 "region": "Trentino-Alto Adige",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Lago di Caldaro",
 "region": "Trentino-Alto Adige",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Kalterersee",
 "region": "Trentino-Alto Adige",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Santa Maddalena",
 "region": "Trentino-Alto Adige",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "St. Magdalener",
 "region": "Trentino-Alto Adige",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Valpolicella",
 "region": "Veneto",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Valpolicella Ripasso",
 "region": "Veneto",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Valpolicella Classico",
 "region": "Veneto",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Bardolino",
 "region": "Veneto",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Custoza",
 "region": "Veneto",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Soave",
 "region": "Veneto",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Bianco di Custoza",
 "region": "Veneto",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Colli Euganei",
 "region": "Veneto",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Breganze",
 "region": "Veneto",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Arcole",
 "region": "Veneto",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Garda",
 "region": "Veneto",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Lessini Durello",
 "region": "Veneto",
 "country": "Italia",
-"type": null,
+"color": "BIANCO",
+"style": "SPUMANTE",
 "class": "DOC"
 },
 {
 "name": "Monti Lessini",
 "region": "Veneto",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Prosecco",
 "region": "Veneto",
 "country": "Italia",
-"type": null,
+"color": "BIANCO",
+"style": "SPUMANTE",
 "class": "DOC"
 },
 {
 "name": "Friuli Colli Orientali",
 "region": "Friuli-Venezia Giulia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Colli Orientali del Friuli",
 "region": "Friuli-Venezia Giulia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Collio",
 "region": "Friuli-Venezia Giulia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Collio Goriziano",
 "region": "Friuli-Venezia Giulia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Friuli Isonzo",
 "region": "Friuli-Venezia Giulia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Friuli Grave",
 "region": "Friuli-Venezia Giulia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Friuli Aquileia",
 "region": "Friuli-Venezia Giulia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Carso",
 "region": "Friuli-Venezia Giulia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Friuli",
 "region": "Friuli-Venezia Giulia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Lambrusco di Sorbara",
 "region": "Emilia-Romagna",
 "country": "Italia",
-"type": null,
+"color": "ROSSO",
+"style": "FRIZZANTE",
 "class": "DOC"
 },
 {
 "name": "Lambrusco Grasparossa di Castelvetro",
 "region": "Emilia-Romagna",
 "country": "Italia",
-"type": null,
+"color": "ROSSO",
+"style": "FRIZZANTE",
 "class": "DOC"
 },
 {
 "name": "Lambrusco Salamino di Santa Croce",
 "region": "Emilia-Romagna",
 "country": "Italia",
-"type": null,
+"color": "ROSSO",
+"style": "FRIZZANTE",
 "class": "DOC"
 },
 {
 "name": "Lambrusco di Modena",
 "region": "Emilia-Romagna",
 "country": "Italia",
-"type": null,
+"color": "ROSSO",
+"style": "FRIZZANTE",
 "class": "DOC"
 },
 {
 "name": "Reggiano",
 "region": "Emilia-Romagna",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Gutturnio",
 "region": "Emilia-Romagna",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Colli Piacentini",
 "region": "Emilia-Romagna",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Romagna Sangiovese",
 "region": "Emilia-Romagna",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Sangiovese di Romagna",
 "region": "Emilia-Romagna",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Colli Bolognesi",
 "region": "Emilia-Romagna",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Romagna",
 "region": "Emilia-Romagna",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Ortrugo",
 "region": "Emilia-Romagna",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Bolgheri",
 "region": "Toscana",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Bolgheri Sassicaia",
 "region": "Toscana",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Rosso di Montalcino",
 "region": "Toscana",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Rosso di Montepulciano",
 "region": "Toscana",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Sant'Antimo",
 "region": "Toscana",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Montecarlo",
 "region": "Toscana",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Pomino",
 "region": "Toscana",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Maremma Toscana",
 "region": "Toscana",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Orcia",
 "region": "Toscana",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Cortona",
 "region": "Toscana",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Montecucco",
 "region": "Toscana",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Vin Santo del Chianti",
 "region": "Toscana",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Vin Santo del Chianti Classico",
 "region": "Toscana",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Bianco di Pitigliano",
 "region": "Toscana",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Ansonica Costa dell'Argentario",
 "region": "Toscana",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Elba",
 "region": "Toscana",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Montefalco Rosso",
 "region": "Umbria",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Montefalco",
 "region": "Umbria",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Orvieto",
 "region": "Umbria",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Torgiano",
 "region": "Umbria",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Colli del Trasimeno",
 "region": "Umbria",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Todi",
 "region": "Umbria",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Verdicchio dei Castelli di Jesi",
 "region": "Marche",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Castelli di Jesi Verdicchio",
 "region": "Marche",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Verdicchio di Matelica",
 "region": "Marche",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Rosso Conero",
 "region": "Marche",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Rosso Piceno",
 "region": "Marche",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Falerio",
 "region": "Marche",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Lacrima di Morro d'Alba",
 "region": "Marche",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Bianchello del Metauro",
 "region": "Marche",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Pergola",
 "region": "Marche",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Frascati",
 "region": "Lazio",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Est! Est!! Est!!! di Montefiascone",
 "region": "Lazio",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Cesanese di Olevano Romano",
 "region": "Lazio",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Roma",
 "region": "Lazio",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Castelli Romani",
 "region": "Lazio",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Marino",
 "region": "Lazio",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Montepulciano d'Abruzzo",
 "region": "Abruzzo",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOC"
 },
 {
 "name": "Cerasuolo d'Abruzzo",
 "region": "Abruzzo",
 "country": "Italia",
-"type": "ROSATO",
+"color": "ROSATO",
+"style": "FERMO",
 "class": "DOC"
 },
 {
 "name": "Trebbiano d'Abruzzo",
 "region": "Abruzzo",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Abruzzo",
 "region": "Abruzzo",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Villamagna",
 "region": "Abruzzo",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Biferno",
 "region": "Molise",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Molise",
 "region": "Molise",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Tintilia del Molise",
 "region": "Molise",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Falanghina del Sannio",
 "region": "Campania",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Sannio",
 "region": "Campania",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Irpinia",
 "region": "Campania",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Campi Flegrei",
 "region": "Campania",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Costa d'Amalfi",
 "region": "Campania",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Ischia",
 "region": "Campania",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Lacryma Christi",
 "region": "Campania",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Vesuvio",
 "region": "Campania",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Falerno del Massico",
 "region": "Campania",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Cilento",
 "region": "Campania",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Capri",
 "region": "Campania",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Taburno",
 "region": "Campania",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Aglianico del Vulture",
 "region": "Basilicata",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Matera",
 "region": "Basilicata",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Grottino di Roccanova",
 "region": "Basilicata",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Primitivo di Manduria",
 "region": "Puglia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Salice Salentino",
 "region": "Puglia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Castel del Monte",
 "region": "Puglia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Gioia del Colle",
 "region": "Puglia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Brindisi",
 "region": "Puglia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Copertino",
 "region": "Puglia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Leverano",
 "region": "Puglia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Squinzano",
 "region": "Puglia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Locorotondo",
 "region": "Puglia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Martina Franca",
 "region": "Puglia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Negroamaro di Terra d'Otranto",
 "region": "Puglia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Salento",
 "region": "Puglia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Cirò",
 "region": "Calabria",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Greco di Bianco",
 "region": "Calabria",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Savuto",
 "region": "Calabria",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Terre di Cosenza",
 "region": "Calabria",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Melissa",
 "region": "Calabria",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Bivongi",
 "region": "Calabria",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Etna",
 "region": "Sicilia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Etna Rosso",
 "region": "Sicilia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Etna Bianco",
 "region": "Sicilia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Faro",
 "region": "Sicilia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Vittoria",
 "region": "Sicilia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Noto",
 "region": "Sicilia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Eloro",
 "region": "Sicilia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Menfi",
 "region": "Sicilia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Sambuca di Sicilia",
 "region": "Sicilia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Contea di Sclafani",
 "region": "Sicilia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Alcamo",
 "region": "Sicilia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Sicilia",
 "region": "Sicilia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Mamertino",
 "region": "Sicilia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Monreale",
 "region": "Sicilia",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Marsala",
 "region": "Sicilia",
 "country": "Italia",
-"type": "FORTIFICATO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DOC"
 },
 {
 "name": "Passito di Pantelleria",
 "region": "Sicilia",
 "country": "Italia",
-"type": "DOLCE",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DOC"
 },
 {
 "name": "Moscato di Pantelleria",
 "region": "Sicilia",
 "country": "Italia",
-"type": "DOLCE",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DOC"
 },
 {
 "name": "Pantelleria",
 "region": "Sicilia",
 "country": "Italia",
-"type": "DOLCE",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DOC"
 },
 {
 "name": "Malvasia delle Lipari",
 "region": "Sicilia",
 "country": "Italia",
-"type": "DOLCE",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DOC"
 },
 {
 "name": "Moscato di Noto",
 "region": "Sicilia",
 "country": "Italia",
-"type": "DOLCE",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DOC"
 },
 {
 "name": "Cannonau di Sardegna",
 "region": "Sardegna",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOC"
 },
 {
 "name": "Carignano del Sulcis",
 "region": "Sardegna",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOC"
 },
 {
 "name": "Monica di Sardegna",
 "region": "Sardegna",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOC"
 },
 {
 "name": "Mandrolisai",
 "region": "Sardegna",
 "country": "Italia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOC"
 },
 {
 "name": "Vermentino di Sardegna",
 "region": "Sardegna",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Nuragus di Cagliari",
 "region": "Sardegna",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Vernaccia di Oristano",
 "region": "Sardegna",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Alghero",
 "region": "Sardegna",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Nasco di Cagliari",
 "region": "Sardegna",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Cinque Terre",
 "region": "Liguria",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Colli di Luni",
 "region": "Liguria",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Riviera Ligure di Ponente",
 "region": "Liguria",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Rossese di Dolceacqua",
 "region": "Liguria",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Dolceacqua",
 "region": "Liguria",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Golfo del Tigullio",
 "region": "Liguria",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Val Polcevera",
 "region": "Liguria",
 "country": "Italia",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Toscana IGT",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Toscana",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Costa Toscana",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Val di Magra",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Terre Siciliane",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Puglia IGT",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Salento IGT",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Veneto IGT",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Delle Venezie",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Trevenezie",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Vigneti delle Dolomiti",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Dolomiti",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Umbria IGT",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Marche IGT",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Lazio IGT",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Campania IGT",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Calabria IGT",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Isola dei Nuraghi",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Emilia",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Provincia di Pavia",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Sebino",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Alpi Retiche",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Venezia Giulia",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Colli Aprutini",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Terre di Chieti",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Paestum",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Pompeiano",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Beneventano",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Basilicata IGT",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Barbagia",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Romangia",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Rubicone",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Forlì",
 "region": "",
 "country": "Italia",
-"type": null,
 "class": "IGT"
 },
 {
 "name": "Champagne",
 "region": "Champagne",
 "country": "Francia",
-"type": "BOLLICINE",
+"color": "BIANCO",
+"style": "SPUMANTE",
 "class": "AOC"
 },
 {
 "name": "Crémant d'Alsace",
 "region": "",
 "country": "Francia",
-"type": "BOLLICINE",
+"color": "BIANCO",
+"style": "SPUMANTE",
 "class": "AOC"
 },
 {
 "name": "Crémant de Bourgogne",
 "region": "",
 "country": "Francia",
-"type": "BOLLICINE",
+"color": "BIANCO",
+"style": "SPUMANTE",
 "class": "AOC"
 },
 {
 "name": "Crémant de Loire",
 "region": "",
 "country": "Francia",
-"type": "BOLLICINE",
+"color": "BIANCO",
+"style": "SPUMANTE",
 "class": "AOC"
 },
 {
 "name": "Crémant de Limoux",
 "region": "",
 "country": "Francia",
-"type": "BOLLICINE",
+"color": "BIANCO",
+"style": "SPUMANTE",
 "class": "AOC"
 },
 {
 "name": "Crémant du Jura",
 "region": "",
 "country": "Francia",
-"type": "BOLLICINE",
+"color": "BIANCO",
+"style": "SPUMANTE",
 "class": "AOC"
 },
 {
 "name": "Margaux",
 "region": "Bordeaux",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Pauillac",
 "region": "Bordeaux",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Saint-Julien",
 "region": "Bordeaux",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Saint-Estèphe",
 "region": "Bordeaux",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Pessac-Léognan",
 "region": "Bordeaux",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Saint-Émilion",
 "region": "Bordeaux",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Saint-Émilion Grand Cru",
 "region": "Bordeaux",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Pomerol",
 "region": "Bordeaux",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Lalande-de-Pomerol",
 "region": "Bordeaux",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Fronsac",
 "region": "Bordeaux",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Haut-Médoc",
 "region": "Bordeaux",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Médoc",
 "region": "Bordeaux",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Listrac-Médoc",
 "region": "Bordeaux",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Moulis",
 "region": "Bordeaux",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Graves",
 "region": "Bordeaux",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Bordeaux Supérieur",
 "region": "Bordeaux",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Côtes de Bourg",
 "region": "Bordeaux",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Blaye",
 "region": "Bordeaux",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Sauternes",
 "region": "Bordeaux",
 "country": "Francia",
-"type": "DOLCE",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Barsac",
 "region": "Bordeaux",
 "country": "Francia",
-"type": "DOLCE",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Loupiac",
 "region": "Bordeaux",
 "country": "Francia",
-"type": "DOLCE",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Cadillac",
 "region": "Bordeaux",
 "country": "Francia",
-"type": "DOLCE",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Entre-Deux-Mers",
 "region": "Bordeaux",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Bordeaux",
 "region": "Bordeaux",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Chablis",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Meursault",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Puligny-Montrachet",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Chassagne-Montrachet",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Corton-Charlemagne",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Montrachet",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Pouilly-Fuissé",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Saint-Véran",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Mâcon-Villages",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Viré-Clessé",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Saint-Aubin",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Gevrey-Chambertin",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Chambertin",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Chambolle-Musigny",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Vosne-Romanée",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Nuits-Saint-Georges",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Morey-Saint-Denis",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Clos de Vougeot",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Vougeot",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Pommard",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Volnay",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Beaune",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Aloxe-Corton",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Corton",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Savigny-lès-Beaune",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Santenay",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Mercurey",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Givry",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Marsannay",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Fixin",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Richebourg",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Romanée-Conti",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "La Tâche",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Echezeaux",
 "region": "Bourgogne",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Bourgogne",
 "region": "Bourgogne",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Bourgogne Aligoté",
 "region": "Bourgogne",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Côte de Nuits-Villages",
 "region": "Bourgogne",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Hautes-Côtes de Beaune",
 "region": "Bourgogne",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Hautes-Côtes de Nuits",
 "region": "Bourgogne",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Beaujolais",
 "region": "Beaujolais",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Beaujolais-Villages",
 "region": "Beaujolais",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Morgon",
 "region": "Beaujolais",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Fleurie",
 "region": "Beaujolais",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Moulin-à-Vent",
 "region": "Beaujolais",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Brouilly",
 "region": "Beaujolais",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Côte de Brouilly",
 "region": "Beaujolais",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Juliénas",
 "region": "Beaujolais",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Chénas",
 "region": "Beaujolais",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Chiroubles",
 "region": "Beaujolais",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Régnié",
 "region": "Beaujolais",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Saint-Amour",
 "region": "Beaujolais",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Châteauneuf-du-Pape",
 "region": "Rhône",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Gigondas",
 "region": "Rhône",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Vacqueyras",
 "region": "Rhône",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Côte-Rôtie",
 "region": "Rhône",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Hermitage",
 "region": "Rhône",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Crozes-Hermitage",
 "region": "Rhône",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Cornas",
 "region": "Rhône",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Saint-Joseph",
 "region": "Rhône",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Côtes du Rhône",
 "region": "Rhône",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Côtes du Rhône Villages",
 "region": "Rhône",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Lirac",
 "region": "Rhône",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Rasteau",
 "region": "Rhône",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Cairanne",
 "region": "Rhône",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Ventoux",
 "region": "Rhône",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Luberon",
 "region": "Rhône",
 "country": "Francia",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Condrieu",
 "region": "Rhône",
 "country": "Francia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Château-Grillet",
 "region": "Rhône",
 "country": "Francia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Saint-Péray",
 "region": "Rhône",
 "country": "Francia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Tavel",
 "region": "Rhône",
 "country": "Francia",
-"type": "ROSATO",
+"color": "ROSATO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Sancerre",
 "region": "Loira",
 "country": "Francia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Pouilly-Fumé",
 "region": "Loira",
 "country": "Francia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Vouvray",
 "region": "Loira",
 "country": "Francia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Muscadet",
 "region": "Loira",
 "country": "Francia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Muscadet Sèvre et Maine",
 "region": "Loira",
 "country": "Francia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Savennières",
 "region": "Loira",
 "country": "Francia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Montlouis-sur-Loire",
 "region": "Loira",
 "country": "Francia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Quincy",
 "region": "Loira",
 "country": "Francia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Menetou-Salon",
 "region": "Loira",
 "country": "Francia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Reuilly",
 "region": "Loira",
 "country": "Francia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Chinon",
 "region": "Loira",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Bourgueil",
 "region": "Loira",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Saumur-Champigny",
 "region": "Loira",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Saint-Nicolas-de-Bourgueil",
 "region": "Loira",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Anjou",
 "region": "Loira",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Saumur",
 "region": "Loira",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Coteaux du Layon",
 "region": "Loira",
 "country": "Francia",
-"type": "DOLCE",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Bonnezeaux",
 "region": "Loira",
 "country": "Francia",
-"type": "DOLCE",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Quarts de Chaume",
 "region": "Loira",
 "country": "Francia",
-"type": "DOLCE",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Alsace",
 "region": "Alsace",
 "country": "Francia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Alsace Grand Cru",
 "region": "Alsace",
 "country": "Francia",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Bandol",
 "region": "Provenza",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Côtes de Provence",
 "region": "Provenza",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Cassis",
 "region": "Provenza",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Palette",
 "region": "Provenza",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Bellet",
 "region": "Provenza",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Coteaux d'Aix-en-Provence",
 "region": "Provenza",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Cahors",
 "region": "Sud-Ovest",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Madiran",
 "region": "Sud-Ovest",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Bergerac",
 "region": "Sud-Ovest",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Gaillac",
 "region": "Sud-Ovest",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Fronton",
 "region": "Sud-Ovest",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Irouléguy",
 "region": "Sud-Ovest",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Jurançon",
 "region": "Sud-Ovest",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Monbazillac",
 "region": "Sud-Ovest",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Languedoc",
 "region": "Languedoc-Roussillon",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Corbières",
 "region": "Languedoc-Roussillon",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Minervois",
 "region": "Languedoc-Roussillon",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Fitou",
 "region": "Languedoc-Roussillon",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Faugères",
 "region": "Languedoc-Roussillon",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Saint-Chinian",
 "region": "Languedoc-Roussillon",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Pic Saint-Loup",
 "region": "Languedoc-Roussillon",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Terrasses du Larzac",
 "region": "Languedoc-Roussillon",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Limoux",
 "region": "Languedoc-Roussillon",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Collioure",
 "region": "Languedoc-Roussillon",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Côtes du Roussillon",
 "region": "Languedoc-Roussillon",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Banyuls",
 "region": "",
 "country": "Francia",
-"type": "DOLCE",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Maury",
 "region": "",
 "country": "Francia",
-"type": "DOLCE",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Rivesaltes",
 "region": "",
 "country": "Francia",
-"type": "DOLCE",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Muscat de Beaumes-de-Venise",
 "region": "",
 "country": "Francia",
-"type": "DOLCE",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Muscat de Rivesaltes",
 "region": "",
 "country": "Francia",
-"type": "DOLCE",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "AOC"
 },
 {
 "name": "Arbois",
 "region": "Jura",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Côtes du Jura",
 "region": "Jura",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Château-Chalon",
 "region": "Jura",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "L'Étoile",
 "region": "Jura",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Vin Jaune",
 "region": "Jura",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Corse",
 "region": "Corsica",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Patrimonio",
 "region": "Corsica",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Ajaccio",
 "region": "Corsica",
 "country": "Francia",
-"type": null,
 "class": "AOC"
 },
 {
 "name": "Rioja",
 "region": "",
 "country": "Spagna",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DO"
 },
 {
 "name": "Ribera del Duero",
 "region": "",
 "country": "Spagna",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DO"
 },
 {
 "name": "Priorat",
 "region": "",
 "country": "Spagna",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DO"
 },
 {
 "name": "Toro",
 "region": "",
 "country": "Spagna",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DO"
 },
 {
 "name": "Bierzo",
 "region": "",
 "country": "Spagna",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DO"
 },
 {
 "name": "Jumilla",
 "region": "",
 "country": "Spagna",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DO"
 },
 {
 "name": "Montsant",
 "region": "",
 "country": "Spagna",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DO"
 },
 {
 "name": "Campo de Borja",
 "region": "",
 "country": "Spagna",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DO"
 },
 {
 "name": "Calatayud",
 "region": "",
 "country": "Spagna",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DO"
 },
 {
 "name": "Navarra",
 "region": "",
 "country": "Spagna",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DO"
 },
 {
 "name": "La Mancha",
 "region": "",
 "country": "Spagna",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DO"
 },
 {
 "name": "Valdepeñas",
 "region": "",
 "country": "Spagna",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DO"
 },
 {
 "name": "Mencía",
 "region": "",
 "country": "Spagna",
-"type": "ROSSO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DO"
 },
 {
 "name": "Rías Baixas",
 "region": "",
 "country": "Spagna",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DO"
 },
 {
 "name": "Rueda",
 "region": "",
 "country": "Spagna",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DO"
 },
 {
 "name": "Txakoli",
 "region": "",
 "country": "Spagna",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DO"
 },
 {
 "name": "Getariako Txakolina",
 "region": "",
 "country": "Spagna",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DO"
 },
 {
 "name": "Valdeorras",
 "region": "",
 "country": "Spagna",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DO"
 },
 {
 "name": "Ribeiro",
 "region": "",
 "country": "Spagna",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DO"
 },
 {
 "name": "Cava",
 "region": "",
 "country": "Spagna",
-"type": "BOLLICINE",
+"color": "BIANCO",
+"style": "SPUMANTE",
 "class": "DO"
 },
 {
 "name": "Corpinnat",
 "region": "",
 "country": "Spagna",
-"type": "BOLLICINE",
+"color": "BIANCO",
+"style": "SPUMANTE",
 "class": "DO"
 },
 {
 "name": "Jerez",
 "region": "Andalucía",
 "country": "Spagna",
-"type": "FORTIFICATO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DO"
 },
 {
 "name": "Xérès",
 "region": "Andalucía",
 "country": "Spagna",
-"type": "FORTIFICATO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DO"
 },
 {
 "name": "Sherry",
 "region": "Andalucía",
 "country": "Spagna",
-"type": "FORTIFICATO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DO"
 },
 {
 "name": "Manzanilla",
 "region": "Andalucía",
 "country": "Spagna",
-"type": "FORTIFICATO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DO"
 },
 {
 "name": "Fino",
 "region": "Andalucía",
 "country": "Spagna",
-"type": "FORTIFICATO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DO"
 },
 {
 "name": "Amontillado",
 "region": "Andalucía",
 "country": "Spagna",
-"type": "FORTIFICATO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DO"
 },
 {
 "name": "Oloroso",
 "region": "Andalucía",
 "country": "Spagna",
-"type": "FORTIFICATO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DO"
 },
 {
 "name": "Montilla-Moriles",
 "region": "Andalucía",
 "country": "Spagna",
-"type": "FORTIFICATO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DO"
 },
 {
 "name": "Pedro Ximénez",
 "region": "Andalucía",
 "country": "Spagna",
-"type": "FORTIFICATO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DO"
 },
 {
 "name": "Porto",
 "region": "",
 "country": "Portogallo",
-"type": "FORTIFICATO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOC"
 },
 {
 "name": "Port",
 "region": "",
 "country": "Portogallo",
-"type": "FORTIFICATO",
+"color": "ROSSO",
+"style": "FERMO",
 "class": "DOC"
 },
 {
 "name": "Madeira",
 "region": "",
 "country": "Portogallo",
-"type": "FORTIFICATO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DOC"
 },
 {
 "name": "Douro",
 "region": "",
 "country": "Portogallo",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Dão",
 "region": "",
 "country": "Portogallo",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Alentejo",
 "region": "",
 "country": "Portogallo",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Bairrada",
 "region": "",
 "country": "Portogallo",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Lisboa",
 "region": "",
 "country": "Portogallo",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Tejo",
 "region": "",
 "country": "Portogallo",
-"type": null,
 "class": "DOC"
 },
 {
 "name": "Vinho Verde",
 "region": "",
 "country": "Portogallo",
-"type": "BIANCO",
+"color": "BIANCO",
+"style": "FERMO",
 "class": "DOC"
 },
 {
 "name": "Mosel",
 "region": "",
 "country": "Germania",
-"type": null,
 "class": ""
 },
 {
 "name": "Rheingau",
 "region": "",
 "country": "Germania",
-"type": null,
 "class": ""
 },
 {
 "name": "Pfalz",
 "region": "",
 "country": "Germania",
-"type": null,
 "class": ""
 },
 {
 "name": "Rheinhessen",
 "region": "",
 "country": "Germania",
-"type": null,
 "class": ""
 },
 {
 "name": "Nahe",
 "region": "",
 "country": "Germania",
-"type": null,
 "class": ""
 },
 {
 "name": "Franken",
 "region": "",
 "country": "Germania",
-"type": null,
 "class": ""
 },
 {
 "name": "Baden",
 "region": "",
 "country": "Germania",
-"type": null,
 "class": ""
 },
 {
 "name": "Württemberg",
 "region": "",
 "country": "Germania",
-"type": null,
 "class": ""
 },
 {
 "name": "Ahr",
 "region": "",
 "country": "Germania",
-"type": null,
 "class": ""
 },
 {
 "name": "Wachau",
 "region": "",
 "country": "Austria",
-"type": null,
 "class": ""
 },
 {
 "name": "Kamptal",
 "region": "",
 "country": "Austria",
-"type": null,
 "class": ""
 },
 {
 "name": "Kremstal",
 "region": "",
 "country": "Austria",
-"type": null,
 "class": ""
 },
 {
 "name": "Weinviertel",
 "region": "",
 "country": "Austria",
-"type": null,
 "class": ""
 },
 {
 "name": "Burgenland",
 "region": "",
 "country": "Austria",
-"type": null,
 "class": ""
 },
 {
 "name": "Steiermark",
 "region": "",
 "country": "Austria",
-"type": null,
 "class": ""
 },
 {
 "name": "Südsteiermark",
 "region": "",
 "country": "Austria",
-"type": null,
 "class": ""
 },
 {
 "name": "Neusiedlersee",
 "region": "",
 "country": "Austria",
-"type": null,
 "class": ""
 },
 {
 "name": "Tokaji",
 "region": "Tokaj",
 "country": "Ungheria",
-"type": "DOLCE",
+"color": "BIANCO",
+"style": "FERMO",
 "class": ""
 },
 {
 "name": "Tokaj",
 "region": "Tokaj",
 "country": "Ungheria",
-"type": "DOLCE",
+"color": "BIANCO",
+"style": "FERMO",
 "class": ""
 },
 {
 "name": "Napa Valley",
 "region": "",
 "country": "USA",
-"type": null,
 "class": "AVA"
 },
 {
 "name": "Sonoma",
 "region": "",
 "country": "USA",
-"type": null,
 "class": "AVA"
 },
 {
 "name": "Sonoma Coast",
 "region": "",
 "country": "USA",
-"type": null,
 "class": "AVA"
 },
 {
 "name": "Russian River Valley",
 "region": "",
 "country": "USA",
-"type": null,
 "class": "AVA"
 },
 {
 "name": "Paso Robles",
 "region": "",
 "country": "USA",
-"type": null,
 "class": "AVA"
 },
 {
 "name": "Willamette Valley",
 "region": "",
 "country": "USA",
-"type": null,
 "class": "AVA"
 },
 {
 "name": "Santa Barbara",
 "region": "",
 "country": "USA",
-"type": null,
 "class": "AVA"
 },
 {
 "name": "Barossa Valley",
 "region": "",
 "country": "Australia",
-"type": null,
 "class": ""
 },
 {
 "name": "McLaren Vale",
 "region": "",
 "country": "Australia",
-"type": null,
 "class": ""
 },
 {
 "name": "Margaret River",
 "region": "",
 "country": "Australia",
-"type": null,
 "class": ""
 },
 {
 "name": "Clare Valley",
 "region": "",
 "country": "Australia",
-"type": null,
 "class": ""
 },
 {
 "name": "Eden Valley",
 "region": "",
 "country": "Australia",
-"type": null,
 "class": ""
 },
 {
 "name": "Yarra Valley",
 "region": "",
 "country": "Australia",
-"type": null,
 "class": ""
 },
 {
 "name": "Coonawarra",
 "region": "",
 "country": "Australia",
-"type": null,
 "class": ""
 },
 {
 "name": "Hunter Valley",
 "region": "",
 "country": "Australia",
-"type": null,
 "class": ""
 },
 {
 "name": "Marlborough",
 "region": "",
 "country": "Nuova Zelanda",
-"type": null,
 "class": ""
 },
 {
 "name": "Central Otago",
 "region": "",
 "country": "Nuova Zelanda",
-"type": null,
 "class": ""
 },
 {
 "name": "Hawke's Bay",
 "region": "",
 "country": "Nuova Zelanda",
-"type": null,
 "class": ""
 },
 {
 "name": "Martinborough",
 "region": "",
 "country": "Nuova Zelanda",
-"type": null,
 "class": ""
 },
 {
 "name": "Mendoza",
 "region": "",
 "country": "Argentina",
-"type": null,
 "class": ""
 },
 {
 "name": "Valle de Uco",
 "region": "",
 "country": "Argentina",
-"type": null,
 "class": ""
 },
 {
 "name": "Salta",
 "region": "",
 "country": "Argentina",
-"type": null,
 "class": ""
 },
 {
 "name": "Cafayate",
 "region": "",
 "country": "Argentina",
-"type": null,
 "class": ""
 },
 {
 "name": "Patagonia",
 "region": "",
 "country": "Argentina",
-"type": null,
 "class": ""
 },
 {
 "name": "Maipo",
 "region": "",
 "country": "Cile",
-"type": null,
 "class": ""
 },
 {
 "name": "Colchagua",
 "region": "",
 "country": "Cile",
-"type": null,
 "class": ""
 },
 {
 "name": "Casablanca",
 "region": "",
 "country": "Cile",
-"type": null,
 "class": ""
 },
 {
 "name": "Aconcagua",
 "region": "",
 "country": "Cile",
-"type": null,
 "class": ""
 },
 {
 "name": "Maule",
 "region": "",
 "country": "Cile",
-"type": null,
 "class": ""
 },
 {
 "name": "Stellenbosch",
 "region": "",
 "country": "Sudafrica",
-"type": null,
 "class": ""
 },
 {
 "name": "Swartland",
 "region": "",
 "country": "Sudafrica",
-"type": null,
 "class": ""
 },
 {
 "name": "Franschhoek",
 "region": "",
 "country": "Sudafrica",
-"type": null,
 "class": ""
 },
 {
 "name": "Constantia",
 "region": "",
 "country": "Sudafrica",
-"type": null,
 "class": ""
 },
 {
 "name": "Paarl",
 "region": "",
 "country": "Sudafrica",
-"type": null,
 "class": ""
 }
 ]

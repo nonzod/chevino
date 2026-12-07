@@ -1,6 +1,7 @@
 package app.chevino.core.recognition
 
-import app.chevino.core.model.WineType
+import app.chevino.core.model.WineColor
+import app.chevino.core.model.WineStyle
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.text.Normalizer
@@ -10,7 +11,9 @@ data class Denomination(
     val name: String,
     val region: String = "",
     val country: String = "",
-    val type: WineType? = null,
+    val color: WineColor? = null,
+    /** Solo se la denominazione la stabilisce (es. Franciacorta, Lambrusco, Barolo). */
+    val style: WineStyle? = null,
     /** DOCG, DOC, IGT, AOC, DO… (vuoto se sconosciuta). */
     val `class`: String = "",
 )

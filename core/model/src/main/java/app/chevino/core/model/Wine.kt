@@ -1,6 +1,52 @@
 package app.chevino.core.model
 
-enum class WineType { ROSSO, BIANCO, ROSATO, BOLLICINE, DOLCE, FORTIFICATO }
+/** Colore del vino. [key]: nome inglese stabile, usato dal modello AI e negli esempi di addestramento. */
+enum class WineColor(val key: String) {
+    BIANCO("white"), ROSATO("rose"), ROSSO("red");
+
+    companion object {
+        /** Da chiave inglese o nome italiano (risposte del modello AI). */
+        fun fromKey(s: String?): WineColor? = when (s?.lowercase()?.trim()) {
+            "white", "bianco" -> BIANCO
+            "rose", "rosé", "rosato", "pink" -> ROSATO
+            "red", "rosso" -> ROSSO
+            else -> null
+        }
+    }
+}
+
+/** Tipologia (effervescenza) del vino. [key] come per [WineColor]. */
+enum class WineStyle(val key: String) {
+    FERMO("still"), FRIZZANTE("frizzante"), SPUMANTE("sparkling");
+
+    val sparkling: Boolean get() = this != FERMO
+
+    companion object {
+        fun fromKey(s: String?): WineStyle? = when (s?.lowercase()?.trim()) {
+            "still", "fermo", "tranquillo" -> FERMO
+            "frizzante", "semi-sparkling", "petillant", "pétillant" -> FRIZZANTE
+            "sparkling", "spumante", "bollicine" -> SPUMANTE
+            else -> null
+        }
+    }
+}
+
+/**
+ * Il vecchio tipo unico (fino al DB v4 e al formato di sync 1), mescolava colore e tipologia.
+ * Restituisce colore e tipologia corrispondenti: le bollicine diventano spumante bianco, i dolci
+ * bianchi fermi, i fortificati rossi fermi.
+ */
+object LegacyWineType {
+    fun split(type: String?): Pair<WineColor?, WineStyle?> = when (type) {
+        "ROSSO" -> WineColor.ROSSO to WineStyle.FERMO
+        "BIANCO" -> WineColor.BIANCO to WineStyle.FERMO
+        "ROSATO" -> WineColor.ROSATO to WineStyle.FERMO
+        "BOLLICINE" -> WineColor.BIANCO to WineStyle.SPUMANTE
+        "DOLCE" -> WineColor.BIANCO to WineStyle.FERMO
+        "FORTIFICATO" -> WineColor.ROSSO to WineStyle.FERMO
+        else -> null to null
+    }
+}
 
 enum class PhotoKind { ETICHETTA, RETRO, BOTTIGLIA }
 

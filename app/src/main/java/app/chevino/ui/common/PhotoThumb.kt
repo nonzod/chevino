@@ -14,7 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.chevino.core.data.photo.PhotoStore
-import app.chevino.core.model.WineType
+import app.chevino.core.model.WineColor
 import app.chevino.ui.theme.Tokens
 import coil3.compose.AsyncImage
 
@@ -28,12 +28,12 @@ fun PhotoThumb(
     sha256: String?,
     modifier: Modifier = Modifier,
     size: Dp = 56.dp,
-    type: WineType? = null,
+    color: WineColor? = null,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val tc = wineTypeColors(type)
+    val tc = wineColors(color)
     var m = modifier.size(size)
     m = if (sha256 == null && tc.isGradient) {
         m.frame(tc.top, border = Color.Transparent).background(tc.brush)

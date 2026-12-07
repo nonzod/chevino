@@ -66,6 +66,32 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun `migrazione 4 a 5 divide il tipo in colore e tipologia`() {
+        helper.createDatabase(DB, 4).use { db ->
+            for ((id, type) in listOf("w1" to "'BOLLICINE'", "w2" to "'ROSATO'", "w3" to "'DOLCE'", "w4" to "NULL")) {
+                db.execSQL(
+                    "INSERT INTO wines (id, producer, name, denomination, region, country, type, grapes, notes, mergedInto, createdBy, updatedAt, deleted) " +
+                        "VALUES ('$id', 'P', '', '', '', '', $type, '', '', NULL, 'u1', '1', 0)",
+                )
+            }
+        }
+        helper.runMigrationsAndValidate(DB, 5, true).use { db ->
+            db.query("SELECT id, type, style, updatedAt FROM wines ORDER BY id").use { c ->
+                val rows = buildList { while (c.moveToNext()) add(listOf(c.getString(0), c.getString(1), c.getString(2), c.getString(3))) }
+                assertEquals(
+                    listOf(
+                        listOf("w1", "BIANCO", "SPUMANTE", "1"),
+                        listOf("w2", "ROSATO", "FERMO", "1"),
+                        listOf("w3", "BIANCO", "FERMO", "1"),
+                        listOf("w4", null, null, "1"),
+                    ),
+                    rows,
+                )
+            }
+        }
+    }
+
     private companion object {
         const val DB = "migration-test"
     }

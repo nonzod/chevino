@@ -57,9 +57,6 @@ val ClassicStyle: AppStyle by lazy {
         typeRosso = WineTypeColors(Color(0xFF7A1A30), Color(0xFF4A0C1C), on = Color(0xFFF7EFE3), accent = Color(0xFFD9B865)),
         typeBianco = WineTypeColors(Color(0xFFF3E7BE), Color(0xFFDCC37C), on = Color(0xFF3B2E10), accent = Color(0xFF7C5F17)),
         typeRosato = WineTypeColors(Color(0xFFF4CFC8), Color(0xFFD98F8B), on = Color(0xFF4A1A22), accent = Color(0xFF7A2E3A)),
-        typeBollicine = WineTypeColors(Color(0xFFF2EAD0), Color(0xFFCBB679), on = Color(0xFF3A2F12), accent = Color(0xFF7C5F17)),
-        typeDolce = WineTypeColors(Color(0xFFD49A3A), Color(0xFF8E5814), on = Color(0xFFFFF6E6), accent = Color(0xFFFFE3A8)),
-        typeFortificato = WineTypeColors(Color(0xFF7C4328), Color(0xFF3F1D0E), on = Color(0xFFF5E6D6), accent = Color(0xFFE2BC7E)),
     )
     AppStyle(colors, classicTypography(colors), ClassicShapes, ClassicGlyphs)
 }

@@ -27,8 +27,10 @@ data class LabelFields(
     val denomination: String = "",
     val region: String = "",
     val country: String = "",
-    /** red, white, rose, sparkling, sweet, fortified o "". */
-    val type: String = "",
+    /** white, rose, red o "" (gli esempi più vecchi hanno invece "type": red, white, rose, sparkling, sweet, fortified). */
+    val color: String = "",
+    /** still, frizzante, sparkling o "". */
+    val style: String = "",
     val vintage: Int? = null,
     val grapes: List<String> = emptyList(),
 )

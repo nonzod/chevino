@@ -15,6 +15,8 @@ import app.chevino.core.data.db.WineEntity
 import app.chevino.core.model.Identity
 import app.chevino.core.model.MovementReason
 import app.chevino.core.model.PhotoKind
+import app.chevino.core.model.WineColor
+import app.chevino.core.model.WineStyle
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -238,5 +240,35 @@ class SyncTest {
         val pairs = Duplicates.findIn(listOf(a, b, c))
         assertEquals(listOf("1" to "3"), pairs.map { it.keep.id to it.drop.id })
         assertNull(Duplicates.findIn(listOf(a, b)).firstOrNull())
+    }
+}
+
+/** Pacchetti di versioni precedenti dell'app (sync e backup). */
+class LegacyBundleTest {
+    @Test
+    fun `formato 1, il vecchio tipo diventa colore e tipologia`() {
+        val v1 = """
+            {"fromUserId":"u1","createdAt":0,"wines":[
+                {"id":"w1","producer":"Ca' del Bosco","name":"","type":"BOLLICINE","createdBy":"u1","updatedAt":"1"},
+                {"id":"w2","producer":"Florio","name":"","type":"FORTIFICATO","createdBy":"u1","updatedAt":"1"},
+                {"id":"w3","producer":"Gaja","name":"","type":"ROSSO","createdBy":"u1","updatedAt":"1"},
+                {"id":"w4","producer":"Senza tipo","name":"","createdBy":"u1","updatedAt":"1"}
+            ]}
+        """.trimIndent()
+        val wines = SyncBundle.decode(v1).wines.associateBy { it.id }
+        assertEquals(WineColor.BIANCO to WineStyle.SPUMANTE, wines.getValue("w1").let { it.color to it.style })
+        assertEquals(WineColor.ROSSO to WineStyle.FERMO, wines.getValue("w2").let { it.color to it.style })
+        assertEquals(WineColor.ROSSO to WineStyle.FERMO, wines.getValue("w3").let { it.color to it.style })
+        assertEquals(null to null, wines.getValue("w4").let { it.color to it.style })
+    }
+
+    @Test
+    fun `formato 2 scrive la versione e rilegge colore e tipologia`() {
+        val wine = WineEntity("w1", "Bellavista", "", color = WineColor.ROSATO, style = WineStyle.SPUMANTE, createdBy = "u1", updatedAt = "1")
+        val bundle = SyncBundle(fromUserId = "u1", createdAt = 0, wines = listOf(wine))
+        val text = SyncBundle.json.encodeToString(SyncBundle.serializer(), bundle)
+        assertTrue(text, text.contains("\"formatVersion\":2"))
+        assertTrue(text, text.contains("\"type\":\"ROSATO\""))
+        assertEquals(wine, SyncBundle.fromGzip(bundle.toGzip()).wines.single())
     }
 }

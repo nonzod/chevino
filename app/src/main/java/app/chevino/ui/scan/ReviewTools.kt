@@ -32,7 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 import app.chevino.R
-import app.chevino.core.model.WineType
+import app.chevino.core.model.WineColor
+import app.chevino.core.model.WineStyle
 import app.chevino.ui.common.CapsText
 import app.chevino.ui.common.AppDivider
 import app.chevino.ui.common.Ornament
@@ -44,7 +45,8 @@ import app.chevino.ui.common.GlyphIcon
 import app.chevino.ui.common.AppMenuItem
 import app.chevino.ui.common.Glyph
 import app.chevino.ui.common.frame
-import app.chevino.ui.common.wineTypeLabel
+import app.chevino.ui.common.wineColorLabel
+import app.chevino.ui.common.wineStyleLabel
 import app.chevino.ui.theme.Tokens
 import kotlinx.coroutines.delay
 
@@ -56,7 +58,8 @@ fun fieldLabel(field: DraftField): String = stringResource(
         DraftField.DENOMINATION -> R.string.field_denomination
         DraftField.REGION -> R.string.wine_region
         DraftField.COUNTRY -> R.string.wine_country
-        DraftField.TYPE -> R.string.wine_type
+        DraftField.COLOR -> R.string.wine_color
+        DraftField.STYLE -> R.string.wine_style
         DraftField.GRAPES -> R.string.wine_grapes
         DraftField.YEAR -> R.string.field_vintage
         DraftField.NOTES -> R.string.wine_notes
@@ -66,7 +69,8 @@ fun fieldLabel(field: DraftField): String = stringResource(
 @Composable
 private fun displayValue(field: DraftField, value: String): String = when {
     value.isBlank() -> stringResource(R.string.scan_empty_value)
-    field == DraftField.TYPE -> runCatching { WineType.valueOf(value) }.getOrNull()?.let { wineTypeLabel(it) } ?: value
+    field == DraftField.COLOR -> WineColor.entries.firstOrNull { it.name == value }?.let { wineColorLabel(it) } ?: value
+    field == DraftField.STYLE -> WineStyle.entries.firstOrNull { it.name == value }?.let { wineStyleLabel(it) } ?: value
     else -> value
 }
 

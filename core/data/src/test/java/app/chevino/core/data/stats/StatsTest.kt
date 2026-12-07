@@ -8,7 +8,7 @@ import app.chevino.core.data.db.VintageEntity
 import app.chevino.core.data.db.WineEntity
 import app.chevino.core.model.DescriptorKind
 import app.chevino.core.model.MovementReason
-import app.chevino.core.model.WineType
+import app.chevino.core.model.WineColor
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDate
@@ -20,8 +20,8 @@ class StatsTest {
     @Test
     fun `conteggi, medie, mesi e cantina`() {
         val wines = listOf(
-            WineEntity("w1", "Gaja", "Barbaresco", region = "Piemonte", type = WineType.ROSSO, createdBy = "me", updatedAt = "1"),
-            WineEntity("w2", "Jermann", "Vintage Tunina", region = "Friuli", type = WineType.BIANCO, createdBy = "me", updatedAt = "1"),
+            WineEntity("w1", "Gaja", "Barbaresco", region = "Piemonte", color = WineColor.ROSSO, createdBy = "me", updatedAt = "1"),
+            WineEntity("w2", "Jermann", "Vintage Tunina", region = "Friuli", color = WineColor.BIANCO, createdBy = "me", updatedAt = "1"),
             WineEntity("w3", "Doppione", "X", mergedInto = "w1", createdBy = "me", updatedAt = "1"),
         )
         val vintages = listOf(VintageEntity("v1", "w1", 2017, "me", "1"), VintageEntity("v2", "w2", 2020, "me", "1"))
@@ -53,7 +53,7 @@ class StatsTest {
         assertEquals("w1", all.topWines.first().wine.id)
         assertEquals(2, all.topOdors.single().count)
         assertEquals(2, all.bottles)
-        assertEquals(mapOf<WineType?, Int>(WineType.ROSSO to 2), all.bottlesByType)
+        assertEquals(mapOf<WineColor?, Int>(WineColor.ROSSO to 2), all.bottlesByType)
         assertEquals(listOf("Piemonte" to 2), all.bottlesByRegion)
 
         val mine = run(true)

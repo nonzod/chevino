@@ -1,7 +1,7 @@
 package app.chevino.ui.wine
 
 import androidx.compose.foundation.background
-import app.chevino.ui.common.wineTypeColors
+import app.chevino.ui.common.wineColors
 import app.chevino.ui.common.AppRule
 import app.chevino.ui.common.dashedFrame
 import androidx.compose.ui.graphics.luminance
@@ -74,7 +74,8 @@ import app.chevino.core.data.db.TastingWithContext
 import app.chevino.core.data.db.WineEntity
 import app.chevino.core.data.photo.PhotoStore
 import app.chevino.core.data.repo.CellarRepository
-import app.chevino.core.model.WineType
+import app.chevino.core.model.WineColor
+import app.chevino.core.model.WineStyle
 import app.chevino.ui.common.CapsText
 import app.chevino.ui.common.LightStatusBarIcons
 import app.chevino.ui.common.ConfirmDialog
@@ -102,7 +103,8 @@ import app.chevino.ui.common.formatStars
 import app.chevino.ui.common.isItalian
 import app.chevino.ui.common.frame
 import app.chevino.ui.common.rememberPhotoPicker
-import app.chevino.ui.common.wineTypeLabel
+import app.chevino.ui.common.wineColorLabel
+import app.chevino.ui.common.wineStyleLabel
 import app.chevino.ui.common.yearLabel
 import app.chevino.ui.theme.Tokens
 import app.chevino.ui.theme.WineTypeColors
@@ -150,7 +152,7 @@ fun WineDetailScreen(
     // (tipi chiari) o quando è scorsa via.
     val listState = rememberLazyListState()
     val overCover by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
-    val darkCover = !Tokens.shapes.typedCover || wineTypeColors(state.wine?.type).top.luminance() < 0.5f
+    val darkCover = !Tokens.shapes.typedCover || wineColors(state.wine?.color).top.luminance() < 0.5f
     LightStatusBarIcons(overCover && darkCover)
 
     Scaffold(
@@ -191,7 +193,7 @@ fun WineDetailScreen(
                 item {
                     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         CapsText(stringResource(R.string.detail_wine_photos))
-                        PhotoRow(state.winePhotos, wine.type, onOpenPhoto, onDelete = viewModel::deletePhoto, onAdd = null)
+                        PhotoRow(state.winePhotos, wine.color, onOpenPhoto, onDelete = viewModel::deletePhoto, onAdd = null)
                     }
                 }
             }
@@ -208,7 +210,7 @@ fun WineDetailScreen(
             items(state.vintages, key = { it.vintage.id }) { v ->
                 VintageCard(
                     v = v,
-                    type = wine.type,
+                    color = wine.color,
                     cellars = state.cellars,
                     onAddBottles = { cellarId, qty, price -> viewModel.addBottles(cellarId, v.vintage.id, qty, price) },
                     onRemoveBottle = { cellarId -> viewModel.removeBottle(cellarId, v.vintage.id) },
@@ -271,7 +273,7 @@ private fun WineCover(
     val typed = Tokens.shapes.typedCover
     // Copertina "morbida": sfumatura, pulsanti su vetro, foglio arrotondato in basso.
     val soft = typed && !Tokens.shapes.blocky
-    val tc = wineTypeColors(wine.type)
+    val tc = wineColors(wine.color)
     val coverBg = when {
         soft -> Modifier.background(tc.brush)
         // Fondo piatto del tipo, retino nel colore dei suoi decori (oro chiaro sui tipi scuri).
@@ -287,8 +289,10 @@ private fun WineCover(
             .height((if (soft) 260.dp else 230.dp) + topInset)
             .then(coverBg),
     ) {
-        if (typed && wine.type == WineType.BOLLICINE) {
-            if (soft) Perlage(Modifier.fillMaxSize()) else PixelPerlage(tc, Modifier.fillMaxSize())
+        // Fondo per colore, bollicine per tipologia: poche e piccole sul frizzante, fitte sullo spumante.
+        val bubbles = wine.style?.takeIf { typed && it.sparkling }
+        if (bubbles != null) {
+            if (soft) Perlage(bubbles, tc, Modifier.fillMaxSize()) else PixelPerlage(bubbles, tc, Modifier.fillMaxSize())
         }
         Box(Modifier.fillMaxSize().padding(top = topInset), contentAlignment = Alignment.Center) {
             Box(Modifier.padding(top = 30.dp, end = 6.dp, bottom = 6.dp)) {
@@ -362,44 +366,59 @@ private fun WineCover(
     }
 }
 
-/** Bollicine leggere sulla copertina degli spumanti. Posizioni in frazioni della copertina. */
+/**
+ * Una bollicina della copertina: posizione in frazioni della copertina, raggio in dp per la copertina
+ * morbida, lato in "pixel" da 2 dp per quella a pixel. [fizz]: c'è anche sul frizzante.
+ * Restano ai lati, lontane dalla foto al centro e dai pulsanti in alto.
+ */
+private class Bubble(val x: Float, val y: Float, val radius: Float, val pixels: Int, val fizz: Boolean = false)
+
+private val Bubbles = listOf(
+    Bubble(0.09f, 0.70f, 5f, 3), Bubble(0.15f, 0.50f, 3f, 2, fizz = true), Bubble(0.18f, 0.80f, 7f, 4, fizz = true),
+    Bubble(0.10f, 0.33f, 2.5f, 1), Bubble(0.25f, 0.65f, 2f, 1, fizz = true), Bubble(0.77f, 0.40f, 4f, 2),
+    Bubble(0.85f, 0.67f, 6f, 4, fizz = true), Bubble(0.80f, 0.83f, 3f, 2, fizz = true), Bubble(0.90f, 0.53f, 2.5f, 1, fizz = true),
+    Bubble(0.73f, 0.75f, 2f, 1),
+    // Solo spumante: catene di bollicine più fitte che salgono ai lati.
+    Bubble(0.12f, 0.58f, 2f, 1), Bubble(0.16f, 0.40f, 3.5f, 2), Bubble(0.20f, 0.30f, 2f, 1), Bubble(0.06f, 0.48f, 1.5f, 1),
+    Bubble(0.82f, 0.47f, 2.5f, 1), Bubble(0.88f, 0.34f, 3.5f, 2), Bubble(0.92f, 0.75f, 2f, 1), Bubble(0.70f, 0.58f, 1.5f, 1),
+)
+
+/** Frizzante: poche bollicine, più piccole. Spumante: tutte. */
+private fun bubblesFor(style: WineStyle): List<Pair<Bubble, Float>> =
+    if (style == WineStyle.FRIZZANTE) Bubbles.filter { it.fizz }.map { it to 0.6f } else Bubbles.map { it to 1f }
+
+/** Bollicine leggere sulla copertina morbida: bianche sui colori scuri, nel colore dei decori sui chiari. */
 @Composable
-private fun Perlage(modifier: Modifier) {
+private fun Perlage(style: WineStyle, tc: WineTypeColors, modifier: Modifier) {
+    val light = tc.top.luminance() >= 0.5f
+    val fill = if (light) Color.White.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.18f)
+    val ring = if (light) tc.accent.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.75f)
     Canvas(modifier) {
-        val bubbles = listOf(
-            Triple(0.09f, 0.70f, 5f), Triple(0.15f, 0.50f, 3f), Triple(0.18f, 0.80f, 7f), Triple(0.10f, 0.33f, 2.5f),
-            Triple(0.25f, 0.65f, 2f), Triple(0.77f, 0.40f, 4f), Triple(0.85f, 0.67f, 6f), Triple(0.80f, 0.83f, 3f),
-            Triple(0.90f, 0.53f, 2.5f), Triple(0.73f, 0.75f, 2f),
-        )
-        for ((x, y, r) in bubbles) {
-            val c = Offset(size.width * x, size.height * y)
-            val rp = r.dp.toPx()
-            drawCircle(Color.White.copy(alpha = 0.18f), rp, c)
-            drawCircle(Color.White.copy(alpha = 0.75f), rp, c, style = Stroke(1.dp.toPx()))
+        for ((b, scale) in bubblesFor(style)) {
+            val c = Offset(size.width * b.x, size.height * b.y)
+            val rp = (b.radius * scale).dp.toPx().coerceAtLeast(1.5.dp.toPx())
+            drawCircle(fill, rp, c)
+            drawCircle(ring, rp, c, style = Stroke(1.dp.toPx()))
         }
     }
 }
 
 /**
- * Perlage a pixel per la copertina piatta degli spumanti: bollicine come anelli squadrati e
- * quadratini pieni, allineati a una griglia di 2 dp. Stesse posizioni di [Perlage].
+ * Perlage a pixel per la copertina piatta: bollicine come anelli squadrati e quadratini pieni,
+ * allineati a una griglia di 2 dp. Stesse posizioni di [Perlage].
  */
 @Composable
-private fun PixelPerlage(tc: WineTypeColors, modifier: Modifier) {
+private fun PixelPerlage(style: WineStyle, tc: WineTypeColors, modifier: Modifier) {
     Canvas(modifier) {
         // Lato in "pixel" da 2 dp: 1-2 = quadratino pieno, 3 o più = anello senza angoli (cerchio pixel).
-        val bubbles = listOf(
-            Triple(0.09f, 0.70f, 3), Triple(0.15f, 0.50f, 2), Triple(0.18f, 0.80f, 4), Triple(0.10f, 0.33f, 1),
-            Triple(0.25f, 0.65f, 1), Triple(0.77f, 0.40f, 2), Triple(0.85f, 0.67f, 4), Triple(0.80f, 0.83f, 2),
-            Triple(0.90f, 0.53f, 1), Triple(0.73f, 0.75f, 1),
-        )
         val px = floor(2.dp.toPx()).coerceAtLeast(1f)
         val ring = tc.accent.copy(alpha = 0.55f)
         val shine = Color.White.copy(alpha = 0.45f)
-        for ((x, y, n) in bubbles) {
+        for ((b, scale) in bubblesFor(style)) {
+            val n = if (scale < 1f) minOf(b.pixels, 2) else b.pixels
             val side = n * px
-            val left = floor(size.width * x / px) * px - floor(n / 2f) * px
-            val top = floor(size.height * y / px) * px - floor(n / 2f) * px
+            val left = floor(size.width * b.x / px) * px - floor(n / 2f) * px
+            val top = floor(size.height * b.y / px) * px - floor(n / 2f) * px
             if (n <= 2) {
                 drawRect(ring, Offset(left, top), Size(side, side))
             } else {
@@ -409,7 +428,7 @@ private fun PixelPerlage(tc: WineTypeColors, modifier: Modifier) {
                 drawRect(ring, Offset(left + px, top + side - px), Size(side - 2 * px, px))
                 drawRect(ring, Offset(left, top + px), Size(px, side - 2 * px))
                 drawRect(ring, Offset(left + side - px, top + px), Size(px, side - 2 * px))
-                if (n >= 3) drawRect(shine, Offset(left + px, top + px), Size(px, px))
+                drawRect(shine, Offset(left + px, top + px), Size(px, px))
             }
         }
     }
@@ -429,9 +448,10 @@ private fun WineHeader(wine: WineEntity, state: WineDetailUiState, modifier: Mod
         val place = listOf(wine.denomination, wine.region, wine.country).filter { it.isNotBlank() }.joinToString(" · ")
         if (place.isNotEmpty()) Text(place, style = Tokens.Body.copy(fontSize = 15.sp, lineHeight = 22.sp))
         val grapes = wine.grapes.split(',', ';', '/').map { it.trim() }.filter { it.isNotEmpty() }
-        if (wine.type != null || grapes.isNotEmpty()) {
+        if (wine.color != null || wine.style != null || grapes.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                wine.type?.let { AppTag(wineTypeLabel(it)) }
+                wine.color?.let { AppTag(wineColorLabel(it)) }
+                wine.style?.let { AppTag(wineStyleLabel(it)) }
                 grapes.forEach { AppTag(it) }
             }
         }
@@ -453,7 +473,7 @@ private fun WineHeader(wine: WineEntity, state: WineDetailUiState, modifier: Mod
 @Composable
 private fun VintageCard(
     v: VintageUi,
-    type: WineType?,
+    color: WineColor?,
     cellars: List<CellarEntity>,
     onAddBottles: (cellarId: String, quantity: Int, unitPriceCents: Long?) -> Unit,
     onRemoveBottle: (String) -> Unit,
@@ -489,7 +509,7 @@ private fun VintageCard(
         }
         AppRule()
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            PhotoRow(v.photos, type, onOpenPhoto, onDeletePhoto, onAdd = onAddPhoto)
+            PhotoRow(v.photos, color, onOpenPhoto, onDeletePhoto, onAdd = onAddPhoto)
             BottlesRow(v.totalBottles, onClick = { showBottles = true })
             v.tastings.forEachIndexed { i, t ->
                 if (i > 0) AppDivider()
@@ -646,7 +666,7 @@ internal fun parsePriceCents(text: String): Long? {
 @Composable
 private fun PhotoRow(
     photos: List<PhotoEntity>,
-    type: WineType?,
+    color: WineColor?,
     onOpenPhoto: (String) -> Unit,
     onDelete: (String) -> Unit,
     onAdd: ((android.net.Uri) -> Unit)?,
@@ -654,7 +674,7 @@ private fun PhotoRow(
     var toDelete by remember { mutableStateOf<String?>(null) }
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(photos, key = { it.id }) { p ->
-            PhotoThumb(p.sha256, size = 88.dp, type = type, onClick = { onOpenPhoto(p.sha256) }, onLongClick = { toDelete = p.id })
+            PhotoThumb(p.sha256, size = 88.dp, color = color, onClick = { onOpenPhoto(p.sha256) }, onLongClick = { toDelete = p.id })
         }
         if (onAdd != null) item { AddPhotoButton(onAdd) }
     }

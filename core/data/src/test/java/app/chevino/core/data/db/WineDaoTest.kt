@@ -3,7 +3,7 @@ package app.chevino.core.data.db
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.chevino.core.model.PhotoKind
-import app.chevino.core.model.WineType
+import app.chevino.core.model.WineColor
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -31,7 +31,7 @@ class WineDaoTest {
     @After fun tearDown() = db.close()
 
     private fun wine(id: String, producer: String, name: String, denomination: String = "", deleted: Boolean = false) =
-        WineEntity(id, producer, name, denomination, type = WineType.ROSSO, createdBy = "u1", updatedAt = "1", deleted = deleted)
+        WineEntity(id, producer, name, denomination, color = WineColor.ROSSO, createdBy = "u1", updatedAt = "1", deleted = deleted)
 
     private fun tasting(id: String, vintageId: String, halves: Int, day: Long, deleted: Boolean = false) =
         TastingEntity(id, vintageId, "u1", day, halves, descriptorIds = listOf("o.x"), updatedAt = "1", deleted = deleted)

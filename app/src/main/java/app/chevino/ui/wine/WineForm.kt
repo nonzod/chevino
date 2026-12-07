@@ -20,14 +20,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.chevino.R
 import app.chevino.core.data.repo.WineDraft
-import app.chevino.core.model.WineType
+import app.chevino.core.model.WineColor
+import app.chevino.core.model.WineStyle
 import app.chevino.ui.common.CapsText
 import app.chevino.ui.common.AppCard
 import app.chevino.ui.common.AppChip
 import app.chevino.ui.common.AppTextButton
 import app.chevino.ui.common.AppTextField
 import app.chevino.ui.common.Glyph
-import app.chevino.ui.common.wineTypeLabel
+import app.chevino.ui.common.wineColorLabel
+import app.chevino.ui.common.wineStyleLabel
 import app.chevino.ui.theme.Tokens
 
 /**
@@ -80,16 +82,24 @@ fun WineForm(
             }
         }
 
+        // Colore e tipologia: obbligatori, un solo valore ciascuno (un chip scelto non si deseleziona).
         FormGroup(stringResource(R.string.wine_type), grouped) {
-            if (!grouped) CapsText(stringResource(R.string.wine_type), color = Tokens.Ink)
+            val colorError = showErrors && draft.color == null
+            val styleError = showErrors && draft.style == null
+            CapsText(stringResource(R.string.wine_color), color = if (colorError) Tokens.Error else Tokens.Ink)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                WineType.entries.forEach { t ->
-                    AppChip(
-                        text = wineTypeLabel(t),
-                        selected = draft.type == t,
-                        onClick = { onChange { it.copy(type = if (it.type == t) null else t) } },
-                    )
+                WineColor.entries.forEach { c ->
+                    AppChip(text = wineColorLabel(c), selected = draft.color == c, onClick = { onChange { it.copy(color = c) } })
                 }
+            }
+            CapsText(stringResource(R.string.wine_style), color = if (styleError) Tokens.Error else Tokens.Ink)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                WineStyle.entries.forEach { st ->
+                    AppChip(text = wineStyleLabel(st), selected = draft.style == st, onClick = { onChange { it.copy(style = st) } })
+                }
+            }
+            if (colorError || styleError) {
+                Text(stringResource(R.string.wine_need_kind), style = Tokens.Secondary.copy(color = Tokens.Error))
             }
         }
 
