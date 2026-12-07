@@ -50,16 +50,19 @@ import app.chevino.core.data.sync.DuplicatePair
 import app.chevino.core.sync.SyncPermissions
 import app.chevino.core.sync.SyncState
 import app.chevino.ui.common.CapsText
-import app.chevino.ui.common.PixelButton
-import app.chevino.ui.common.PixelButtonStyle
-import app.chevino.ui.common.PixelCard
-import app.chevino.ui.common.PixelIcon
-import app.chevino.ui.common.PixelTopBar
-import app.chevino.ui.common.PxIcon
+import app.chevino.ui.common.AppButton
+import app.chevino.ui.common.AppButtonStyle
+import app.chevino.ui.common.AppCard
+import app.chevino.ui.common.GlyphIcon
+import app.chevino.ui.common.AppTopBar
+import app.chevino.ui.common.Glyph
 import app.chevino.ui.common.SegmentedProgress
-import app.chevino.ui.common.dither
-import app.chevino.ui.common.pixelFrame
-import app.chevino.ui.theme.Px
+import app.chevino.ui.common.texture
+import app.chevino.ui.common.LoadingDots
+import app.chevino.ui.common.Ornament
+import app.chevino.ui.common.AppRule
+import app.chevino.ui.common.frame
+import app.chevino.ui.theme.Tokens
 import kotlinx.coroutines.delay
 
 @Composable
@@ -77,8 +80,8 @@ fun SyncScreen(onBack: () -> Unit, viewModel: SyncViewModel = hiltViewModel()) {
     }
 
     Scaffold(
-        containerColor = Px.Cream,
-        topBar = { PixelTopBar(stringResource(R.string.sync_title), onBack, backDescription = stringResource(R.string.back)) },
+        containerColor = Tokens.Background,
+        topBar = { AppTopBar(stringResource(R.string.sync_title), onBack, backDescription = stringResource(R.string.back)) },
     ) { padding ->
         LazyColumn(
             contentPadding = PaddingValues(start = 16.dp, end = 12.dp, top = padding.calculateTopPadding() + 22.dp, bottom = 32.dp),
@@ -98,8 +101,8 @@ fun SyncScreen(onBack: () -> Unit, viewModel: SyncViewModel = hiltViewModel()) {
             if (duplicates.isNotEmpty()) {
                 item {
                     Column(Modifier.padding(top = 8.dp, end = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(stringResource(R.string.dup_title), style = Px.Section.copy(fontSize = 22.sp))
-                        Text(stringResource(R.string.dup_help), style = Px.Secondary.copy(fontSize = 14.sp, lineHeight = 21.sp))
+                        Text(stringResource(R.string.dup_title), style = Tokens.Section.copy(fontSize = 22.sp))
+                        Text(stringResource(R.string.dup_help), style = Tokens.Secondary.copy(fontSize = 14.sp, lineHeight = 21.sp))
                     }
                 }
                 items(duplicates, key = { it.keep.id + it.drop.id }) { pair ->
@@ -119,13 +122,13 @@ private fun IdleCard(onStart: () -> Unit) {
     ) {
         Box(
             Modifier.padding(end = 6.dp, bottom = 6.dp).size(112.dp)
-                .pixelFrame(Px.BordeauxDark, shadow = 6.dp)
-                .dither(Px.GoldLight.copy(alpha = 0.25f)),
+                .frame(Tokens.PrimaryDark, shadow = 6.dp)
+                .texture(Tokens.AccentOnDark.copy(alpha = 0.25f)),
             contentAlignment = Alignment.Center,
-        ) { PixelIcon(PxIcon.People, null, size = 72.dp, tint = Px.GoldLight) }
-        Text(stringResource(R.string.sync_intro), style = Px.Body, textAlign = TextAlign.Center)
-        PixelButton(stringResource(R.string.sync_start), onStart, modifier = Modifier.fillMaxWidth().padding(end = 3.dp))
-        Text(stringResource(R.string.sync_privacy), style = Px.Secondary.copy(fontSize = 14.sp, lineHeight = 21.sp), textAlign = TextAlign.Center)
+        ) { GlyphIcon(Glyph.People, null, size = 72.dp, tint = Tokens.AccentOnDark) }
+        Text(stringResource(R.string.sync_intro), style = Tokens.Body, textAlign = TextAlign.Center)
+        AppButton(stringResource(R.string.sync_start), onStart, modifier = Modifier.fillMaxWidth().padding(end = 3.dp))
+        Text(stringResource(R.string.sync_privacy), style = Tokens.Secondary.copy(fontSize = 14.sp, lineHeight = 21.sp), textAlign = TextAlign.Center)
     }
 }
 
@@ -133,23 +136,23 @@ private fun IdleCard(onStart: () -> Unit) {
 private fun SearchingCard(s: SyncState.Searching, vm: SyncViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PixelDots()
-            Text(stringResource(R.string.sync_searching), style = Px.Section, modifier = Modifier.weight(1f))
+            LoadingDots()
+            Text(stringResource(R.string.sync_searching), style = Tokens.Section, modifier = Modifier.weight(1f))
         }
-        Text(stringResource(R.string.sync_searching_help), style = Px.Secondary.copy(fontSize = 14.sp, lineHeight = 21.sp))
+        Text(stringResource(R.string.sync_searching_help), style = Tokens.Secondary.copy(fontSize = 14.sp, lineHeight = 21.sp))
         for (peer in s.peers) {
-            PixelCard(
+            AppCard(
                 Modifier.fillMaxWidth(),
                 contentPadding = PaddingValues(14.dp),
                 onClick = { vm.connect(peer) },
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PixelIcon(PxIcon.Phone, null, tint = Px.Bordeaux)
+                    GlyphIcon(Glyph.Phone, null, tint = Tokens.Primary)
                     Column(Modifier.weight(1f)) {
-                        Text(peer.name, style = Px.ItemTitle)
-                        Text(stringResource(R.string.sync_tap_to_connect), style = Px.Secondary)
+                        Text(peer.name, style = Tokens.ItemTitle)
+                        Text(stringResource(R.string.sync_tap_to_connect), style = Tokens.Secondary)
                     }
-                    PixelIcon(PxIcon.ChevRight, null, size = 12.dp, tint = Px.Ink)
+                    GlyphIcon(Glyph.ChevRight, null, size = 12.dp, tint = Tokens.Ink)
                 }
             }
         }
@@ -158,11 +161,11 @@ private fun SearchingCard(s: SyncState.Searching, vm: SyncViewModel) {
 
 @Composable
 private fun ConfirmCard(s: SyncState.Confirm, vm: SyncViewModel) {
-    PixelCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+    AppCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Text(
                 stringResource(R.string.sync_confirm_title, s.peerName),
-                style = Px.Section.copy(fontSize = 24.sp, lineHeight = 28.sp), textAlign = TextAlign.Center,
+                style = Tokens.Section.copy(fontSize = 24.sp, lineHeight = 28.sp), textAlign = TextAlign.Center,
             )
             // Il codice, cifra per cifra; per l'accessibilità viene letto come un unico testo.
             Row(
@@ -172,17 +175,17 @@ private fun ConfirmCard(s: SyncState.Confirm, vm: SyncViewModel) {
                 for (ch in s.code) {
                     Box(
                         Modifier.padding(end = 4.dp, bottom = 4.dp).size(width = 56.dp, height = 68.dp)
-                            .pixelFrame(Px.Ink, border = Px.Ink, shadow = 4.dp, shadowColor = Px.Gold),
+                            .frame(Tokens.Ink, border = Tokens.Outline, shadow = 4.dp, shadowColor = Tokens.Accent),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(ch.toString(), style = Px.Number.copy(fontSize = 44.sp, lineHeight = 48.sp, color = Px.GoldLight), modifier = Modifier.clearAndSetSemantics { })
+                        Text(ch.toString(), style = Tokens.Number.copy(fontSize = 44.sp, lineHeight = 48.sp, color = Tokens.AccentOnDark), modifier = Modifier.clearAndSetSemantics { })
                     }
                 }
             }
-            Text(stringResource(R.string.sync_confirm_help), style = Px.BodySmall.copy(fontSize = 15.sp, lineHeight = 22.sp), textAlign = TextAlign.Center)
+            Text(stringResource(R.string.sync_confirm_help), style = Tokens.BodySmall.copy(fontSize = 15.sp, lineHeight = 22.sp), textAlign = TextAlign.Center)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PixelButton(stringResource(R.string.sync_reject), { vm.reject(s.endpointId) }, style = PixelButtonStyle.Ghost, modifier = Modifier.weight(1f))
-                PixelButton(stringResource(R.string.sync_accept), { vm.accept(s.endpointId) }, modifier = Modifier.weight(1f))
+                AppButton(stringResource(R.string.sync_reject), { vm.reject(s.endpointId) }, style = AppButtonStyle.Ghost, modifier = Modifier.weight(1f))
+                AppButton(stringResource(R.string.sync_accept), { vm.accept(s.endpointId) }, modifier = Modifier.weight(1f))
             }
         }
     }
@@ -195,8 +198,8 @@ private fun SyncingCard(s: SyncState.Syncing) {
         SyncState.Step.Photos -> stringResource(R.string.sync_step_photos, s.photosReceived, s.photosExpected)
         SyncState.Step.Finishing -> stringResource(R.string.sync_step_finishing)
     }
-    PixelCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(label, style = Px.Section.copy(fontSize = 22.sp, lineHeight = 26.sp))
+    AppCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(label, style = Tokens.Section.copy(fontSize = 22.sp, lineHeight = 26.sp))
         if (s.step == SyncState.Step.Photos && s.photosExpected > 0) {
             // Un blocco per foto fino a 20 foto; oltre, scala a 12 blocchi.
             val total = if (s.photosExpected <= 20) s.photosExpected else 12
@@ -205,7 +208,7 @@ private fun SyncingCard(s: SyncState.Syncing) {
         } else {
             IndeterminateBlocks()
         }
-        Text(stringResource(R.string.sync_keep_close), style = Px.Secondary.copy(fontSize = 14.sp, lineHeight = 21.sp))
+        Text(stringResource(R.string.sync_keep_close), style = Tokens.Secondary.copy(fontSize = 14.sp, lineHeight = 21.sp))
     }
 }
 
@@ -218,40 +221,30 @@ private fun IndeterminateBlocks() {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         repeat(total) { i ->
             val on = (i - step + total) % total < 3
-            Box(Modifier.weight(1f).height(18.dp).pixelFrame(if (on) Px.Bordeaux else Px.Paper))
+            Box(Modifier.weight(1f).height(18.dp).frame(if (on) Tokens.Primary else Tokens.Surface))
         }
-    }
-}
-
-/** Tre quadratini che si accendono in sequenza, al posto dello spinner. */
-@Composable
-private fun PixelDots() {
-    var step by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) { while (true) { delay(350); step = (step + 1) % 3 } }
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        repeat(3) { Box(Modifier.size(8.dp).background(if (it == step) Px.Bordeaux else Px.Track)) }
     }
 }
 
 @Composable
 private fun Progress(text: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        PixelDots()
-        Text(text, style = Px.Section)
+        LoadingDots()
+        Text(text, style = Tokens.Section)
     }
 }
 
 @Composable
 private fun DoneCard(s: SyncState.Done, onAgain: () -> Unit) {
-    PixelCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    AppCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.size(36.dp).pixelFrame(Px.Bordeaux), contentAlignment = Alignment.Center) {
-                PixelIcon(PxIcon.Check, null, size = 12.dp, tint = Px.Paper)
+            Box(Modifier.size(36.dp).frame(Tokens.Primary), contentAlignment = Alignment.Center) {
+                GlyphIcon(Glyph.Check, null, size = 12.dp, tint = Tokens.OnPrimary)
             }
-            Text(stringResource(R.string.sync_done, s.peerName), style = Px.Section.copy(lineHeight = 23.sp), modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.sync_done, s.peerName), style = Tokens.Section.copy(lineHeight = 23.sp), modifier = Modifier.weight(1f))
         }
         if (s.stats.total == 0 && s.photosReceived == 0) {
-            Text(stringResource(R.string.sync_nothing_new), style = Px.Body)
+            Text(stringResource(R.string.sync_nothing_new), style = Tokens.Body)
         } else {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Counter(s.stats.wines, pluralStringResource(R.plurals.settings_sync_label_wines, s.stats.wines), Modifier.weight(1f))
@@ -259,7 +252,7 @@ private fun DoneCard(s: SyncState.Done, onAgain: () -> Unit) {
                 Counter(s.photosReceived, pluralStringResource(R.plurals.settings_sync_label_photos, s.photosReceived), Modifier.weight(1f))
             }
         }
-        PixelButton(stringResource(R.string.sync_again), onAgain, style = PixelButtonStyle.Ghost)
+        AppButton(stringResource(R.string.sync_again), onAgain, style = AppButtonStyle.Ghost)
     }
 }
 
@@ -268,12 +261,12 @@ private fun DoneCard(s: SyncState.Done, onAgain: () -> Unit) {
 private fun Counter(n: Int, label: String, modifier: Modifier) {
     val full = "$n $label"
     Column(
-        modifier.pixelFrame(Px.Cream).padding(horizontal = 6.dp, vertical = 10.dp)
+        modifier.frame(Tokens.Background).padding(horizontal = 6.dp, vertical = 10.dp)
             .semantics(mergeDescendants = true) { contentDescription = full },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(n.toString(), style = Px.Number.copy(fontSize = 26.sp, lineHeight = 30.sp), modifier = Modifier.clearAndSetSemantics { })
-        CapsText(label, style = Px.Caps.copy(fontSize = 10.sp, lineHeight = 13.sp), modifier = Modifier.clearAndSetSemantics { }, color = Px.Muted)
+        Text(n.toString(), style = Tokens.Number.copy(fontSize = 26.sp, lineHeight = 30.sp), modifier = Modifier.clearAndSetSemantics { })
+        CapsText(label, style = Tokens.Caps.copy(fontSize = 10.sp, lineHeight = 13.sp), modifier = Modifier.clearAndSetSemantics { }, color = Tokens.Muted)
     }
 }
 
@@ -286,48 +279,39 @@ private fun FailedCard(s: SyncState.Failed, onAgain: () -> Unit) {
         SyncState.Reason.Protocol -> stringResource(R.string.sync_err_protocol)
         SyncState.Reason.Nearby -> stringResource(R.string.sync_err_nearby)
     }
-    PixelCard(Modifier.fillMaxWidth(), shadowColor = Px.Error, contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    AppCard(Modifier.fillMaxWidth(), shadowColor = Tokens.Error, contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.size(36.dp).pixelFrame(Px.Error), contentAlignment = Alignment.Center) {
-                PixelIcon(PxIcon.Alert, null, tint = Px.Paper)
+            Box(Modifier.size(36.dp).frame(Tokens.Error), contentAlignment = Alignment.Center) {
+                GlyphIcon(Glyph.Alert, null, tint = Tokens.OnPrimary)
             }
-            Text(reason, style = Px.ItemTitle.copy(fontSize = 19.sp, lineHeight = 23.sp), modifier = Modifier.weight(1f))
+            Text(reason, style = Tokens.ItemTitle.copy(fontSize = 19.sp, lineHeight = 23.sp), modifier = Modifier.weight(1f))
         }
-        Text(stringResource(R.string.sync_err_safe), style = Px.BodySmall.copy(fontSize = 15.sp, lineHeight = 22.sp))
-        PixelButton(stringResource(R.string.sync_retry), onAgain)
+        Text(stringResource(R.string.sync_err_safe), style = Tokens.BodySmall.copy(fontSize = 15.sp, lineHeight = 22.sp))
+        AppButton(stringResource(R.string.sync_retry), onAgain)
     }
 }
 
 @Composable
 private fun DuplicateCard(pair: DuplicatePair, onMerge: () -> Unit, onDismiss: () -> Unit) {
-    PixelCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(wineLine(pair.keep), style = Px.BodySmall.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold))
+    AppCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(wineLine(pair.keep), style = Tokens.BodySmall.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GoldDashes(Modifier.weight(1f))
-            CapsText("o", color = Px.GoldText)
+            CapsText("o", color = Tokens.AccentText)
             GoldDashes(Modifier.weight(1f))
         }
-        Text(wineLine(pair.drop), style = Px.BodySmall.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold))
+        Text(wineLine(pair.drop), style = Tokens.BodySmall.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold))
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
-            PixelButton(stringResource(R.string.dup_not_same), onDismiss, style = PixelButtonStyle.Ghost)
-            PixelButton(stringResource(R.string.dup_merge), onMerge)
+            AppButton(stringResource(R.string.dup_not_same), onDismiss, style = AppButtonStyle.Ghost)
+            AppButton(stringResource(R.string.dup_merge), onMerge)
         }
     }
 }
 
-/** Filo oro tratteggiato (4 dp pieno, 4 dp vuoto). */
+/** Filo oro ai lati del titolo: tratteggio a pixel o linea sottile, secondo il tema. */
 @Composable
 private fun GoldDashes(modifier: Modifier) {
-    Box(
-        modifier.height(4.dp).drawBehind {
-            val d = 4.dp.toPx()
-            var x = 0f
-            while (x < size.width) {
-                drawRect(Px.Gold, Offset(x, 0f), Size(minOf(d, size.width - x), size.height))
-                x += d * 2
-            }
-        },
-    )
+    if (Tokens.shapes.blocky) Ornament(modifier) else AppRule(modifier, color = Tokens.Accent)
 }
 
 private fun wineLine(w: WineEntity) = listOf(w.producer, w.name, w.denomination).filter { it.isNotBlank() }.joinToString(" · ")

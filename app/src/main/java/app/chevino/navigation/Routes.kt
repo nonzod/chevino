@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 @Serializable object OnboardingRoute
 @Serializable object HomeRoute
 @Serializable object ProfileRoute
+@Serializable object ThemeRoute
 @Serializable data class WineDetailRoute(val wineId: String)
 @Serializable data class WineEditRoute(val wineId: String? = null)
 @Serializable data class TastingEditRoute(

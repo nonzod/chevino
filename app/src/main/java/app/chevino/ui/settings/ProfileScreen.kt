@@ -28,15 +28,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chevino.R
 import app.chevino.ui.common.CapsText
 import app.chevino.ui.common.Ornament
-import app.chevino.ui.common.PixelButton
-import app.chevino.ui.common.PixelIcon
-import app.chevino.ui.common.PixelSnackbarHost
-import app.chevino.ui.common.PixelTextField
-import app.chevino.ui.common.PixelTopBar
-import app.chevino.ui.common.PxIcon
-import app.chevino.ui.common.dither
-import app.chevino.ui.common.pixelFrame
-import app.chevino.ui.theme.Px
+import app.chevino.ui.common.AppButton
+import app.chevino.ui.common.GlyphIcon
+import app.chevino.ui.common.AppSnackbarHost
+import app.chevino.ui.common.AppTextField
+import app.chevino.ui.common.AppTopBar
+import app.chevino.ui.common.Glyph
+import app.chevino.ui.common.texture
+import app.chevino.ui.common.frame
+import app.chevino.ui.theme.Tokens
 
 @Composable
 fun ProfileScreen(
@@ -52,9 +52,9 @@ fun ProfileScreen(
     }
 
     Scaffold(
-        containerColor = Px.Cream,
-        topBar = { PixelTopBar(stringResource(R.string.profile_title), onBack, backDescription = stringResource(R.string.back)) },
-        snackbarHost = { PixelSnackbarHost(snackbar) },
+        containerColor = Tokens.Background,
+        topBar = { AppTopBar(stringResource(R.string.profile_title), onBack, backDescription = stringResource(R.string.back)) },
+        snackbarHost = { AppSnackbarHost(snackbar) },
     ) { padding ->
         Column(
             Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
@@ -67,33 +67,34 @@ fun ProfileScreen(
             ) {
                 Box(
                     Modifier.padding(end = 6.dp, bottom = 6.dp).size(104.dp)
-                        .pixelFrame(Px.Bordeaux, shadow = 6.dp)
-                        .dither(Px.GoldLight.copy(alpha = 0.25f)),
+                        .frame(Tokens.Primary, shadow = 6.dp)
+                        .texture(Tokens.AccentOnDark.copy(alpha = 0.25f)),
                     contentAlignment = Alignment.Center,
-                ) { PixelIcon(PxIcon.User, null, size = 72.dp, tint = Px.GoldLight) }
+                ) { GlyphIcon(Glyph.User, null, size = 72.dp, tint = Tokens.AccentOnDark) }
                 if (state.name.isNotBlank()) {
-                    Text(state.name, style = Px.TitleLarge.copy(fontSize = 26.sp), maxLines = 1)
+                    Text(state.name, style = Tokens.TitleLarge.copy(fontSize = 26.sp), maxLines = 1)
                 }
             }
-            PixelTextField(
+            AppTextField(
                 value = state.name,
                 onValueChange = viewModel::onNameChange,
                 label = stringResource(R.string.profile_name),
                 modifier = Modifier.fillMaxWidth(),
             )
-            PixelButton(stringResource(R.string.profile_save), viewModel::save, enabled = state.canSave)
+            AppButton(stringResource(R.string.profile_save), viewModel::save, enabled = state.canSave)
             Ornament()
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 CapsText(stringResource(R.string.profile_id))
                 SelectionContainer {
                     Text(
                         state.userId,
-                        style = Px.BodySmall.copy(fontFamily = FontFamily.Monospace, color = Px.GoldLight, lineHeight = 20.sp),
-                        modifier = Modifier.fillMaxWidth().pixelFrame(Px.Ink).padding(12.dp),
+                        style = Tokens.BodySmall.copy(fontFamily = FontFamily.Monospace, color = Tokens.AccentOnDark, lineHeight = 20.sp),
+                        modifier = Modifier.fillMaxWidth().frame(Tokens.Ink).padding(12.dp),
                     )
                 }
-                Text(stringResource(R.string.profile_id_help), style = Px.BodySmall.copy(color = Px.Muted))
+                Text(stringResource(R.string.profile_id_help), style = Tokens.BodySmall.copy(color = Tokens.Muted))
             }
         }
     }
 }
+

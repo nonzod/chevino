@@ -1,5 +1,6 @@
 package app.chevino.ui.search
 
+import app.chevino.ui.common.dashedFrame
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -44,17 +45,17 @@ import app.chevino.core.data.search.SearchHit
 import app.chevino.ui.common.CameraHint
 import app.chevino.ui.common.CameraPreview
 import app.chevino.ui.common.CapsText
-import app.chevino.ui.common.DottedDivider
+import app.chevino.ui.common.AppDivider
 import app.chevino.ui.common.PhotoThumb
-import app.chevino.ui.common.PixelCard
-import app.chevino.ui.common.PixelIcon
-import app.chevino.ui.common.PixelIconButton
-import app.chevino.ui.common.PxIcon
+import app.chevino.ui.common.AppCard
+import app.chevino.ui.common.GlyphIcon
+import app.chevino.ui.common.AppIconButton
+import app.chevino.ui.common.Glyph
 import app.chevino.ui.common.RatingStars
 import app.chevino.ui.common.ViewfinderCorners
 import app.chevino.ui.common.WithCameraPermission
 import app.chevino.ui.common.yearLabel
-import app.chevino.ui.theme.Px
+import app.chevino.ui.theme.Tokens
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -105,7 +106,7 @@ fun SearchTab(
     }
 
     WithCameraPermission(modifier) {
-        Box(modifier.fillMaxSize().background(Px.Night)) {
+        Box(modifier.fillMaxSize().background(Tokens.Night)) {
             CameraPreview(Modifier.fillMaxSize(), imageAnalysis = analysis)
             ViewfinderCorners(Modifier.align(Alignment.TopCenter).padding(top = 40.dp).size(250.dp, 210.dp))
 
@@ -113,13 +114,13 @@ fun SearchTab(
                 Modifier.align(Alignment.TopEnd).padding(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                PixelIconButton(
-                    PxIcon.Gallery,
+                AppIconButton(
+                    Glyph.Gallery,
                     stringResource(R.string.search_from_gallery),
                     onClick = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                 )
-                PixelIconButton(
-                    if (state.paused) PxIcon.Play else PxIcon.Pause,
+                AppIconButton(
+                    if (state.paused) Glyph.Play else Glyph.Pause,
                     stringResource(if (state.paused) R.string.search_resume else R.string.search_pause),
                     onClick = viewModel::togglePause,
                 )
@@ -165,10 +166,10 @@ private fun RatingLine(hit: SearchHit) {
 private fun HitCard(hit: SearchHit, expanded: Boolean, onClick: () -> Unit) {
     val w = hit.summary.wine
     val sub = listOf(w.producer.takeIf { w.name.isNotBlank() }.orEmpty(), w.denomination).filter { it.isNotBlank() }.joinToString(" · ")
-    PixelCard(
+    AppCard(
         modifier = Modifier.fillMaxWidth(),
         shadow = if (expanded) 4.dp else 3.dp,
-        shadowColor = if (expanded) Px.Gold else Px.Ink,
+        shadowColor = if (expanded) Tokens.Accent else Tokens.Ink,
         contentPadding = if (expanded) PaddingValues(14.dp) else PaddingValues(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         onClick = onClick,
@@ -176,21 +177,21 @@ private fun HitCard(hit: SearchHit, expanded: Boolean, onClick: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             PhotoThumb(hit.summary.coverSha, size = if (expanded) 64.dp else 44.dp, type = w.type)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                if (expanded) CapsText(stringResource(R.string.home_found), color = Px.GoldText)
+                if (expanded) CapsText(stringResource(R.string.home_found), color = Tokens.AccentText)
                 Text(
                     w.name.ifBlank { w.producer },
-                    style = if (expanded) Px.Section else Px.ItemTitle.copy(fontSize = 17.sp),
+                    style = if (expanded) Tokens.Section else Tokens.ItemTitle.copy(fontSize = 17.sp),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (sub.isNotEmpty()) Text(sub, style = Px.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (sub.isNotEmpty()) Text(sub, style = Tokens.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 RatingLine(hit)
                 if (!expanded && hit.bottles > 0) BottlesBox(hit.bottles)
             }
         }
         if (expanded && hit.bottles > 0) BottlesBox(hit.bottles, Modifier.fillMaxWidth())
         if (expanded && hit.latestTastings.isNotEmpty()) {
-            DottedDivider()
+            AppDivider()
             hit.latestTastings.forEach { t ->
                 val date = LocalDate.ofEpochDay(t.tasting.date).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -202,7 +203,7 @@ private fun HitCard(hit: SearchHit, expanded: Boolean, onClick: () -> Unit) {
                         )
                     }
                     if (t.tasting.review.isNotBlank()) {
-                        Text(t.tasting.review, style = Px.Review.copy(fontSize = 14.sp, lineHeight = 19.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(t.tasting.review, style = Tokens.Review.copy(fontSize = 14.sp, lineHeight = 19.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -215,24 +216,15 @@ private fun HitCard(hit: SearchHit, expanded: Boolean, onClick: () -> Unit) {
 private fun BottlesBox(bottles: Int, modifier: Modifier = Modifier) {
     Row(
         modifier
-            .background(Px.Cream)
-            .drawBehind {
-                val w = 2.dp.toPx()
-                drawRect(
-                    Px.Bordeaux,
-                    topLeft = Offset(w / 2, w / 2),
-                    size = Size(size.width - w, size.height - w),
-                    style = Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(w, w))),
-                )
-            }
+            .dashedFrame(Tokens.Primary, dash = 2.dp, gap = 2.dp, background = Tokens.Background)
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        PixelIcon(PxIcon.Bottle, null, size = 12.dp, tint = Px.Bordeaux)
+        GlyphIcon(Glyph.Bottle, null, size = 12.dp, tint = Tokens.Primary)
         CapsText(
             stringResource(R.string.search_bottles_in_cellar, pluralStringResource(R.plurals.bottles, bottles, bottles)),
-            color = Px.Bordeaux,
+            color = Tokens.Primary,
         )
     }
 }

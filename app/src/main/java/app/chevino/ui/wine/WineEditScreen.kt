@@ -13,9 +13,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chevino.R
-import app.chevino.ui.common.PixelButton
-import app.chevino.ui.common.PixelTopBar
-import app.chevino.ui.theme.Px
+import app.chevino.ui.common.AppButton
+import app.chevino.ui.common.AppTopBar
+import app.chevino.ui.theme.Tokens
 
 @Composable
 fun WineEditScreen(
@@ -26,14 +26,14 @@ fun WineEditScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     Scaffold(
-        containerColor = Px.Cream,
+        containerColor = Tokens.Background,
         topBar = {
-            PixelTopBar(
+            AppTopBar(
                 title = stringResource(if (state.isNew) R.string.wine_new_title else R.string.wine_edit_title),
                 onBack = onBack,
                 backDescription = stringResource(R.string.back),
                 actions = {
-                    PixelButton(
+                    AppButton(
                         stringResource(R.string.save),
                         onClick = { viewModel.save { id -> onSaved(id, state.isNew) } },
                         enabled = state.loaded && !state.saving,

@@ -26,27 +26,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.chevino.R
 import app.chevino.core.model.Rating
-import app.chevino.ui.theme.Px
+import app.chevino.ui.theme.Tokens
 import java.text.NumberFormat
 
 /** "3,5" o "3.5" secondo la lingua del telefono; le stelle intere senza decimali. */
 fun formatStars(stars: Double): String =
     NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1; minimumFractionDigits = 0 }.format(stars)
 
-private val STAR_FULL = parseRects("M5 0h2v2H5z M4 2h4v1H4z M0 3h12v1H0z M1 4h10v1H1z M2 5h8v1H2z M3 6h6v2H3z M2 8h8v1H2z M2 9h3v1H2z M7 9h3v1H7z M1 10h3v1H1z M8 10h3v1H8z")
-private val STAR_LEFT = parseRects("M5 0h1v2H5z M4 2h2v1H4z M0 3h6v1H0z M1 4h5v1H1z M2 5h4v1H2z M3 6h3v2H3z M2 8h4v1H2z M2 9h3v1H2z M1 10h3v1H1z")
-
-/** Stella pixel: [filledHalves] 0 = vuota, 1 = mezza, 2 = piena. */
+/** Stella del voto, disegnata dal tema: [filledHalves] 0 = vuota, 1 = mezza, 2 = piena. */
 @Composable
-private fun PixelStar(filledHalves: Int, size: Dp, fill: Color = Px.Gold, track: Color = Px.Track) {
-    Canvas(Modifier.size(size)) {
-        drawPixelRects(STAR_FULL, if (filledHalves >= 2) fill else track)
-        if (filledHalves == 1) drawPixelRects(STAR_LEFT, fill)
-    }
+private fun Star(filledHalves: Int, size: Dp, fill: Color = Tokens.Accent, track: Color = Tokens.Track) {
+    val glyphs = Tokens.glyphs
+    Canvas(Modifier.size(size)) { with(glyphs) { star(filledHalves, fill, track) } }
 }
 
 /**
- * Stelline pixel in sola lettura. [halves] può essere una media non arrotondata: si arrotonda al mezzo punto.
+ * Stelline in sola lettura. [halves] può essere una media non arrotondata: si arrotonda al mezzo punto.
  * Taglie consigliate: 12 (liste), 24 (scheda vino), 36 (voto grande).
  */
 @Composable
@@ -55,7 +50,7 @@ fun RatingStars(
     modifier: Modifier = Modifier,
     size: Dp = 12.dp,
     showNumber: Boolean = true,
-    numberStyle: TextStyle = Px.ItemTitle.copy(fontSize = (if (size >= 24.dp) 20 else 14).sp),
+    numberStyle: TextStyle = Tokens.ItemTitle.copy(fontSize = (if (size >= 24.dp) 20 else 14).sp),
 ) {
     val rating = Rating.fromStars(halves / 2.0)
     val label = stringResource(R.string.rating_cd, formatStars(rating.stars))
@@ -64,7 +59,7 @@ fun RatingStars(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(if (size >= 24.dp) 4.dp else 2.dp),
     ) {
-        repeat(5) { i -> PixelStar((rating.halves - i * 2).coerceIn(0, 2), size) }
+        repeat(5) { i -> Star((rating.halves - i * 2).coerceIn(0, 2), size) }
         if (showNumber) Text(" " + formatStars(rating.stars), style = numberStyle)
     }
 }
@@ -95,9 +90,9 @@ fun RatingBar(rating: Rating, onChange: (Rating) -> Unit, modifier: Modifier = M
                 .pointerInput(Unit) { detectHorizontalDragGestures { change, _ -> pick(change.position.x) } },
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                repeat(5) { i -> PixelStar((rating.halves - i * 2).coerceIn(0, 2), starSize) }
+                repeat(5) { i -> Star((rating.halves - i * 2).coerceIn(0, 2), starSize) }
             }
         }
-        if (showNumber) Text(formatStars(rating.stars), style = Px.Number)
+        if (showNumber) Text(formatStars(rating.stars), style = Tokens.Number)
     }
 }

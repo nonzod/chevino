@@ -1,5 +1,6 @@
 package app.chevino.ui.stats
 
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -43,14 +44,15 @@ import app.chevino.core.data.stats.DescriptorCount
 import app.chevino.core.data.stats.Stats
 import app.chevino.core.model.WineType
 import app.chevino.ui.common.CapsText
-import app.chevino.ui.common.DottedDivider
-import app.chevino.ui.common.PixelCard
-import app.chevino.ui.common.PixelTopBar
+import app.chevino.ui.common.AppDivider
+import app.chevino.ui.common.AppCard
+import app.chevino.ui.common.AppTopBar
 import app.chevino.ui.common.formatStars
 import app.chevino.ui.common.isItalian
-import app.chevino.ui.common.pixelFrame
+import app.chevino.ui.common.LoadingDots
+import app.chevino.ui.common.frame
 import app.chevino.ui.common.wineTypeLabel
-import app.chevino.ui.theme.Px
+import app.chevino.ui.theme.Tokens
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlinx.coroutines.delay
@@ -59,24 +61,24 @@ import kotlinx.coroutines.delay
 fun StatsScreen(onBack: () -> Unit, onOpenWine: (String) -> Unit, viewModel: StatsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Scaffold(
-        containerColor = Px.Cream,
-        topBar = { PixelTopBar(stringResource(R.string.stats_title), onBack, backDescription = stringResource(R.string.back)) },
+        containerColor = Tokens.Background,
+        topBar = { AppTopBar(stringResource(R.string.stats_title), onBack, backDescription = stringResource(R.string.back)) },
     ) { padding ->
         val stats = state.stats
         if (stats == null) {
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { PixelDots() }
+            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { LoadingDots() }
             return@Scaffold
         }
         Column(
             Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 12.dp, top = 18.dp, bottom = 40.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            Row(Modifier.fillMaxWidth().padding(end = 3.dp, bottom = 3.dp).pixelFrame(Px.Paper, border = Color.Transparent, shadow = 3.dp)) {
+            Row(Modifier.fillMaxWidth().padding(end = 3.dp, bottom = 3.dp).frame(Tokens.Surface, border = Color.Transparent, shadow = 3.dp)) {
                 Segment(stringResource(R.string.stats_everyone), !state.onlyMine, { viewModel.setOnlyMine(false) }, Modifier.weight(1f))
                 Segment(stringResource(R.string.stats_mine), state.onlyMine, { viewModel.setOnlyMine(true) }, Modifier.weight(1f))
             }
             if (stats.isEmpty) {
-                Text(stringResource(R.string.stats_empty), style = Px.Body, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(32.dp))
+                Text(stringResource(R.string.stats_empty), style = Tokens.Body, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(32.dp))
                 return@Column
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -93,21 +95,21 @@ fun StatsScreen(onBack: () -> Unit, onOpenWine: (String) -> Unit, viewModel: Sta
             Section(stringResource(R.string.stats_ratings)) { RatingBars(stats) }
             if (stats.topWines.isNotEmpty()) Section(stringResource(R.string.stats_top_wines)) {
                 stats.topWines.forEachIndexed { i, t ->
-                    if (i > 0) DottedDivider()
+                    if (i > 0) AppDivider()
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { onOpenWine(t.wine.id) }.padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        val medal = when (i) { 0 -> Px.GoldLight; 1 -> Px.Track; 2 -> Color(0xFFC9A07A); else -> Px.Sand }
-                        Box(Modifier.size(32.dp).pixelFrame(medal), contentAlignment = Alignment.Center) {
-                            Text("${i + 1}", style = Px.ItemTitle.copy(fontSize = 16.sp, lineHeight = 18.sp))
+                        val medal = when (i) { 0 -> Tokens.AccentOnDark; 1 -> Tokens.Track; 2 -> Tokens.Bronze; else -> Tokens.SurfaceAlt }
+                        Box(Modifier.size(32.dp).frame(medal), contentAlignment = Alignment.Center) {
+                            Text("${i + 1}", style = Tokens.ItemTitle.copy(fontSize = 16.sp, lineHeight = 18.sp))
                         }
                         Column(Modifier.weight(1f)) {
-                            Text(t.wine.name.ifBlank { t.wine.producer }, style = Px.ItemTitle.copy(fontSize = 17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            if (t.wine.name.isNotBlank()) Text(t.wine.producer, style = Px.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(t.wine.name.ifBlank { t.wine.producer }, style = Tokens.ItemTitle.copy(fontSize = 17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (t.wine.name.isNotBlank()) Text(t.wine.producer, style = Tokens.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        Text("${formatStars(t.avgHalves / 2)} \u2605", style = Px.ItemTitle.copy(fontSize = 18.sp, color = Px.Bordeaux))
+                        Text("${formatStars(t.avgHalves / 2)} \u2605", style = Tokens.ItemTitle.copy(fontSize = 18.sp, color = Tokens.Primary))
                     }
                 }
             }
@@ -143,59 +145,49 @@ fun StatsScreen(onBack: () -> Unit, onOpenWine: (String) -> Unit, viewModel: Sta
 private fun Segment(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
     Box(
         modifier.heightIn(min = 48.dp)
-            .pixelFrame(if (selected) Px.Bordeaux else Px.Paper)
+            .frame(if (selected) Tokens.Primary else Tokens.Surface)
             .selectable(selected, role = Role.RadioButton, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        CapsText(text, color = if (selected) Px.Paper else Px.Ink, style = Px.Button)
+        CapsText(text, color = if (selected) Tokens.OnPrimary else Tokens.Ink, style = Tokens.Button)
     }
 }
 
 @Composable
 private fun Tile(label: String, value: String, modifier: Modifier, dark: Boolean = false) {
-    PixelCard(
-        modifier, background = if (dark) Px.BordeauxDark else Px.Paper,
+    AppCard(
+        modifier, background = if (dark) Tokens.PrimaryDark else Tokens.Surface,
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(value, style = Px.Number.copy(color = if (dark) Px.GoldLight else Px.Ink), maxLines = 1)
-            CapsText(label, color = if (dark) Px.CreamDim else Px.Muted, style = Px.Caps.copy(fontSize = 10.sp))
+            Text(value, style = Tokens.Number.copy(color = if (dark) Tokens.AccentOnDark else Tokens.Ink), maxLines = 1)
+            CapsText(label, color = if (dark) Tokens.OnDarkMuted else Tokens.Muted, style = Tokens.Caps.copy(fontSize = 10.sp))
         }
     }
 }
 
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
-    PixelCard(Modifier.fillMaxWidth()) {
-        Text(title, style = Px.Section.copy(fontSize = 19.sp), modifier = Modifier.padding(bottom = 4.dp))
+    AppCard(Modifier.fillMaxWidth()) {
+        Text(title, style = Tokens.Section.copy(fontSize = 19.sp), modifier = Modifier.padding(bottom = 4.dp))
         content()
     }
 }
 
-/** Tre quadratini che si accendono in sequenza, al posto dello spinner. */
-@Composable
-private fun PixelDots() {
-    var step by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) { while (true) { delay(350); step = (step + 1) % 3 } }
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        repeat(3) { Box(Modifier.size(8.dp).background(if (it == step) Px.Bordeaux else Px.Track)) }
-    }
-}
-
-/** Istogramma a colonne pixel: bordo inchiostro, riflesso oro in alto, binario sabbia quando vuota. */
+/** Istogramma a colonne: bordo, binario chiaro quando vuota; nel tema Pixel un riflesso oro in alto. */
 @Composable
 private fun Columns(values: List<Int>, labels: List<String>, height: androidx.compose.ui.unit.Dp) {
     val max = (values.maxOrNull() ?: 0).coerceAtLeast(1)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
         values.forEachIndexed { i, v ->
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                CapsText(if (v > 0) v.toString() else "", color = Px.Ink, style = Px.Caps.copy(fontSize = 10.sp), maxLines = 1)
+                CapsText(if (v > 0) v.toString() else "", color = Tokens.Ink, style = Tokens.Caps.copy(fontSize = 10.sp), maxLines = 1)
                 val h = (height * v / max).coerceAtLeast(4.dp)
-                Box(Modifier.fillMaxWidth().height(h).pixelFrame(if (v > 0) Px.Bordeaux else Px.Sand)) {
-                    if (v > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 2.dp).padding(top = 2.dp).height(4.dp).background(Px.GoldLight.copy(alpha = 0.45f)))
+                Box(Modifier.fillMaxWidth().height(h).frame(if (v > 0) Tokens.Primary else Tokens.SurfaceAlt)) {
+                    if (v > 0 && Tokens.shapes.blocky) Box(Modifier.fillMaxWidth().padding(horizontal = 2.dp).padding(top = 2.dp).height(4.dp).background(Tokens.AccentOnDark.copy(alpha = 0.45f)))
                 }
-                CapsText(labels[i], style = Px.Caps.copy(fontSize = 10.sp), maxLines = 1)
+                CapsText(labels[i], style = Tokens.Caps.copy(fontSize = 10.sp), maxLines = 1)
             }
         }
     }
@@ -235,12 +227,19 @@ private fun DescriptorBars(items: List<DescriptorCount>) {
 private fun HBar(label: String, value: Int, max: Int, trailing: String = value.toString()) {
     Column(Modifier.padding(vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row {
-            Text(label, Modifier.weight(1f), style = Px.BodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(trailing, style = Px.BodySmall.copy(fontFamily = Px.Pixel, fontSize = 15.sp))
+            Text(label, Modifier.weight(1f), style = Tokens.BodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(trailing, style = Tokens.BodySmall.copy(fontFamily = Tokens.DisplayFont, fontSize = 15.sp))
         }
         val fraction = value.toFloat() / max.coerceAtLeast(1)
+        if (!Tokens.shapes.blocky) {
+            // Barra continua arrotondata.
+            Box(Modifier.fillMaxWidth().height(8.dp).background(Tokens.SurfaceAlt, CircleShape)) {
+                if (fraction > 0f) Box(Modifier.fillMaxWidth(fraction).height(8.dp).background(Tokens.Primary, CircleShape))
+            }
+            return@Column
+        }
         // Binario a blocchi da 10 dp separati da 2 dp.
-        Canvas(Modifier.fillMaxWidth().height(12.dp).pixelFrame(Px.Cream)) {
+        Canvas(Modifier.fillMaxWidth().height(12.dp).frame(Tokens.Background)) {
             val step = 12.dp.toPx()
             val block = 10.dp.toPx()
             val inset = 2.dp.toPx()
@@ -249,7 +248,7 @@ private fun HBar(label: String, value: Int, max: Int, trailing: String = value.t
             var x = 0f
             while (x < w) {
                 val bw = minOf(block, w - x)
-                drawRect(if (x < filled) Px.Bordeaux else Px.Sand, Offset(inset + x, inset), Size(bw, size.height - 2 * inset))
+                drawRect(if (x < filled) Tokens.Primary else Tokens.SurfaceAlt, Offset(inset + x, inset), Size(bw, size.height - 2 * inset))
                 x += step
             }
         }

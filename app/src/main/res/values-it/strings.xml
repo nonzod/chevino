@@ -17,6 +17,7 @@
     <string name="coming_soon">In arrivo</string>
 
     <string name="more_profile">Profilo</string>
+    <string name="more_theme">Aspetto</string>
     <string name="more_sync">Cerca amico</string>
     <string name="more_stats">Statistiche</string>
     <string name="more_backup">Backup e ripristino</string>
@@ -28,6 +29,12 @@
     <string name="profile_saved">Nome aggiornato</string>
     <string name="profile_id">Il tuo ID univoco</string>
     <string name="profile_id_help">Generato a caso su questo telefono. Ti identifica come autore delle tue bevute quando ti sincronizzi con gli amici e non cambia mai.</string>
+    <string name="theme_title">Aspetto</string>
+    <string name="theme_choose">Tema dell\'app</string>
+    <string name="theme_pixel">Pixel</string>
+    <string name="theme_pixel_desc">Pixel art elegante: bordeaux, crema e oro.</string>
+    <string name="theme_classic">Classic</string>
+    <string name="theme_classic_desc">Etichetta da enoteca: avorio, bordeaux e filetti d\'oro.</string>
     <string name="back">Indietro</string>
     <string name="wines_search_hint">Cerca produttore, vino, vitigno…</string>
     <string name="wines_no_results">Nessun vino corrisponde alla ricerca.</string>

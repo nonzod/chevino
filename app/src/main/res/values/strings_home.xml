@@ -21,6 +21,7 @@
     <string name="home_group_data">Your data</string>
     <string name="home_group_recognition">Recognition</string>
     <string name="home_more_profile_desc">Name and unique ID</string>
+    <string name="home_more_theme_desc">Theme: Pixel or Classic</string>
     <string name="home_more_sync_desc">Sync with a nearby phone, no internet needed</string>
     <string name="home_more_stats_desc">Tastings, ratings and cellar in numbers</string>
     <string name="home_more_backup_desc">Save or restore a .zip file</string>

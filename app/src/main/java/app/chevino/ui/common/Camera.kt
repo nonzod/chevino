@@ -34,7 +34,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.chevino.R
-import app.chevino.ui.theme.Px
+import app.chevino.ui.theme.Tokens
 
 /** Mostra [content] se c'è il permesso della fotocamera, altrimenti lo chiede. */
 @Composable
@@ -55,11 +55,11 @@ fun WithCameraPermission(modifier: Modifier = Modifier, content: @Composable () 
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             androidx.compose.foundation.layout.Box(
-                Modifier.padding(end = 6.dp, bottom = 6.dp).size(104.dp).pixelFrame(Px.BordeauxDark, shadow = 6.dp).dither(Px.GoldLight.copy(alpha = 0.25f)),
+                Modifier.padding(end = 6.dp, bottom = 6.dp).size(104.dp).frame(Tokens.PrimaryDark, shadow = 6.dp).texture(Tokens.AccentOnDark.copy(alpha = 0.25f)),
                 contentAlignment = Alignment.Center,
-            ) { PixelIcon(PxIcon.Camera, null, size = 72.dp, tint = Px.GoldLight) }
-            Text(stringResource(R.string.camera_permission), textAlign = TextAlign.Center, style = Px.Body)
-            PixelButton(stringResource(R.string.camera_allow), onClick = { launcher.launch(Manifest.permission.CAMERA) })
+            ) { GlyphIcon(Glyph.Camera, null, size = 72.dp, tint = Tokens.AccentOnDark) }
+            Text(stringResource(R.string.camera_permission), textAlign = TextAlign.Center, style = Tokens.Body)
+            AppButton(stringResource(R.string.camera_allow), onClick = { launcher.launch(Manifest.permission.CAMERA) })
         }
     }
 }

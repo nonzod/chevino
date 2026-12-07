@@ -1,5 +1,6 @@
 package app.chevino.ui.backup
 
+import app.chevino.ui.common.AppRule
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -34,15 +35,16 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chevino.R
 import app.chevino.core.data.backup.BackupRepository
-import app.chevino.ui.common.PixelButton
-import app.chevino.ui.common.PixelButtonStyle
-import app.chevino.ui.common.PixelCard
-import app.chevino.ui.common.PixelIcon
-import app.chevino.ui.common.PixelTopBar
-import app.chevino.ui.common.PxIcon
+import app.chevino.ui.common.AppButton
+import app.chevino.ui.common.AppButtonStyle
+import app.chevino.ui.common.AppCard
+import app.chevino.ui.common.GlyphIcon
+import app.chevino.ui.common.AppTopBar
+import app.chevino.ui.common.Glyph
 import app.chevino.ui.common.StatusNote
-import app.chevino.ui.common.pixelFrame
-import app.chevino.ui.theme.Px
+import app.chevino.ui.common.LoadingDots
+import app.chevino.ui.common.frame
+import app.chevino.ui.theme.Tokens
 import kotlinx.coroutines.delay
 
 @Composable
@@ -58,32 +60,32 @@ fun BackupScreen(onBack: () -> Unit, viewModel: BackupViewModel = hiltViewModel(
     val working = state == BackupUiState.Working
 
     Scaffold(
-        containerColor = Px.Cream,
-        topBar = { PixelTopBar(stringResource(R.string.backup_title), onBack, backDescription = stringResource(R.string.back)) },
+        containerColor = Tokens.Background,
+        topBar = { AppTopBar(stringResource(R.string.backup_title), onBack, backDescription = stringResource(R.string.back)) },
     ) { padding ->
         Column(
             Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 12.dp, top = 22.dp, bottom = 22.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            BackupCard(PxIcon.Download, stringResource(R.string.backup_export_title), dark = true) {
-                Text(stringResource(R.string.backup_export_help), style = Px.BodySmall.copy(fontSize = 15.sp, lineHeight = 22.sp))
-                PixelButton(stringResource(R.string.backup_export), { create.launch(viewModel.suggestedName()) }, icon = PxIcon.Download, enabled = !working)
+            BackupCard(Glyph.Download, stringResource(R.string.backup_export_title), dark = true) {
+                Text(stringResource(R.string.backup_export_help), style = Tokens.BodySmall.copy(fontSize = 15.sp, lineHeight = 22.sp))
+                AppButton(stringResource(R.string.backup_export), { create.launch(viewModel.suggestedName()) }, icon = Glyph.Download, enabled = !working)
             }
-            BackupCard(PxIcon.Upload, stringResource(R.string.backup_restore_title), dark = false) {
-                Text(stringResource(R.string.backup_restore_help), style = Px.BodySmall.copy(fontSize = 15.sp, lineHeight = 22.sp))
-                PixelButton(
+            BackupCard(Glyph.Upload, stringResource(R.string.backup_restore_title), dark = false) {
+                Text(stringResource(R.string.backup_restore_help), style = Tokens.BodySmall.copy(fontSize = 15.sp, lineHeight = 22.sp))
+                AppButton(
                     stringResource(R.string.backup_restore),
                     { open.launch(arrayOf(BackupRepository.MIME, "application/octet-stream", "application/x-zip-compressed")) },
-                    icon = PxIcon.Upload,
-                    style = PixelButtonStyle.Ghost,
+                    icon = Glyph.Upload,
+                    style = AppButtonStyle.Ghost,
                     enabled = !working,
                 )
             }
             when (val s = state) {
                 BackupUiState.Idle -> Unit
                 BackupUiState.Working -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PixelDots()
-                    Text(stringResource(R.string.backup_working), style = Px.Body)
+                    LoadingDots()
+                    Text(stringResource(R.string.backup_working), style = Tokens.Body)
                 }
                 is BackupUiState.Exported -> Outcome(
                     ok = true,
@@ -111,35 +113,25 @@ fun BackupScreen(onBack: () -> Unit, viewModel: BackupViewModel = hiltViewModel(
 
 /** Card con testata (icona + titolo) e corpo; [dark] = testata bordeaux scuro con icona oro. */
 @Composable
-private fun BackupCard(icon: PxIcon, title: String, dark: Boolean, content: @Composable () -> Unit) {
-    PixelCard(contentPadding = PaddingValues(2.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+private fun BackupCard(icon: Glyph, title: String, dark: Boolean, content: @Composable () -> Unit) {
+    AppCard(contentPadding = PaddingValues(2.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
         Row(
-            Modifier.fillMaxWidth().background(if (dark) Px.BordeauxDark else Px.Paper).padding(horizontal = 16.dp, vertical = 14.dp),
+            Modifier.fillMaxWidth().background(if (dark) Tokens.PrimaryDark else Tokens.Surface).padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(
-                Modifier.size(40.dp).pixelFrame(if (dark) Px.Bordeaux else Px.Cream, border = if (dark) Px.GoldLight else Px.Ink),
+                Modifier.size(40.dp).frame(if (dark) Tokens.Primary else Tokens.Background, border = if (dark) Tokens.AccentOnDark else Tokens.Outline),
                 contentAlignment = Alignment.Center,
-            ) { PixelIcon(icon, null, tint = if (dark) Px.GoldLight else Px.Bordeaux) }
-            Text(title, style = Px.Section.copy(fontSize = 21.sp, color = if (dark) Px.Cream else Px.Ink), modifier = Modifier.weight(1f))
+            ) { GlyphIcon(icon, null, tint = if (dark) Tokens.AccentOnDark else Tokens.Primary) }
+            Text(title, style = Tokens.Section.copy(fontSize = 21.sp, color = if (dark) Tokens.OnDark else Tokens.Ink), modifier = Modifier.weight(1f))
         }
-        Box(Modifier.fillMaxWidth().height(2.dp).background(Px.Ink))
+        AppRule()
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) { content() }
-    }
-}
-
-/** Tre quadratini che si accendono in sequenza, al posto dello spinner. */
-@Composable
-private fun PixelDots() {
-    var step by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) { while (true) { delay(350); step = (step + 1) % 3 } }
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        repeat(3) { Box(Modifier.size(8.dp).background(if (it == step) Px.Bordeaux else Px.Track)) }
     }
 }
 
 @Composable
 private fun Outcome(ok: Boolean, text: String) {
-    StatusNote(ok, text, Modifier.fillMaxWidth().pixelFrame(Px.Sand).padding(horizontal = 16.dp, vertical = 14.dp))
+    StatusNote(ok, text, Modifier.fillMaxWidth().frame(Tokens.SurfaceAlt).padding(horizontal = 16.dp, vertical = 14.dp))
 }

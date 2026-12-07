@@ -2,6 +2,7 @@ package app.chevino.ui.common
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -14,7 +15,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.chevino.core.data.photo.PhotoStore
 import app.chevino.core.model.WineType
-import app.chevino.ui.theme.Px
+import app.chevino.ui.theme.Tokens
 import coil3.compose.AsyncImage
 
 /**
@@ -32,15 +33,20 @@ fun PhotoThumb(
     onLongClick: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val bg = wineTypeColor(type)
-    var m = modifier.size(size).pixelFrame(bg)
-    if (sha256 == null) m = m.dither(Color.White.copy(alpha = 0.18f), step = 4.dp)
+    val tc = wineTypeColors(type)
+    var m = modifier.size(size)
+    m = if (sha256 == null && tc.isGradient) {
+        m.frame(tc.top, border = Color.Transparent).background(tc.brush)
+    } else {
+        m.frame(tc.top)
+    }
+    if (sha256 == null) m = m.texture(Color.White.copy(alpha = 0.18f), step = 4.dp)
     if (onClick != null || onLongClick != null) {
         m = m.combinedClickable(onClick = { onClick?.invoke() }, onLongClick = onLongClick)
     }
     Box(m, contentAlignment = Alignment.Center) {
         if (sha256 == null) {
-            PixelIcon(PxIcon.Bottle, null, size = if (size >= 64.dp) 36.dp else 24.dp, tint = Px.Paper)
+            GlyphIcon(Glyph.Bottle, null, size = if (size >= 64.dp) 36.dp else 24.dp, tint = tc.on)
         } else {
             AsyncImage(
                 model = PhotoStore.file(context, sha256),

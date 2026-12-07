@@ -28,16 +28,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chevino.R
 import app.chevino.core.data.db.WineSummary
 import app.chevino.ui.common.CapsText
-import app.chevino.ui.common.DottedDivider
+import app.chevino.ui.common.AppDivider
 import app.chevino.ui.common.PhotoThumb
-import app.chevino.ui.common.PixelIcon
-import app.chevino.ui.common.PixelTextField
-import app.chevino.ui.common.PxIcon
+import app.chevino.ui.common.GlyphIcon
+import app.chevino.ui.common.AppTextField
+import app.chevino.ui.common.Glyph
 import app.chevino.ui.common.RatingStars
-import app.chevino.ui.common.dither
-import app.chevino.ui.common.pixelFrame
+import app.chevino.ui.common.texture
+import app.chevino.ui.common.frame
 import app.chevino.ui.common.wineTypeLabel
-import app.chevino.ui.theme.Px
+import app.chevino.ui.theme.Tokens
 
 @Composable
 fun WinesTab(
@@ -54,17 +54,17 @@ fun WinesTab(
     }
 
     Column(modifier.fillMaxSize()) {
-        PixelTextField(
+        AppTextField(
             value = query,
             onValueChange = viewModel::onQueryChange,
             placeholder = stringResource(R.string.wines_search_hint),
-            leadingIcon = PxIcon.Search,
+            leadingIcon = Glyph.Search,
             trailing = if (query.isNotEmpty()) {
                 {
                     Box(
                         Modifier.size(28.dp).clickable { viewModel.onQueryChange("") },
                         contentAlignment = Alignment.Center,
-                    ) { PixelIcon(PxIcon.Close, stringResource(R.string.close), size = 12.dp, tint = Px.Ink) }
+                    ) { GlyphIcon(Glyph.Close, stringResource(R.string.close), size = 12.dp, tint = Tokens.Ink) }
                 }
             } else null,
             shadow = 3.dp,
@@ -75,13 +75,13 @@ fun WinesTab(
                 stringResource(R.string.wines_no_results),
                 modifier = Modifier.fillMaxWidth().padding(32.dp),
                 textAlign = TextAlign.Center,
-                style = Px.Secondary,
+                style = Tokens.Secondary,
             )
         }
         LazyColumn(contentPadding = PaddingValues(top = 4.dp, bottom = 88.dp)) {
             items(state.wines, key = { it.wine.id }) { s ->
                 WineRow(s, onClick = { onOpenWine(s.wine.id) })
-                DottedDivider()
+                AppDivider()
             }
         }
     }
@@ -102,8 +102,8 @@ private fun WineRow(s: WineSummary, onClick: () -> Unit) {
     ) {
         PhotoThumb(s.coverSha, size = 56.dp, type = w.type)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(title, style = Px.ItemTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (subtitle.isNotEmpty()) Text(subtitle, style = Px.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = Tokens.ItemTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle.isNotEmpty()) Text(subtitle, style = Tokens.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val avg = s.avgHalves
             if (avg != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -115,8 +115,8 @@ private fun WineRow(s: WineSummary, onClick: () -> Unit) {
             }
         }
         w.type?.let { type ->
-            Box(Modifier.pixelFrame(Px.Paper).padding(horizontal = 6.dp, vertical = 3.dp)) {
-                CapsText(wineTypeLabel(type), color = Px.Ink, style = Px.Caps.copy(fontSize = 10.sp))
+            Box(Modifier.frame(Tokens.Surface).padding(horizontal = 6.dp, vertical = 3.dp)) {
+                CapsText(wineTypeLabel(type), color = Tokens.Ink, style = Tokens.Caps.copy(fontSize = 10.sp))
             }
         }
     }
@@ -128,15 +128,15 @@ private fun EmptyWines(modifier: Modifier) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Box(
                 Modifier.padding(end = 4.dp, bottom = 4.dp).size(112.dp)
-                    .pixelFrame(Px.BordeauxDark, shadow = 4.dp)
-                    .dither(Px.GoldLight.copy(alpha = 0.22f)),
+                    .frame(Tokens.PrimaryDark, shadow = 4.dp)
+                    .texture(Tokens.AccentOnDark.copy(alpha = 0.22f)),
                 contentAlignment = Alignment.Center,
-            ) { PixelIcon(PxIcon.Glass, null, size = 72.dp, tint = Px.GoldLight) }
-            Text(stringResource(R.string.wines_empty_title), style = Px.Section, textAlign = TextAlign.Center)
+            ) { GlyphIcon(Glyph.Glass, null, size = 72.dp, tint = Tokens.AccentOnDark) }
+            Text(stringResource(R.string.wines_empty_title), style = Tokens.Section, textAlign = TextAlign.Center)
             Text(
                 stringResource(R.string.home_wines_empty_body),
                 textAlign = TextAlign.Center,
-                style = Px.Body.copy(color = Px.Muted),
+                style = Tokens.Body.copy(color = Tokens.Muted),
             )
         }
     }

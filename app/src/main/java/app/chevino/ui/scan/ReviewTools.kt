@@ -1,5 +1,6 @@
 package app.chevino.ui.scan
 
+import app.chevino.ui.common.LoadingDots
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,18 +34,18 @@ import androidx.compose.ui.graphics.Color
 import app.chevino.R
 import app.chevino.core.model.WineType
 import app.chevino.ui.common.CapsText
-import app.chevino.ui.common.DottedDivider
+import app.chevino.ui.common.AppDivider
 import app.chevino.ui.common.Ornament
-import app.chevino.ui.common.PixelButton
-import app.chevino.ui.common.PixelButtonStyle
-import app.chevino.ui.common.PixelCheckbox
-import app.chevino.ui.common.PixelDropdownMenu
-import app.chevino.ui.common.PixelIcon
-import app.chevino.ui.common.PixelMenuItem
-import app.chevino.ui.common.PxIcon
-import app.chevino.ui.common.pixelFrame
+import app.chevino.ui.common.AppButton
+import app.chevino.ui.common.AppButtonStyle
+import app.chevino.ui.common.AppCheckbox
+import app.chevino.ui.common.AppDropdownMenu
+import app.chevino.ui.common.GlyphIcon
+import app.chevino.ui.common.AppMenuItem
+import app.chevino.ui.common.Glyph
+import app.chevino.ui.common.frame
 import app.chevino.ui.common.wineTypeLabel
-import app.chevino.ui.theme.Px
+import app.chevino.ui.theme.Tokens
 import kotlinx.coroutines.delay
 
 @Composable
@@ -74,54 +75,54 @@ private fun displayValue(field: DraftField, value: String): String = when {
 fun AiValidation(state: ScanUiState, viewModel: ScanViewModel) {
     when (val v = state.validation) {
         Validation.Idle, Validation.Failed, Validation.Confirmed -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            PixelButton(stringResource(R.string.scan_validate_ai), onClick = viewModel::validateWithAi, icon = PxIcon.Sparkle, style = PixelButtonStyle.Ghost)
+            AppButton(stringResource(R.string.scan_validate_ai), onClick = viewModel::validateWithAi, icon = Glyph.Sparkle, style = AppButtonStyle.Ghost)
             val note = when (v) {
                 Validation.Failed -> stringResource(R.string.scan_validate_failed)
                 Validation.Confirmed -> stringResource(R.string.scan_validate_confirmed)
                 else -> stringResource(R.string.scan_validate_help)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (v == Validation.Confirmed) PixelIcon(PxIcon.Check, null, size = 12.dp, tint = Px.Bordeaux)
-                if (v == Validation.Failed) PixelIcon(PxIcon.Alert, null, size = 12.dp, tint = Px.Error)
-                Text(note, style = Px.Secondary.copy(color = if (v == Validation.Failed) Px.Error else Px.Muted))
+                if (v == Validation.Confirmed) GlyphIcon(Glyph.Check, null, size = 12.dp, tint = Tokens.Primary)
+                if (v == Validation.Failed) GlyphIcon(Glyph.Alert, null, size = 12.dp, tint = Tokens.Error)
+                Text(note, style = Tokens.Secondary.copy(color = if (v == Validation.Failed) Tokens.Error else Tokens.Muted))
             }
         }
         Validation.Running -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             BlocksSpinner()
-            Text(stringResource(R.string.scan_validating), Modifier.weight(1f), style = Px.Body)
-            PixelButton(stringResource(R.string.cancel), onClick = viewModel::cancelValidation, style = PixelButtonStyle.Ghost, height = 44.dp)
+            Text(stringResource(R.string.scan_validating), Modifier.weight(1f), style = Tokens.Body)
+            AppButton(stringResource(R.string.cancel), onClick = viewModel::cancelValidation, style = AppButtonStyle.Ghost, height = 44.dp)
         }
         is Validation.Suggestions -> Column(
             Modifier.padding(end = 4.dp, bottom = 4.dp).fillMaxWidth()
-                .pixelFrame(Px.Sand, shadow = 4.dp, shadowColor = Px.Bordeaux).padding(14.dp),
+                .frame(Tokens.SurfaceAlt, shadow = 4.dp, shadowColor = Tokens.Primary).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PixelIcon(PxIcon.Sparkle, null, size = 12.dp, tint = Px.Bordeaux)
-                Text(stringResource(R.string.scan_validate_suggestions), style = Px.ItemTitle.copy(fontSize = 17.sp), modifier = Modifier.weight(1f))
+                GlyphIcon(Glyph.Sparkle, null, size = 12.dp, tint = Tokens.Primary)
+                Text(stringResource(R.string.scan_validate_suggestions), style = Tokens.ItemTitle.copy(fontSize = 17.sp), modifier = Modifier.weight(1f))
             }
             for (c in v.changes) {
-                DottedDivider(color = Color(0xFFB9A27E))
+                AppDivider(color = Color(0xFFB9A27E))
                 Row(
                     Modifier.fillMaxWidth().toggleable(c.accepted, role = Role.Checkbox) { viewModel.toggleChange(c.field) },
                     verticalAlignment = Alignment.Top,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    PixelCheckbox(c.accepted, null)
+                    AppCheckbox(c.accepted, null)
                     Column(Modifier.weight(1f).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        CapsText(fieldLabel(c.field), color = Px.Ink)
+                        CapsText(fieldLabel(c.field), color = Tokens.Ink)
                         Text(
                             displayValue(c.field, c.old),
-                            style = Px.BodySmall.copy(color = Px.Muted),
+                            style = Tokens.BodySmall.copy(color = Tokens.Muted),
                             textDecoration = if (c.old.isNotBlank()) TextDecoration.LineThrough else null,
                         )
-                        Text(displayValue(c.field, c.new), style = Px.Body.copy(fontWeight = FontWeight.SemiBold))
+                        Text(displayValue(c.field, c.new), style = Tokens.Body.copy(fontWeight = FontWeight.SemiBold))
                     }
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
-                PixelButton(stringResource(R.string.scan_validate_ignore), onClick = viewModel::dismissChanges, style = PixelButtonStyle.Ghost, height = 44.dp)
-                PixelButton(
+                AppButton(stringResource(R.string.scan_validate_ignore), onClick = viewModel::dismissChanges, style = AppButtonStyle.Ghost, height = 44.dp)
+                AppButton(
                     stringResource(R.string.scan_validate_apply), onClick = viewModel::applyChanges,
                     enabled = v.changes.any { it.accepted }, height = 44.dp,
                 )
@@ -133,6 +134,10 @@ fun AiValidation(state: ScanUiState, viewModel: ScanViewModel) {
 /** Indicatore "in corso" a quadratini: uno alla volta si accende. */
 @Composable
 private fun BlocksSpinner() {
+    if (!Tokens.shapes.blocky) {
+        LoadingDots()
+        return
+    }
     var on by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -141,7 +146,7 @@ private fun BlocksSpinner() {
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        repeat(4) { i -> Box(Modifier.size(10.dp).pixelFrame(if (i == on) Px.Bordeaux else Px.Paper, borderWidth = 2.dp)) }
+        repeat(4) { i -> Box(Modifier.size(10.dp).frame(if (i == on) Tokens.Primary else Tokens.Surface, borderWidth = 2.dp)) }
     }
 }
 
@@ -158,8 +163,8 @@ fun RecognizedTexts(state: ScanUiState, viewModel: ScanViewModel) {
     if (texts.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Ornament()
-        Text(stringResource(R.string.scan_texts_title), style = Px.Section, modifier = Modifier.padding(top = 10.dp))
-        Text(stringResource(R.string.scan_texts_help), style = Px.Secondary.copy(fontSize = 14.sp))
+        Text(stringResource(R.string.scan_texts_title), style = Tokens.Section, modifier = Modifier.padding(top = 10.dp))
+        Text(stringResource(R.string.scan_texts_help), style = Tokens.Secondary.copy(fontSize = 14.sp))
         FlowRow(
             Modifier.padding(top = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -179,25 +184,25 @@ private fun TextChip(text: String, usedIn: DraftField?, onMove: (DraftField) -> 
     Box {
         Column(
             Modifier
-                .pixelFrame(if (usedIn != null) Px.Cream else Px.Paper, border = if (usedIn != null) Px.Bordeaux else Px.Ink)
+                .frame(if (usedIn != null) Tokens.Background else Tokens.Surface, border = if (usedIn != null) Tokens.Primary else Tokens.Outline)
                 .clickable(role = Role.Button) { open = true }
                 .heightIn(min = 44.dp)
                 .padding(horizontal = 10.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
         ) {
-            Text(text, style = Px.BodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (usedIn != null) CapsText(fieldLabel(usedIn), color = Px.Bordeaux, style = Px.Caps.copy(fontSize = 9.sp, lineHeight = 11.sp), maxLines = 1)
+            Text(text, style = Tokens.BodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (usedIn != null) CapsText(fieldLabel(usedIn), color = Tokens.Primary, style = Tokens.Caps.copy(fontSize = 9.sp, lineHeight = 11.sp), maxLines = 1)
         }
-        PixelDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        AppDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             CapsText(
                 stringResource(R.string.scan_move_to),
-                color = Px.Ink,
+                color = Tokens.Ink,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             )
-            DottedDivider()
+            AppDivider()
             for (f in moveTargets) {
                 if (f == DraftField.YEAR && !yearLike) continue
-                PixelMenuItem(fieldLabel(f), onClick = { open = false; onMove(f) }, enabled = f != usedIn)
+                AppMenuItem(fieldLabel(f), onClick = { open = false; onMove(f) }, enabled = f != usedIn)
             }
         }
     }

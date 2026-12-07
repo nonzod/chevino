@@ -19,7 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import app.chevino.ui.theme.Px
+import app.chevino.ui.theme.Tokens
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -57,14 +57,14 @@ fun ConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    PixelDialog(
+    AppDialog(
         title = title,
         onDismiss = onDismiss,
         confirmLabel = confirmLabel,
         onConfirm = { onConfirm(); onDismiss() },
         dismissLabel = stringResource(R.string.cancel),
-        icon = PxIcon.Trash,
-        content = text?.let { t -> { Text(t, style = Px.Body) } },
+        icon = Glyph.Trash,
+        content = text?.let { t -> { Text(t, style = Tokens.Body) } },
     )
 }
 
@@ -76,7 +76,7 @@ fun YearDialog(onConfirm: (Int?) -> Unit, onDismiss: () -> Unit) {
     val year = text.toIntOrNull()
     val valid = nv || (year != null && year in WineRepository.MIN_YEAR..WineRepository.MAX_YEAR)
     val showError = !nv && text.length == 4 && !valid
-    PixelDialog(
+    AppDialog(
         title = stringResource(R.string.vintage_add),
         onDismiss = onDismiss,
         confirmLabel = stringResource(R.string.ok),
@@ -84,20 +84,20 @@ fun YearDialog(onConfirm: (Int?) -> Unit, onDismiss: () -> Unit) {
         confirmEnabled = valid,
         dismissLabel = stringResource(R.string.cancel),
     ) {
-        PixelTextField(
+        AppTextField(
             value = text,
             onValueChange = { v -> text = v.filter(Char::isDigit).take(4) },
             label = stringResource(R.string.vintage_year),
             enabled = !nv,
             isError = showError,
             supportingText = if (showError) stringResource(R.string.vintage_invalid) else null,
-            background = Color.White,
+            background = Tokens.Field,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth(),
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
-            PixelCheckbox(checked = nv, onCheckedChange = { nv = it })
-            Text(stringResource(R.string.vintage_is_nv), style = Px.Body)
+            AppCheckbox(checked = nv, onCheckedChange = { nv = it })
+            Text(stringResource(R.string.vintage_is_nv), style = Tokens.Body)
         }
     }
 }
@@ -139,8 +139,8 @@ fun rememberPhotoPicker(onPicked: (Uri) -> Unit): PhotoPicker {
 /** Menu "Scatta una foto / Scegli dalla galleria" ancorato all'elemento che lo apre. */
 @Composable
 fun PhotoSourceMenu(expanded: Boolean, picker: PhotoPicker, onDismiss: () -> Unit) {
-    PixelDropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-        PixelMenuItem(stringResource(R.string.photo_camera), icon = PxIcon.Camera, onClick = { onDismiss(); picker.openCamera() })
-        PixelMenuItem(stringResource(R.string.photo_gallery), icon = PxIcon.Gallery, onClick = { onDismiss(); picker.openGallery() })
+    AppDropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        AppMenuItem(stringResource(R.string.photo_camera), icon = Glyph.Camera, onClick = { onDismiss(); picker.openCamera() })
+        AppMenuItem(stringResource(R.string.photo_gallery), icon = Glyph.Gallery, onClick = { onDismiss(); picker.openGallery() })
     }
 }

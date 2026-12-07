@@ -34,15 +34,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chevino.R
 import app.chevino.core.data.db.StockRow
 import app.chevino.ui.common.CapsText
-import app.chevino.ui.common.DottedDivider
+import app.chevino.ui.common.AppDivider
 import app.chevino.ui.common.PhotoThumb
-import app.chevino.ui.common.PixelChip
-import app.chevino.ui.common.PixelIcon
-import app.chevino.ui.common.PxIcon
-import app.chevino.ui.common.dither
-import app.chevino.ui.common.pixelFrame
+import app.chevino.ui.common.AppChip
+import app.chevino.ui.common.GlyphIcon
+import app.chevino.ui.common.Glyph
+import app.chevino.ui.common.texture
+import app.chevino.ui.common.frame
 import app.chevino.ui.common.yearLabel
-import app.chevino.ui.theme.Px
+import app.chevino.ui.theme.Tokens
 
 @Composable
 fun CellarTab(
@@ -60,14 +60,14 @@ fun CellarTab(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 item {
-                    PixelChip(
+                    AppChip(
                         text = stringResource(R.string.cellar_all),
                         selected = state.selectedCellarId == null,
                         onClick = { viewModel.select(null) },
                     )
                 }
                 items(state.cellars, key = { it.id }) { c ->
-                    PixelChip(
+                    AppChip(
                         text = c.name,
                         selected = state.selectedCellarId == c.id,
                         onClick = { viewModel.select(c.id) },
@@ -86,7 +86,7 @@ fun CellarTab(
         LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
             items(state.rows, key = { it.cellarId + it.vintageId }) { row ->
                 StockItem(row, cellarName = if (showCellar) state.cellarNames[row.cellarId] else null, onClick = { onOpenWine(row.wine.id) })
-                DottedDivider()
+                AppDivider()
             }
         }
     }
@@ -99,17 +99,17 @@ private fun TotalPanel(bottles: Int, cellars: Int, wines: Int) {
         Modifier
             .padding(start = 16.dp, end = 20.dp, top = 12.dp, bottom = 12.dp)
             .fillMaxWidth()
-            .pixelFrame(Px.BordeauxDark, shadow = 4.dp)
-            .dither(Px.Gold.copy(alpha = 0.3f), step = 6.dp)
+            .frame(Tokens.PrimaryDark, shadow = 4.dp)
+            .texture(Tokens.Accent.copy(alpha = 0.3f), step = 6.dp)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(bottles.toString(), style = Px.Number.copy(fontSize = 56.sp, lineHeight = 58.sp, color = Px.GoldLight))
+        Text(bottles.toString(), style = Tokens.Number.copy(fontSize = 56.sp, lineHeight = 58.sp, color = Tokens.AccentOnDark))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 pluralStringResource(R.plurals.home_bottles_word, bottles),
-                style = Px.Section.copy(fontSize = 22.sp, color = Px.Cream),
+                style = Tokens.Section.copy(fontSize = 22.sp, color = Tokens.OnDark),
             )
             CapsText(
                 stringResource(
@@ -117,7 +117,7 @@ private fun TotalPanel(bottles: Int, cellars: Int, wines: Int) {
                     pluralStringResource(R.plurals.home_cellars_count, cellars, cellars),
                     pluralStringResource(R.plurals.home_wines_count, wines, wines),
                 ),
-                color = Px.CreamDim,
+                color = Tokens.OnDarkMuted,
             )
         }
     }
@@ -141,19 +141,19 @@ private fun StockItem(row: StockRow, cellarName: String?, onClick: () -> Unit) {
             Text(
                 buildAnnotatedString {
                     append(w.name.ifBlank { w.producer })
-                    withStyle(SpanStyle(color = Px.GoldText)) { append(" · $year") }
+                    withStyle(SpanStyle(color = Tokens.AccentText)) { append(" · $year") }
                 },
-                style = Px.ItemTitle,
+                style = Tokens.ItemTitle,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (subtitle.isNotEmpty()) Text(subtitle, style = Px.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle.isNotEmpty()) Text(subtitle, style = Tokens.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Box(
-            Modifier.widthIn(min = 52.dp).heightIn(min = 44.dp).pixelFrame(Px.Paper).padding(horizontal = 6.dp),
+            Modifier.widthIn(min = 52.dp).heightIn(min = 44.dp).frame(Tokens.Surface).padding(horizontal = 6.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text("×${row.quantity}", style = Px.Number.copy(fontSize = 22.sp, lineHeight = 26.sp))
+            Text("×${row.quantity}", style = Tokens.Number.copy(fontSize = 22.sp, lineHeight = 26.sp))
         }
     }
 }
@@ -164,15 +164,15 @@ private fun EmptyCellar() {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Box(
                 Modifier.padding(end = 4.dp, bottom = 4.dp).size(112.dp)
-                    .pixelFrame(Px.BordeauxDark, shadow = 4.dp)
-                    .dither(Px.GoldLight.copy(alpha = 0.22f)),
+                    .frame(Tokens.PrimaryDark, shadow = 4.dp)
+                    .texture(Tokens.AccentOnDark.copy(alpha = 0.22f)),
                 contentAlignment = Alignment.Center,
-            ) { PixelIcon(PxIcon.Bottle, null, size = 72.dp, tint = Px.GoldLight) }
-            Text(stringResource(R.string.cellar_empty_title), style = Px.Section, textAlign = TextAlign.Center)
+            ) { GlyphIcon(Glyph.Bottle, null, size = 72.dp, tint = Tokens.AccentOnDark) }
+            Text(stringResource(R.string.cellar_empty_title), style = Tokens.Section, textAlign = TextAlign.Center)
             Text(
                 stringResource(R.string.cellar_empty_hint),
                 textAlign = TextAlign.Center,
-                style = Px.Body.copy(color = Px.Muted),
+                style = Tokens.Body.copy(color = Tokens.Muted),
                 modifier = Modifier.fillMaxWidth(),
             )
         }

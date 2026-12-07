@@ -22,13 +22,13 @@ import app.chevino.R
 import app.chevino.core.data.repo.WineDraft
 import app.chevino.core.model.WineType
 import app.chevino.ui.common.CapsText
-import app.chevino.ui.common.PixelCard
-import app.chevino.ui.common.PixelChip
-import app.chevino.ui.common.PixelTextButton
-import app.chevino.ui.common.PixelTextField
-import app.chevino.ui.common.PxIcon
+import app.chevino.ui.common.AppCard
+import app.chevino.ui.common.AppChip
+import app.chevino.ui.common.AppTextButton
+import app.chevino.ui.common.AppTextField
+import app.chevino.ui.common.Glyph
 import app.chevino.ui.common.wineTypeLabel
-import app.chevino.ui.theme.Px
+import app.chevino.ui.theme.Tokens
 
 /**
  * Campi di un vino, usati sia in "Modifica vino" sia nella conferma dopo la scansione.
@@ -51,23 +51,23 @@ fun WineForm(
     grouped: Boolean = false,
 ) {
     val nameError = showErrors && !draft.isValid
-    val fieldBg = if (grouped) Color.White else Px.Paper
+    val fieldBg = if (grouped) Tokens.Field else Tokens.Surface
     Column(modifier, verticalArrangement = Arrangement.spacedBy(if (grouped) 20.dp else 12.dp)) {
         FormGroup(stringResource(R.string.scan_rd_group_identity), grouped) {
             Field(draft.producer, { v -> onChange { it.copy(producer = v) } }, R.string.wine_producer, fieldBg, isError = nameError)
             if (onSwapProducerName != null) {
-                PixelTextButton(
+                AppTextButton(
                     stringResource(R.string.scan_swap_producer_name), onClick = onSwapProducerName,
-                    icon = PxIcon.Swap, modifier = Modifier.offset(y = (-8).dp),
+                    icon = Glyph.Swap, modifier = Modifier.offset(y = (-8).dp),
                 )
             }
             Field(draft.name, { v -> onChange { it.copy(name = v) } }, R.string.wine_name, fieldBg, isError = nameError)
             if (nameError) {
-                Text(stringResource(R.string.wine_need_name), style = Px.Secondary.copy(color = Px.Error))
+                Text(stringResource(R.string.wine_need_name), style = Tokens.Secondary.copy(color = Tokens.Error))
             }
             Field(draft.denomination, { v -> onChange { it.copy(denomination = v) } }, R.string.wine_denomination, fieldBg)
             if (year != null) {
-                PixelTextField(
+                AppTextField(
                     value = year,
                     onValueChange = onYearChange,
                     label = stringResource(R.string.wine_first_vintage),
@@ -81,10 +81,10 @@ fun WineForm(
         }
 
         FormGroup(stringResource(R.string.wine_type), grouped) {
-            if (!grouped) CapsText(stringResource(R.string.wine_type), color = Px.Ink)
+            if (!grouped) CapsText(stringResource(R.string.wine_type), color = Tokens.Ink)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 WineType.entries.forEach { t ->
-                    PixelChip(
+                    AppChip(
                         text = wineTypeLabel(t),
                         selected = draft.type == t,
                         onClick = { onChange { it.copy(type = if (it.type == t) null else t) } },
@@ -102,7 +102,7 @@ fun WineForm(
         }
 
         FormGroup(stringResource(R.string.wine_notes), grouped) {
-            PixelTextField(
+            AppTextField(
                 value = draft.notes,
                 onValueChange = { v -> onChange { it.copy(notes = v) } },
                 label = stringResource(R.string.wine_notes),
@@ -120,8 +120,8 @@ fun WineForm(
 @Composable
 private fun FormGroup(title: String, grouped: Boolean, content: @Composable ColumnScope.() -> Unit) {
     if (grouped) {
-        PixelCard(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text(title, style = Px.Section.copy(fontSize = 18.sp, lineHeight = 22.sp))
+        AppCard(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text(title, style = Tokens.Section.copy(fontSize = 18.sp, lineHeight = 22.sp))
             content()
         }
     } else {
@@ -131,7 +131,7 @@ private fun FormGroup(title: String, grouped: Boolean, content: @Composable Colu
 
 @Composable
 private fun Field(value: String, onChange: (String) -> Unit, label: Int, background: Color, modifier: Modifier = Modifier, isError: Boolean = false) {
-    PixelTextField(
+    AppTextField(
         value = value,
         onValueChange = onChange,
         label = stringResource(label),

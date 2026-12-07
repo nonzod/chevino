@@ -19,6 +19,7 @@
     <string name="coming_soon">Coming soon</string>
 
     <string name="more_profile">Profile</string>
+    <string name="more_theme">Look</string>
     <string name="more_sync">Find a friend</string>
     <string name="more_stats">Statistics</string>
     <string name="more_backup">Backup and restore</string>
@@ -30,6 +31,12 @@
     <string name="profile_saved">Name updated</string>
     <string name="profile_id">Your unique ID</string>
     <string name="profile_id_help">Generated randomly on this phone. It identifies you as the author of your tastings when you sync with friends and never changes.</string>
+    <string name="theme_title">Look</string>
+    <string name="theme_choose">App theme</string>
+    <string name="theme_pixel">Pixel</string>
+    <string name="theme_pixel_desc">Elegant pixel art: bordeaux, cream and gold.</string>
+    <string name="theme_classic">Classic</string>
+    <string name="theme_classic_desc">Wine-label style: ivory, bordeaux and gold rules.</string>
     <string name="back">Back</string>
     <string name="wines_search_hint">Search producer, wine, grape…</string>
     <string name="wines_no_results">No wines match your search.</string>

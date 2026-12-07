@@ -49,26 +49,26 @@ import app.chevino.ui.common.CapsText
 import app.chevino.ui.common.ConfirmDialog
 import app.chevino.ui.common.InfoCard
 import app.chevino.ui.common.Ornament
-import app.chevino.ui.common.PixelButton
-import app.chevino.ui.common.PixelCard
-import app.chevino.ui.common.PixelChip
-import app.chevino.ui.common.PixelDropdownMenu
-import app.chevino.ui.common.PixelIcon
-import app.chevino.ui.common.PixelIconButton
-import app.chevino.ui.common.PixelMenuItem
-import app.chevino.ui.common.PixelSnackbarHost
-import app.chevino.ui.common.PixelSwitch
-import app.chevino.ui.common.PixelTextButton
-import app.chevino.ui.common.PixelTextField
-import app.chevino.ui.common.PixelTopBar
-import app.chevino.ui.common.PxIcon
+import app.chevino.ui.common.AppButton
+import app.chevino.ui.common.AppCard
+import app.chevino.ui.common.AppChip
+import app.chevino.ui.common.AppDropdownMenu
+import app.chevino.ui.common.GlyphIcon
+import app.chevino.ui.common.AppIconButton
+import app.chevino.ui.common.AppMenuItem
+import app.chevino.ui.common.AppSnackbarHost
+import app.chevino.ui.common.AppSwitch
+import app.chevino.ui.common.AppTextButton
+import app.chevino.ui.common.AppTextField
+import app.chevino.ui.common.AppTopBar
+import app.chevino.ui.common.Glyph
 import app.chevino.ui.common.RatingBar
 import app.chevino.ui.common.YearDialog
-import app.chevino.ui.common.dither
+import app.chevino.ui.common.texture
 import app.chevino.ui.common.isItalian
-import app.chevino.ui.common.pixelFrame
+import app.chevino.ui.common.frame
 import app.chevino.ui.common.yearLabel
-import app.chevino.ui.theme.Px
+import app.chevino.ui.theme.Tokens
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -90,18 +90,18 @@ fun TastingEditScreen(
     }
 
     Scaffold(
-        containerColor = Px.Cream,
+        containerColor = Tokens.Background,
         topBar = {
-            PixelTopBar(
+            AppTopBar(
                 title = stringResource(if (f.isNew) R.string.tasting_new_title else R.string.tasting_edit_title),
                 onBack = onBack,
                 backDescription = stringResource(R.string.back),
                 actions = {
                     if (!f.readOnly && !f.isNew) {
-                        PixelIconButton(PxIcon.Trash, stringResource(R.string.delete), { confirmDelete = true })
+                        AppIconButton(Glyph.Trash, stringResource(R.string.delete), { confirmDelete = true })
                     }
                     if (!f.readOnly) {
-                        PixelButton(
+                        AppButton(
                             text = stringResource(R.string.save),
                             onClick = { viewModel.save(onBack) },
                             enabled = f.loaded && !f.saving,
@@ -111,7 +111,7 @@ fun TastingEditScreen(
                 },
             )
         },
-        snackbarHost = { PixelSnackbarHost(snackbar) },
+        snackbarHost = { AppSnackbarHost(snackbar) },
     ) { padding ->
         if (!f.loaded) return@Scaffold
         Column(
@@ -124,7 +124,7 @@ fun TastingEditScreen(
         ) {
             if (f.readOnly) {
                 InfoCard(
-                    PxIcon.Lock,
+                    Glyph.Lock,
                     stringResource(R.string.tasting_read_only, f.authorName ?: stringResource(R.string.author_unknown)),
                 )
             }
@@ -160,18 +160,18 @@ fun TastingEditScreen(
 
             Ornament()
 
-            PixelTextField(
+            AppTextField(
                 value = f.review,
                 onValueChange = viewModel::setReview,
                 label = stringResource(R.string.tasting_review),
                 readOnly = f.readOnly,
                 singleLine = false,
                 minLines = 4,
-                textStyle = Px.Review.copy(fontSize = 16.sp, lineHeight = 24.sp),
+                textStyle = Tokens.Review.copy(fontSize = 16.sp, lineHeight = 24.sp),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth(),
             )
-            PixelTextField(
+            AppTextField(
                 value = f.place,
                 onValueChange = viewModel::setPlace,
                 label = stringResource(R.string.tasting_place),
@@ -198,18 +198,18 @@ private fun RatingPanel(rating: app.chevino.core.model.Rating, readOnly: Boolean
         Modifier
             .padding(end = 4.dp, bottom = 4.dp)
             .fillMaxWidth()
-            .pixelFrame(Px.BordeauxDark, shadow = 4.dp)
-            .dither(Px.GoldLight.copy(alpha = 0.18f))
+            .frame(Tokens.PrimaryDark, shadow = 4.dp)
+            .texture(Tokens.AccentOnDark.copy(alpha = 0.18f))
             .padding(horizontal = 12.dp, vertical = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         CapsText(
             stringResource(if (readOnly) R.string.tasting_rating else R.string.detail_rating_hint),
-            color = Px.CreamDim,
-            style = Px.Caps.copy(letterSpacing = 0.09.em),
+            color = Tokens.OnDarkMuted,
+            style = Tokens.Caps.copy(letterSpacing = 0.09.em),
         )
-        Box(Modifier.pixelFrame(Px.Cream).padding(horizontal = 10.dp, vertical = 8.dp)) {
+        Box(Modifier.frame(Tokens.Background).padding(horizontal = 10.dp, vertical = 8.dp)) {
             RatingBar(rating, onChange = onChange, starSize = 36.dp)
         }
     }
@@ -226,8 +226,8 @@ private fun FieldBox(
     content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        CapsText(label, color = if (isError) Px.Error else Px.Ink)
-        var m = Modifier.fillMaxWidth().pixelFrame(Px.Paper, border = if (isError) Px.Error else Px.Ink)
+        CapsText(label, color = if (isError) Tokens.Error else Tokens.Ink)
+        var m = Modifier.fillMaxWidth().frame(Tokens.Surface, border = if (isError) Tokens.Error else Tokens.Outline)
         if (onClick != null) m = m.clickable(onClick = onClick)
         Row(
             m.heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 6.dp),
@@ -235,7 +235,7 @@ private fun FieldBox(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             content = content,
         )
-        if (errorText != null) Text(errorText, style = Px.Secondary.copy(color = Px.Error))
+        if (errorText != null) Text(errorText, style = Tokens.Secondary.copy(color = Tokens.Error))
     }
 }
 
@@ -256,19 +256,19 @@ private fun VintageSelector(state: TastingEditUiState, viewModel: TastingEditVie
         ) {
             Text(
                 current?.let { yearLabel(it.year) } ?: "",
-                style = Px.ItemTitle,
+                style = Tokens.ItemTitle,
                 maxLines = 1,
                 modifier = Modifier.weight(1f),
             )
-            if (!f.readOnly) PixelIcon(PxIcon.ChevDown, null, size = 12.dp, tint = Px.Ink)
+            if (!f.readOnly) GlyphIcon(Glyph.ChevDown, null, size = 12.dp, tint = Tokens.Ink)
         }
-        PixelDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        AppDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             state.vintages.forEach { v ->
-                PixelMenuItem(yearLabel(v.year), onClick = { viewModel.setVintage(v.id); expanded = false })
+                AppMenuItem(yearLabel(v.year), onClick = { viewModel.setVintage(v.id); expanded = false })
             }
-            PixelMenuItem(
+            AppMenuItem(
                 stringResource(R.string.tasting_new_vintage),
-                icon = PxIcon.Plus,
+                icon = Glyph.Plus,
                 onClick = { expanded = false; showYearDialog = true },
             )
         }
@@ -284,22 +284,22 @@ private fun BottleSection(state: TastingEditUiState, viewModel: TastingEditViewM
     val f = state.form
     val options = state.cellarOptions
     val selectedId = options.firstOrNull { it.cellar.id == f.bottleCellarId }?.cellar?.id ?: options.firstOrNull()?.cellar?.id
-    PixelCard(Modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(14.dp)) {
+    AppCard(Modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PixelIcon(PxIcon.Bottle, null, tint = Px.Bordeaux)
-            Text(stringResource(R.string.tasting_from_cellar), style = Px.Body, modifier = Modifier.weight(1f))
-            PixelSwitch(
+            GlyphIcon(Glyph.Bottle, null, tint = Tokens.Primary)
+            Text(stringResource(R.string.tasting_from_cellar), style = Tokens.Body, modifier = Modifier.weight(1f))
+            AppSwitch(
                 checked = f.takeBottle && options.isNotEmpty(),
                 enabled = options.isNotEmpty(),
                 onCheckedChange = viewModel::setTakeBottle,
             )
         }
         if (options.isEmpty()) {
-            Text(stringResource(R.string.tasting_from_cellar_none), style = Px.Secondary)
+            Text(stringResource(R.string.tasting_from_cellar_none), style = Tokens.Secondary)
         } else if (f.takeBottle && options.size > 1) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 options.forEach { o ->
-                    PixelChip(
+                    AppChip(
                         text = "${o.cellar.name} (${o.available})",
                         selected = o.cellar.id == selectedId,
                         onClick = { viewModel.setBottleCellar(o.cellar.id) },
@@ -320,8 +320,8 @@ private fun DateField(date: LocalDate, enabled: Boolean, onChange: (LocalDate) -
         modifier = modifier,
         onClick = if (enabled) ({ open = true }) else null,
     ) {
-        Text(text, style = Px.BodySmall.copy(fontSize = 15.sp, lineHeight = 18.sp), maxLines = 2, modifier = Modifier.weight(1f))
-        PixelIcon(PxIcon.Calendar, null, size = 12.dp, tint = Px.Bordeaux)
+        Text(text, style = Tokens.BodySmall.copy(fontSize = 15.sp, lineHeight = 18.sp), maxLines = 2, modifier = Modifier.weight(1f))
+        GlyphIcon(Glyph.Calendar, null, size = 12.dp, tint = Tokens.Primary)
     }
     if (open) {
         val pickerState = rememberDatePickerState(
@@ -330,14 +330,14 @@ private fun DateField(date: LocalDate, enabled: Boolean, onChange: (LocalDate) -
         DatePickerDialog(
             onDismissRequest = { open = false },
             confirmButton = {
-                PixelTextButton(stringResource(R.string.ok), onClick = {
+                AppTextButton(stringResource(R.string.ok), onClick = {
                     pickerState.selectedDateMillis?.let {
                         onChange(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate())
                     }
                     open = false
                 })
             },
-            dismissButton = { PixelTextButton(stringResource(R.string.cancel), onClick = { open = false }) },
+            dismissButton = { AppTextButton(stringResource(R.string.cancel), onClick = { open = false }) },
         ) { DatePicker(pickerState) }
     }
 }
@@ -367,11 +367,11 @@ private fun DescriptorSection(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(title, style = Px.TitleBar)
+        Text(title, style = Tokens.TitleBar)
         if (chosen.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 chosen.forEach { d ->
-                    PixelChip(
+                    AppChip(
                         text = if (italian) d.labelIt else d.labelEn,
                         selected = true,
                         enabled = !readOnly,
@@ -392,23 +392,23 @@ private fun DescriptorSection(
                         Row(
                             Modifier
                                 .weight(1f)
-                                .pixelFrame(if (isOpen) Px.Sand else Px.Paper)
+                                .frame(if (isOpen) Tokens.SurfaceAlt else Tokens.Surface)
                                 .clickable { openKey = if (isOpen) null else g.category.key }
                                 .heightIn(min = 44.dp)
                                 .padding(horizontal = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            Text(labelOf(g), style = Px.BodySmall, modifier = Modifier.weight(1f), maxLines = 2)
+                            Text(labelOf(g), style = Tokens.BodySmall, modifier = Modifier.weight(1f), maxLines = 2)
                             if (count > 0) {
                                 Box(
-                                    Modifier.widthIn(min = 20.dp).heightIn(min = 20.dp).pixelFrame(Px.Bordeaux, border = androidx.compose.ui.graphics.Color.Transparent),
+                                    Modifier.widthIn(min = 20.dp).heightIn(min = 20.dp).frame(Tokens.Primary, border = androidx.compose.ui.graphics.Color.Transparent),
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    Text("$count", style = Px.Caps.copy(fontSize = 10.sp, color = Px.Paper, textAlign = TextAlign.Center))
+                                    Text("$count", style = Tokens.Caps.copy(fontSize = 10.sp, color = Tokens.OnPrimary, textAlign = TextAlign.Center))
                                 }
                             }
-                            PixelIcon(if (isOpen) PxIcon.ChevUp else PxIcon.ChevDown, null, size = 12.dp, tint = Px.Ink)
+                            GlyphIcon(if (isOpen) Glyph.ChevUp else Glyph.ChevDown, null, size = 12.dp, tint = Tokens.Ink)
                         }
                     }
                     if (row.size == 1) Spacer(Modifier.weight(1f))
@@ -417,13 +417,13 @@ private fun DescriptorSection(
         }
         groups.firstOrNull { it.category.key == openKey }?.let { g ->
             Column(
-                Modifier.fillMaxWidth().pixelFrame(Px.Sand).padding(12.dp),
+                Modifier.fillMaxWidth().frame(Tokens.SurfaceAlt).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                CapsText(labelOf(g), color = Px.Ink)
+                CapsText(labelOf(g), color = Tokens.Ink)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     g.items.forEach { d ->
-                        PixelChip(
+                        AppChip(
                             text = if (italian) d.labelIt else d.labelEn,
                             selected = d.id in selected,
                             onClick = { onToggle(d.id) },
@@ -434,7 +434,7 @@ private fun DescriptorSection(
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            PixelTextField(
+            AppTextField(
                 value = custom,
                 onValueChange = { custom = it.take(40) },
                 placeholder = stringResource(R.string.tasting_custom_tag),
@@ -442,8 +442,8 @@ private fun DescriptorSection(
                 keyboardActions = KeyboardActions(onDone = { onAddCustom(kind, custom); custom = "" }),
                 modifier = Modifier.weight(1f),
             )
-            PixelIconButton(
-                PxIcon.Plus,
+            AppIconButton(
+                Glyph.Plus,
                 stringResource(R.string.tasting_custom_tag),
                 onClick = { onAddCustom(kind, custom); custom = "" },
                 enabled = custom.isNotBlank(),

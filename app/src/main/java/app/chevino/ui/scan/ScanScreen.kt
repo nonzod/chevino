@@ -1,5 +1,8 @@
 package app.chevino.ui.scan
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import app.chevino.ui.common.dashedFrame
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -61,24 +64,24 @@ import app.chevino.core.data.db.WineEntity
 import app.chevino.core.recognition.RecognitionResult
 import app.chevino.ui.common.CameraHint
 import app.chevino.ui.common.CameraPreview
-import app.chevino.ui.common.DottedDivider
+import app.chevino.ui.common.AppDivider
 import app.chevino.ui.common.InfoCard
 import app.chevino.ui.common.Ornament
-import app.chevino.ui.common.PixelButton
-import app.chevino.ui.common.PixelButtonStyle
-import app.chevino.ui.common.PixelCard
-import app.chevino.ui.common.PixelIcon
-import app.chevino.ui.common.PixelIconButton
-import app.chevino.ui.common.PixelRadio
-import app.chevino.ui.common.PixelTextField
-import app.chevino.ui.common.PixelTopBar
-import app.chevino.ui.common.PxIcon
+import app.chevino.ui.common.AppButton
+import app.chevino.ui.common.AppButtonStyle
+import app.chevino.ui.common.AppCard
+import app.chevino.ui.common.GlyphIcon
+import app.chevino.ui.common.AppIconButton
+import app.chevino.ui.common.AppRadio
+import app.chevino.ui.common.AppTextField
+import app.chevino.ui.common.AppTopBar
+import app.chevino.ui.common.Glyph
 import app.chevino.ui.common.SegmentedProgress
 import app.chevino.ui.common.ViewfinderCorners
 import app.chevino.ui.common.WithCameraPermission
-import app.chevino.ui.common.dither
-import app.chevino.ui.common.pixelFrame
-import app.chevino.ui.theme.Px
+import app.chevino.ui.common.texture
+import app.chevino.ui.common.frame
+import app.chevino.ui.theme.Tokens
 import app.chevino.ui.wine.WineForm
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
@@ -108,9 +111,9 @@ fun ScanScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     Scaffold(
-        containerColor = if (state.step == ScanStep.Capture) Px.Night else Px.Cream,
+        containerColor = if (state.step == ScanStep.Capture) Tokens.Night else Tokens.Background,
         topBar = {
-            PixelTopBar(
+            AppTopBar(
                 title = stringResource(if (state.step == ScanStep.Review) R.string.scan_review_title else R.string.scan_title),
                 onBack = onBack,
                 dark = state.step == ScanStep.Capture,
@@ -118,15 +121,15 @@ fun ScanScreen(
                 actions = {
                     when (state.step) {
                         ScanStep.Capture -> Text(
-                            stringResource(R.string.scan_manual).uppercase(),
-                            style = Px.Caps.copy(color = Px.GoldLight),
+                            Tokens.label(stringResource(R.string.scan_manual)),
+                            style = Tokens.Caps.copy(color = Tokens.AccentOnDark),
                             modifier = Modifier
                                 .clickable(role = Role.Button, onClick = onManual)
                                 .heightIn(min = 44.dp)
                                 .padding(horizontal = 4.dp)
                                 .wrapContentHeight(Alignment.CenterVertically),
                         )
-                        ScanStep.Review -> PixelButton(
+                        ScanStep.Review -> AppButton(
                             stringResource(R.string.save), onClick = { viewModel.save(onSaved) },
                             enabled = !state.saving, height = 44.dp,
                         )
@@ -166,24 +169,24 @@ private fun AnalyzingStep(state: ScanUiState, viewModel: ScanViewModel, modifier
                 Modifier
                     .padding(end = 6.dp, bottom = 6.dp)
                     .size(168.dp)
-                    .pixelFrame(Px.BordeauxDark, shadow = 6.dp)
-                    .dither(Px.GoldLight.copy(alpha = 0.25f)),
+                    .frame(Tokens.PrimaryDark, shadow = 6.dp)
+                    .texture(Tokens.AccentOnDark.copy(alpha = 0.25f)),
                 contentAlignment = Alignment.Center,
             ) {
-                PixelIcon(PxIcon.Glass, null, size = 96.dp, tint = Px.GoldLight)
-                PixelIcon(PxIcon.Sparkle, null, Modifier.align(Alignment.TopEnd).padding(14.dp), tint = Px.Cream)
+                GlyphIcon(Glyph.Glass, null, size = 96.dp, tint = Tokens.AccentOnDark)
+                GlyphIcon(Glyph.Sparkle, null, Modifier.align(Alignment.TopEnd).padding(14.dp), tint = Tokens.OnDark)
             }
             SegmentedProgress(total = 8, filled = filled, modifier = Modifier.width(240.dp))
             Text(
                 stringResource(R.string.scan_analyzing),
-                style = Px.Section.copy(fontSize = 24.sp, lineHeight = 29.sp, textAlign = TextAlign.Center),
+                style = Tokens.Section.copy(fontSize = 24.sp, lineHeight = 29.sp, textAlign = TextAlign.Center),
             )
             if (state.aiMayRun) {
                 Text(
                     stringResource(R.string.scan_ai_wait),
-                    style = Px.Body.copy(fontSize = 15.sp, lineHeight = 22.sp, color = Px.Muted, textAlign = TextAlign.Center),
+                    style = Tokens.Body.copy(fontSize = 15.sp, lineHeight = 22.sp, color = Tokens.Muted, textAlign = TextAlign.Center),
                 )
-                PixelButton(stringResource(R.string.cancel), onClick = viewModel::cancelAnalysis, style = PixelButtonStyle.Ghost)
+                AppButton(stringResource(R.string.cancel), onClick = viewModel::cancelAnalysis, style = AppButtonStyle.Ghost)
             }
         }
     }
@@ -209,7 +212,7 @@ private fun CaptureStep(state: ScanUiState, viewModel: ScanViewModel, modifier: 
             )
             ViewfinderCorners(Modifier.align(Alignment.Center).size(width = 230.dp, height = 300.dp))
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(ShotDark.copy(alpha = 0.85f))) {
-                Box(Modifier.fillMaxWidth().height(2.dp).background(Px.Gold))
+                Box(Modifier.fillMaxWidth().height(2.dp).background(Tokens.Accent))
                 Column(
                     Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -217,33 +220,29 @@ private fun CaptureStep(state: ScanUiState, viewModel: ScanViewModel, modifier: 
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         state.shots.forEachIndexed { i, uri -> ShotThumb(uri, i, onRemove = { viewModel.removeShot(i) }) }
                         Box(
-                            Modifier.size(64.dp).drawBehind {
-                                drawRect(
-                                    Px.Cream.copy(alpha = 0.4f),
-                                    style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))),
-                                )
-                            },
+                            Modifier.size(64.dp).dashedFrame(Tokens.OnDark.copy(alpha = 0.4f), dash = 6.dp, gap = 4.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 "${state.shots.size} / ${ScanViewModel.MAX_SHOTS}",
-                                style = Px.Caps.copy(color = Px.Cream.copy(alpha = 0.7f), fontSize = 10.sp),
+                                style = Tokens.Caps.copy(color = Tokens.OnDark.copy(alpha = 0.7f), fontSize = 10.sp),
                             )
                         }
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        PixelIconButton(
-                            PxIcon.Gallery, stringResource(R.string.photo_gallery),
+                        AppIconButton(
+                            Glyph.Gallery, stringResource(R.string.photo_gallery),
                             onClick = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                            background = Color(0xFF2A1218), tint = Px.Cream, border = Px.GoldLight, shadow = 0.dp,
+                            background = Tokens.NightRaised, tint = Tokens.OnDark, border = Tokens.AccentOnDark, shadow = 0.dp,
                         )
-                        // Pulsante di scatto: ottagono a gradini, crema dentro oro
+                        // Pulsante di scatto: ottagono a gradini (pixel) o cerchio, chiaro dentro oro
+                        val shotShape = if (Tokens.shapes.blocky) StepShape else CircleShape
                         val shootLabel = stringResource(R.string.scan_shoot)
                         Box(
                             Modifier
                                 .size(76.dp)
-                                .clip(StepShape)
-                                .background(if (canShoot) Px.GoldLight else Px.GoldLight.copy(alpha = 0.4f))
+                                .clip(shotShape)
+                                .background(if (canShoot) Tokens.AccentOnDark else Tokens.AccentOnDark.copy(alpha = 0.4f))
                                 .clickable(enabled = canShoot, role = Role.Button, onClickLabel = shootLabel) {
                                     val file = viewModel.newShotFile()
                                     imageCapture.takePicture(
@@ -261,11 +260,11 @@ private fun CaptureStep(state: ScanUiState, viewModel: ScanViewModel, modifier: 
                                 },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Box(Modifier.size(60.dp).clip(StepShape).background(Px.Cream))
+                            Box(Modifier.size(60.dp).clip(shotShape).background(Tokens.Background))
                         }
-                        PixelButton(
+                        AppButton(
                             stringResource(R.string.scan_done), onClick = viewModel::analyze,
-                            style = PixelButtonStyle.Gold, enabled = state.shots.isNotEmpty(), shadow = 0.dp,
+                            style = AppButtonStyle.Gold, enabled = state.shots.isNotEmpty(), shadow = 0.dp,
                         )
                     }
                 }
@@ -278,7 +277,7 @@ private fun CaptureStep(state: ScanUiState, viewModel: ScanViewModel, modifier: 
 private fun ShotThumb(uri: Uri, index: Int, onRemove: () -> Unit) {
     val label = stringResource(if (index == 0) R.string.scan_front else R.string.scan_back)
     Box(Modifier.size(64.dp)) {
-        Box(Modifier.fillMaxSize().pixelFrame(Px.Bordeaux, border = Px.Cream)) {
+        Box(Modifier.fillMaxSize().frame(Tokens.Primary, border = Tokens.OnDark)) {
             AsyncImage(
                 model = uri,
                 contentDescription = label,
@@ -286,9 +285,9 @@ private fun ShotThumb(uri: Uri, index: Int, onRemove: () -> Unit) {
                 modifier = Modifier.fillMaxSize().padding(2.dp),
             )
             Text(
-                label.uppercase(),
-                style = Px.Caps.copy(color = Px.Cream, fontSize = 9.sp, lineHeight = 11.sp),
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp).background(ShotDark).padding(horizontal = 4.dp, vertical = 1.dp),
+                Tokens.label(label),
+                style = Tokens.Caps.copy(color = Tokens.OnDark, fontSize = 9.sp, lineHeight = 11.sp),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp).background(ShotDark, RoundedCornerShape(Tokens.shapes.smallCorner / 2)).padding(horizontal = 4.dp, vertical = 1.dp),
             )
         }
         // La X sporge dall'angolo; l'area toccabile è più grande del riquadro visibile (24 dp).
@@ -297,8 +296,8 @@ private fun ShotThumb(uri: Uri, index: Int, onRemove: () -> Unit) {
                 .clickable(role = Role.Button, onClickLabel = stringResource(R.string.scan_remove_photo), onClick = onRemove),
             contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.size(24.dp).pixelFrame(ShotDark, border = Px.Cream), contentAlignment = Alignment.Center) {
-                PixelIcon(PxIcon.Close, stringResource(R.string.scan_remove_photo), size = 12.dp, tint = Px.Cream)
+            Box(Modifier.size(24.dp).frame(ShotDark, border = Tokens.OnDark), contentAlignment = Alignment.Center) {
+                GlyphIcon(Glyph.Close, stringResource(R.string.scan_remove_photo), size = 12.dp, tint = Tokens.OnDark)
             }
         }
     }
@@ -314,33 +313,33 @@ private fun ReviewStep(state: ScanUiState, viewModel: ScanViewModel, modifier: M
             state.shots.forEach { uri ->
                 AsyncImage(
                     model = uri, contentDescription = null, contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(72.dp).pixelFrame(Px.Sand).padding(2.dp),
+                    modifier = Modifier.size(72.dp).frame(Tokens.SurfaceAlt).padding(2.dp),
                 )
             }
             Spacer(Modifier.weight(1f))
             Text(
-                stringResource(R.string.scan_retake).uppercase(),
-                style = Px.Caps.copy(color = Px.Bordeaux),
+                Tokens.label(stringResource(R.string.scan_retake)),
+                style = Tokens.Caps.copy(color = Tokens.Primary),
                 modifier = Modifier.clickable(role = Role.Button, onClick = viewModel::retake).heightIn(min = 44.dp).padding(horizontal = 4.dp).wrapContentHeight(Alignment.CenterVertically),
             )
         }
 
         if (state.source == RecognitionResult.Source.AI) {
-            InfoCard(PxIcon.Sparkle, stringResource(R.string.scan_ai_used))
+            InfoCard(Glyph.Sparkle, stringResource(R.string.scan_ai_used))
         } else if (state.lowConfidence) {
             InfoCard(
-                PxIcon.Alert,
+                Glyph.Alert,
                 stringResource(if (state.aiAvailable) R.string.scan_low_confidence else R.string.scan_low_confidence_no_ai),
             )
         }
 
         if (state.matches.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(R.string.scan_matches), style = Px.Section)
-                PixelCard(contentPadding = PaddingValues(0.dp), verticalArrangement = Arrangement.Top) {
+                Text(stringResource(R.string.scan_matches), style = Tokens.Section)
+                AppCard(contentPadding = PaddingValues(0.dp), verticalArrangement = Arrangement.Top) {
                     state.matches.forEach { w ->
                         MatchRow(w, selected = state.selectedMatchId == w.id) { viewModel.selectMatch(w.id) }
-                        DottedDivider()
+                        AppDivider()
                     }
                     MatchRow(null, selected = state.selectedMatchId == null) { viewModel.selectMatch(null) }
                 }
@@ -349,8 +348,8 @@ private fun ReviewStep(state: ScanUiState, viewModel: ScanViewModel, modifier: M
 
         val match = state.selectedMatch
         if (match != null) {
-            Text(stringResource(R.string.scan_add_to, match.name.ifBlank { match.producer }), style = Px.Body)
-            PixelTextField(
+            Text(stringResource(R.string.scan_add_to, match.name.ifBlank { match.producer }), style = Tokens.Body)
+            AppTextField(
                 value = state.year,
                 onValueChange = viewModel::onYearChange,
                 label = stringResource(R.string.wine_first_vintage),
@@ -361,7 +360,7 @@ private fun ReviewStep(state: ScanUiState, viewModel: ScanViewModel, modifier: M
         } else {
             if (state.aiAvailable) AiValidation(state, viewModel)
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.scan_rd_wine_section), style = Px.Section)
+                Text(stringResource(R.string.scan_rd_wine_section), style = Tokens.Section)
                 WineForm(
                     draft = state.draft,
                     onChange = viewModel::updateDraft,
@@ -384,15 +383,15 @@ private fun MatchRow(wine: WineEntity?, selected: Boolean, onClick: () -> Unit) 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        PixelRadio(selected, onClick = null)
+        AppRadio(selected, onClick = null)
         if (wine == null) {
-            Text(stringResource(R.string.scan_new_wine), style = Px.Body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
+            Text(stringResource(R.string.scan_new_wine), style = Tokens.Body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
         } else {
             Column {
-                Text(wine.name.ifBlank { wine.producer }, style = Px.ItemTitle.copy(fontSize = 17.sp))
+                Text(wine.name.ifBlank { wine.producer }, style = Tokens.ItemTitle.copy(fontSize = 17.sp))
                 val sub = listOf(wine.producer.takeIf { wine.name.isNotBlank() }.orEmpty(), wine.denomination)
                     .filter { it.isNotBlank() }.joinToString(" · ")
-                if (sub.isNotEmpty()) Text(sub, style = Px.Secondary)
+                if (sub.isNotEmpty()) Text(sub, style = Tokens.Secondary)
             }
         }
     }

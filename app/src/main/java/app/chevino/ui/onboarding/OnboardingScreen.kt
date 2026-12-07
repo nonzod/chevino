@@ -38,12 +38,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chevino.R
 import app.chevino.ui.common.CapsText
 import app.chevino.ui.common.Ornament
-import app.chevino.ui.common.PixelButton
-import app.chevino.ui.common.PixelIcon
-import app.chevino.ui.common.PixelTextField
-import app.chevino.ui.common.PxIcon
-import app.chevino.ui.common.dither
-import app.chevino.ui.theme.Px
+import app.chevino.ui.common.AppButton
+import app.chevino.ui.common.GlyphIcon
+import app.chevino.ui.common.AppTextField
+import app.chevino.ui.common.Glyph
+import app.chevino.ui.common.texture
+import app.chevino.ui.theme.Tokens
 
 @Composable
 fun OnboardingScreen(
@@ -55,7 +55,7 @@ fun OnboardingScreen(
     Column(
         Modifier
             .fillMaxSize()
-            .background(Px.Cream)
+            .background(Tokens.Background)
             .imePadding()
             .verticalScroll(rememberScrollState()),
     ) {
@@ -63,25 +63,25 @@ fun OnboardingScreen(
         Box(
             Modifier
                 .fillMaxWidth()
-                .background(Px.BordeauxDark)
-                .dither(Px.GoldLight.copy(alpha = 0.22f), step = 6.dp)
+                .background(Tokens.PrimaryDark)
+                .texture(Tokens.AccentOnDark.copy(alpha = 0.22f), step = 6.dp)
                 .statusBarsPadding()
                 .height(270.dp),
         ) {
-            PixelIcon(PxIcon.Grape, null, Modifier.align(Alignment.TopStart).padding(start = 24.dp, top = 28.dp), size = 36.dp, tint = Px.GoldLight)
-            PixelIcon(PxIcon.Sparkle, null, Modifier.align(Alignment.TopEnd).padding(end = 28.dp, top = 56.dp), size = 24.dp, tint = Px.TypeRosato)
+            GlyphIcon(Glyph.Grape, null, Modifier.align(Alignment.TopStart).padding(start = 24.dp, top = 28.dp), size = 36.dp, tint = Tokens.AccentOnDark)
+            GlyphIcon(Glyph.Sparkle, null, Modifier.align(Alignment.TopEnd).padding(end = 28.dp, top = 56.dp), size = 24.dp, tint = Tokens.wineType(app.chevino.core.model.WineType.ROSATO).top)
             Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                PixelIcon(PxIcon.Bottle, null, size = 96.dp, tint = Px.Cream)
-                PixelIcon(PxIcon.Glass, null, size = 72.dp, tint = Px.GoldLight)
+                GlyphIcon(Glyph.Bottle, null, size = 96.dp, tint = Tokens.OnDark)
+                GlyphIcon(Glyph.Glass, null, size = 72.dp, tint = Tokens.AccentOnDark)
             }
             CapsText(
                 stringResource(R.string.home_onboarding_tagline),
                 Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp),
-                color = Px.CreamDim,
-                style = Px.Caps.copy(letterSpacing = 2.sp),
+                color = Tokens.OnDarkMuted,
+                style = Tokens.Caps.copy(letterSpacing = 2.sp),
             )
         }
-        Box(Modifier.fillMaxWidth().height(4.dp).background(Px.Gold))
+        Box(Modifier.fillMaxWidth().height(4.dp).background(Tokens.Accent))
 
         Column(
             Modifier
@@ -91,14 +91,14 @@ fun OnboardingScreen(
                 .padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            Text(stringResource(R.string.onboarding_title), style = Px.TitleLarge)
+            Text(stringResource(R.string.onboarding_title), style = Tokens.TitleLarge)
             Ornament(Modifier.width(96.dp))
-            Text(stringResource(R.string.onboarding_body), style = Px.Body)
-            PixelTextField(
+            Text(stringResource(R.string.onboarding_body), style = Tokens.Body)
+            AppTextField(
                 value = state.name,
                 onValueChange = viewModel::onNameChange,
                 label = stringResource(R.string.onboarding_name_label),
-                textStyle = Px.Body.copy(fontSize = 17.sp),
+                textStyle = Tokens.Body.copy(fontSize = 17.sp),
                 shadow = 3.dp,
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Words,
@@ -107,7 +107,7 @@ fun OnboardingScreen(
                 keyboardActions = KeyboardActions(onDone = { viewModel.submit(onDone) }),
                 modifier = Modifier.fillMaxWidth(),
             )
-            PixelButton(
+            AppButton(
                 text = stringResource(R.string.onboarding_continue),
                 onClick = { viewModel.submit(onDone) },
                 enabled = state.canContinue,
@@ -117,8 +117,8 @@ fun OnboardingScreen(
             )
             Spacer(Modifier.height(4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
-                PixelIcon(PxIcon.Lock, null, Modifier.padding(top = 2.dp), size = 12.dp, tint = Px.GoldText)
-                Text(stringResource(R.string.onboarding_privacy), style = Px.Secondary)
+                GlyphIcon(Glyph.Lock, null, Modifier.padding(top = 2.dp), size = 12.dp, tint = Tokens.AccentText)
+                Text(stringResource(R.string.onboarding_privacy), style = Tokens.Secondary)
             }
         }
     }

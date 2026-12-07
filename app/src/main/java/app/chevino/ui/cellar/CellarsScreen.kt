@@ -1,5 +1,6 @@
 package app.chevino.ui.cellar
 
+import app.chevino.ui.common.AppRule
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,17 +33,17 @@ import app.chevino.core.data.db.UserEntity
 import app.chevino.core.data.repo.CellarRepository
 import app.chevino.ui.common.CapsText
 import app.chevino.ui.common.ConfirmDialog
-import app.chevino.ui.common.PixelButton
-import app.chevino.ui.common.PixelCard
-import app.chevino.ui.common.PixelCheckbox
-import app.chevino.ui.common.PixelDialog
-import app.chevino.ui.common.PixelIcon
-import app.chevino.ui.common.PixelIconButton
-import app.chevino.ui.common.PixelTextField
-import app.chevino.ui.common.PixelTopBar
-import app.chevino.ui.common.PxIcon
-import app.chevino.ui.common.pixelFrame
-import app.chevino.ui.theme.Px
+import app.chevino.ui.common.AppButton
+import app.chevino.ui.common.AppCard
+import app.chevino.ui.common.AppCheckbox
+import app.chevino.ui.common.AppDialog
+import app.chevino.ui.common.GlyphIcon
+import app.chevino.ui.common.AppIconButton
+import app.chevino.ui.common.AppTextField
+import app.chevino.ui.common.AppTopBar
+import app.chevino.ui.common.Glyph
+import app.chevino.ui.common.frame
+import app.chevino.ui.theme.Tokens
 
 @Composable
 fun CellarsScreen(onBack: () -> Unit, viewModel: CellarsViewModel = hiltViewModel()) {
@@ -50,13 +51,13 @@ fun CellarsScreen(onBack: () -> Unit, viewModel: CellarsViewModel = hiltViewMode
     var creating by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
-        containerColor = Px.Cream,
-        topBar = { PixelTopBar(stringResource(R.string.cellars_title), onBack, backDescription = stringResource(R.string.back)) },
+        containerColor = Tokens.Background,
+        topBar = { AppTopBar(stringResource(R.string.cellars_title), onBack, backDescription = stringResource(R.string.back)) },
         floatingActionButton = {
-            PixelButton(
+            AppButton(
                 text = stringResource(R.string.cellar_new_shared),
                 onClick = { creating = true },
-                icon = PxIcon.Plus,
+                icon = Glyph.Plus,
                 height = 56.dp,
                 shadow = 4.dp,
                 modifier = Modifier.padding(end = 4.dp, bottom = 4.dp),
@@ -72,8 +73,8 @@ fun CellarsScreen(onBack: () -> Unit, viewModel: CellarsViewModel = hiltViewMode
             }
             item {
                 Row(Modifier.padding(end = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PixelIcon(PxIcon.Sparkle, null, Modifier.padding(top = 4.dp), size = 12.dp, tint = Px.GoldText)
-                    Text(stringResource(R.string.cellar_shared_help), style = Px.BodySmall.copy(color = Px.Muted))
+                    GlyphIcon(Glyph.Sparkle, null, Modifier.padding(top = 4.dp), size = 12.dp, tint = Tokens.AccentText)
+                    Text(stringResource(R.string.cellar_shared_help), style = Tokens.BodySmall.copy(color = Tokens.Muted))
                 }
             }
         }
@@ -96,41 +97,41 @@ private fun CellarCard(item: CellarItem, friends: List<UserEntity>, viewModel: C
     var deleting by rememberSaveable { mutableStateOf(false) }
     val memberIds = item.members.map { it.userId }.toSet()
 
-    PixelCard(contentPadding = PaddingValues(2.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+    AppCard(contentPadding = PaddingValues(2.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
         Row(
-            Modifier.fillMaxWidth().background(if (c.shared) Px.BordeauxDark else Px.Paper).padding(14.dp),
+            Modifier.fillMaxWidth().background(if (c.shared) Tokens.PrimaryDark else Tokens.Surface).padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(
-                Modifier.size(44.dp).pixelFrame(if (c.shared) Px.Bordeaux else Px.Cream, border = if (c.shared) Px.GoldLight else Px.Ink),
+                Modifier.size(44.dp).frame(if (c.shared) Tokens.Primary else Tokens.Background, border = if (c.shared) Tokens.AccentOnDark else Tokens.Outline),
                 contentAlignment = Alignment.Center,
             ) {
-                PixelIcon(if (c.shared) PxIcon.People else PxIcon.Lock, null, tint = if (c.shared) Px.GoldLight else Px.Bordeaux)
+                GlyphIcon(if (c.shared) Glyph.People else Glyph.Lock, null, tint = if (c.shared) Tokens.AccentOnDark else Tokens.Primary)
             }
             Column(Modifier.weight(1f)) {
-                Text(c.name, style = Px.ItemTitle.copy(fontSize = 19.sp, color = if (c.shared) Px.Cream else Px.Ink))
+                Text(c.name, style = Tokens.ItemTitle.copy(fontSize = 19.sp, color = if (c.shared) Tokens.OnDark else Tokens.Ink))
                 if (c.shared) {
-                    CapsText(stringResource(R.string.cellar_shared), color = Px.GoldLight)
+                    CapsText(stringResource(R.string.cellar_shared), color = Tokens.AccentOnDark)
                 } else {
-                    Text(stringResource(R.string.cellar_personal), style = Px.Secondary)
+                    Text(stringResource(R.string.cellar_personal), style = Tokens.Secondary)
                 }
             }
-            PixelIconButton(PxIcon.Edit, stringResource(R.string.cellar_rename), { renaming = true }, background = Px.Cream, shadow = 0.dp)
+            AppIconButton(Glyph.Edit, stringResource(R.string.cellar_rename), { renaming = true }, background = Tokens.Background, shadow = 0.dp)
             if (c.shared) {
-                PixelIconButton(PxIcon.Trash, stringResource(R.string.delete), { deleting = true }, background = Px.Cream, shadow = 0.dp)
+                AppIconButton(Glyph.Trash, stringResource(R.string.delete), { deleting = true }, background = Tokens.Background, shadow = 0.dp)
             }
         }
         if (c.shared) {
-            Box(Modifier.fillMaxWidth().height(2.dp).background(Px.Ink))
+            AppRule()
             Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                CapsText(stringResource(R.string.cellar_members), color = Px.Ink, modifier = Modifier.padding(bottom = 4.dp))
+                CapsText(stringResource(R.string.cellar_members), color = Tokens.Ink, modifier = Modifier.padding(bottom = 4.dp))
                 Row(Modifier.heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) { PixelIcon(PxIcon.Check, null, size = 12.dp, tint = Px.Bordeaux) }
-                    Text(stringResource(R.string.cellar_you), style = Px.Body)
+                    Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) { GlyphIcon(Glyph.Check, null, size = 12.dp, tint = Tokens.Primary) }
+                    Text(stringResource(R.string.cellar_you), style = Tokens.Body)
                 }
                 if (friends.isEmpty()) {
-                    Text(stringResource(R.string.cellar_no_friends), style = Px.Secondary)
+                    Text(stringResource(R.string.cellar_no_friends), style = Tokens.Secondary)
                 }
                 friends.forEach { f ->
                     val checked = f.id in memberIds
@@ -139,8 +140,8 @@ private fun CellarCard(item: CellarItem, friends: List<UserEntity>, viewModel: C
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        PixelCheckbox(checked, { viewModel.setMember(c.id, f.id, it) })
-                        Text(f.displayName, style = Px.Body)
+                        AppCheckbox(checked, { viewModel.setMember(c.id, f.id, it) })
+                        Text(f.displayName, style = Tokens.Body)
                     }
                 }
             }
@@ -168,7 +169,7 @@ private fun CellarCard(item: CellarItem, friends: List<UserEntity>, viewModel: C
 @Composable
 private fun NameDialog(title: String, initial: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
     var name by rememberSaveable { mutableStateOf(initial) }
-    PixelDialog(
+    AppDialog(
         title = title,
         onDismiss = onDismiss,
         confirmLabel = stringResource(R.string.save),
@@ -176,7 +177,7 @@ private fun NameDialog(title: String, initial: String, onConfirm: (String) -> Un
         confirmEnabled = name.isNotBlank(),
         dismissLabel = stringResource(R.string.cancel),
     ) {
-        PixelTextField(
+        AppTextField(
             value = name,
             onValueChange = { name = it.take(CellarRepository.MAX_NAME) },
             label = stringResource(R.string.cellar_name),

@@ -1,147 +1,394 @@
 package app.chevino.ui.theme
 
+import android.content.Context
+import androidx.annotation.StringRes
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.LinearGradientShader
+import androidx.compose.ui.graphics.Shader
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontVariation
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import app.chevino.R
+import app.chevino.core.model.WineType
+import app.chevino.ui.common.Glyph
+
+// ---------------------------------------------------------------------------------------------
+// Temi disponibili
+// ---------------------------------------------------------------------------------------------
 
 /**
- * Stile "pixel art elegante": bordeaux, crema e oro su inchiostro, niente angoli arrotondati,
- * bordi da 2 dp e ombre piene. I valori vengono dal canvas di design (Chevino — Redesign).
+ * I temi grafici dell'app. Per aggiungerne uno: crea un [AppStyle] (vedi PixelStyle.kt e
+ * ClassicStyle.kt), aggiungi qui la voce e le stringhe del nome.
  */
-object Px {
-    // Colori
-    val Ink = Color(0xFF241318)
-    val Bordeaux = Color(0xFF6E1A2B)
-    val BordeauxDark = Color(0xFF4A0F1C)
-    val Cream = Color(0xFFF3E9D6)
-    val Paper = Color(0xFFFBF5EA)
-    val Sand = Color(0xFFEAD9C0)
-    val Gold = Color(0xFF9A7020)        // decori e stelle
-    val GoldText = Color(0xFF7A5900)    // testo oro su fondo chiaro
-    val GoldLight = Color(0xFFE6C46E)   // oro su fondo scuro
-    val CreamDim = Color(0xFFE8D5B5)    // testo secondario su fondo scuro
-    val Muted = Color(0xFF6B5458)       // testo secondario su fondo chiaro
-    val Track = Color(0xFFDCCBAE)       // stelle vuote, binari
-    val Dotted = Color(0xFFCDB99A)      // divisori punteggiati
-    val Night = Color(0xFF1B0D10)       // fondo fotocamera
-    val Error = Color(0xFF9E1B1B)
+enum class ThemeId(val key: String, @StringRes val label: Int, @StringRes val description: Int) {
+    PIXEL("pixel", R.string.theme_pixel, R.string.theme_pixel_desc),
+    CLASSIC("classic", R.string.theme_classic, R.string.theme_classic_desc);
 
-    // Colori per tipo di vino (miniature senza foto)
-    val TypeRosso = Color(0xFF6E1A2B)
-    val TypeBianco = Color(0xFFC9A04A)
-    val TypeRosato = Color(0xFFC76B78)
-    val TypeBollicine = Color(0xFFB8A15A)
-    val TypeDolce = Color(0xFF8A5A12)
-    val TypeFortificato = Color(0xFF5A2E1A)
+    val style: AppStyle
+        get() = when (this) {
+            PIXEL -> PixelStyle
+            CLASSIC -> ClassicStyle
+        }
 
-    // Famiglie
-    @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
-    val Pixel = FontFamily(
-        Font(R.font.pixelify_sans, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
-        Font(R.font.pixelify_sans, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
-        Font(R.font.pixelify_sans, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
-        Font(R.font.pixelify_sans, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
-    )
-    val Label = FontFamily(Font(R.font.silkscreen_regular, FontWeight.Normal))
-
-    @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
-    val Serif = FontFamily(
-        Font(R.font.lora, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
-        Font(R.font.lora, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
-        Font(R.font.lora_italic, FontWeight.Normal, FontStyle.Italic, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
-    )
-
-    // Stili di testo ricorrenti
-    /** Titolo grande delle schede Home (30 sp). */
-    val TitleLarge = TextStyle(fontFamily = Pixel, fontWeight = FontWeight.SemiBold, fontSize = 30.sp, lineHeight = 32.sp, color = Ink)
-    /** Titolo della top bar delle schermate secondarie (22 sp). */
-    val TitleBar = TextStyle(fontFamily = Pixel, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 26.sp, color = Ink)
-    /** Titolo di sezione (20 sp). */
-    val Section = TextStyle(fontFamily = Pixel, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 24.sp, color = Ink)
-    /** Nome di un vino in una riga di lista (18 sp). */
-    val ItemTitle = TextStyle(fontFamily = Pixel, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 21.sp, color = Ink)
-    /** Etichetta maiuscola (Silkscreen 11 sp). */
-    val Caps = TextStyle(fontFamily = Label, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.04.em, color = Muted)
-    /** Testo dei pulsanti (Silkscreen 13 sp). */
-    val Button = TextStyle(fontFamily = Label, fontSize = 13.sp, lineHeight = 16.sp, color = Paper)
-    val Body = TextStyle(fontFamily = Serif, fontSize = 16.sp, lineHeight = 24.sp, color = Ink)
-    val BodySmall = TextStyle(fontFamily = Serif, fontSize = 14.sp, lineHeight = 21.sp, color = Ink)
-    val Secondary = TextStyle(fontFamily = Serif, fontSize = 13.sp, lineHeight = 18.sp, color = Muted)
-    val Review = TextStyle(fontFamily = Serif, fontStyle = FontStyle.Italic, fontSize = 15.sp, lineHeight = 22.sp, color = Ink)
-    /** Numeri grandi (contatori, voti). */
-    val Number = TextStyle(fontFamily = Pixel, fontWeight = FontWeight.Bold, fontSize = 32.sp, lineHeight = 34.sp, color = Ink)
+    companion object {
+        val Default = PIXEL
+        fun fromKey(key: String?): ThemeId = entries.firstOrNull { it.key == key } ?: Default
+    }
 }
 
-/** Maiuscolo per le etichette Silkscreen: i testi restano normali in strings.xml. */
-fun String.caps(): String = uppercase()
+/** Tutto ciò che distingue un tema: colori, testi, forme e disegno di icone e stelle. */
+class AppStyle(
+    val colors: ThemeColors,
+    val type: ThemeTypography,
+    val shapes: ThemeShapes,
+    val glyphs: GlyphPainter,
+) {
+    internal val materialColors: ColorScheme by lazy { colors.toMaterial() }
+    internal val materialType: Typography by lazy { type.toMaterial() }
+    internal val materialShapes: Shapes by lazy {
+        val s = RoundedCornerShape(shapes.corner)
+        Shapes(extraSmall = RoundedCornerShape(shapes.smallCorner), small = RoundedCornerShape(shapes.smallCorner), medium = s, large = s, extraLarge = s)
+    }
+}
 
-private val Colors = lightColorScheme(
-    primary = Px.Bordeaux,
-    onPrimary = Px.Paper,
-    primaryContainer = Px.BordeauxDark,
-    onPrimaryContainer = Px.Cream,
-    secondary = Px.Muted,
-    onSecondary = Px.Paper,
-    secondaryContainer = Px.Sand,
-    onSecondaryContainer = Px.Ink,
-    tertiary = Px.GoldText,
-    onTertiary = Px.Paper,
-    background = Px.Cream,
-    onBackground = Px.Ink,
-    surface = Px.Cream,
-    onSurface = Px.Ink,
-    surfaceVariant = Px.Sand,
-    onSurfaceVariant = Px.Muted,
-    surfaceContainerLowest = Px.Paper,
-    surfaceContainerLow = Px.Paper,
-    surfaceContainer = Px.Paper,
-    surfaceContainerHigh = Px.Paper,
-    surfaceContainerHighest = Px.Sand,
-    outline = Px.Ink,
-    outlineVariant = Px.Dotted,
-    error = Px.Error,
-    onError = Px.Paper,
-    inverseSurface = Px.Ink,
-    inverseOnSurface = Px.Cream,
-    inversePrimary = Px.GoldLight,
+/**
+ * Colori per ruolo. I commenti dicono dove si usano, così un nuovo tema sa cosa sta cambiando.
+ * Tra parentesi il valore nel tema Pixel.
+ */
+data class ThemeColors(
+    /** Testo principale, icone su fondo chiaro (inchiostro). */
+    val ink: Color,
+    /** Bordo di card, campi, pulsanti (inchiostro). */
+    val outline: Color,
+    /** Colore del marchio: pulsante principale, selezioni, spunte (bordeaux). */
+    val primary: Color,
+    /** Testo e icone sopra [primary] (carta). */
+    val onPrimary: Color,
+    /** Variante scura del marchio: barra delle schede, card "scure" (bordeaux scuro). */
+    val primaryDark: Color,
+    /** Testo e icone sopra fondi scuri: [primaryDark], [night], [ink] (crema). */
+    val onDark: Color,
+    /** Testo secondario sopra fondi scuri (crema spento). */
+    val onDarkMuted: Color,
+    /** Fondo delle schermate (crema). */
+    val background: Color,
+    /** Fondo di card, pulsanti secondari, menu, dialoghi (carta). */
+    val surface: Color,
+    /** Fondo alternativo: riquadri informativi, voci aperte (sabbia). */
+    val surfaceAlt: Color,
+    /** Fondo dei campi di testo dentro i dialoghi e i gruppi (bianco). */
+    val field: Color,
+    /** Decori, stelle, filetti (oro). */
+    val accent: Color,
+    /** Testo in colore d'accento su fondo chiaro (oro scuro). */
+    val accentText: Color,
+    /** Accento su fondo scuro: icone e bordi su bordeaux/notte (oro chiaro). */
+    val accentOnDark: Color,
+    /** Testo secondario su fondo chiaro. */
+    val muted: Color,
+    /** Stelle vuote, binari, interruttori spenti. */
+    val track: Color,
+    /** Divisori tra le righe. */
+    val divider: Color,
+    /** Fondo fotocamera e ombre dei dialoghi (notte). */
+    val night: Color,
+    /** Pulsanti sopra la fotocamera. */
+    val nightRaised: Color,
+    val error: Color,
+    /** Medaglia di bronzo nelle statistiche. */
+    val bronze: Color,
+    // Colori per tipo di vino: miniature senza foto e, se il tema lo prevede, copertina del dettaglio.
+    val typeRosso: WineTypeColors,
+    val typeBianco: WineTypeColors,
+    val typeRosato: WineTypeColors,
+    val typeBollicine: WineTypeColors,
+    val typeDolce: WineTypeColors,
+    val typeFortificato: WineTypeColors,
+) {
+    fun wineType(type: WineType?): WineTypeColors = when (type) {
+        WineType.ROSSO, null -> typeRosso
+        WineType.BIANCO -> typeBianco
+        WineType.ROSATO -> typeRosato
+        WineType.BOLLICINE -> typeBollicine
+        WineType.DOLCE -> typeDolce
+        WineType.FORTIFICATO -> typeFortificato
+    }
+
+    internal fun toMaterial(): ColorScheme = lightColorScheme(
+        primary = primary,
+        onPrimary = onPrimary,
+        primaryContainer = primaryDark,
+        onPrimaryContainer = onDark,
+        secondary = muted,
+        onSecondary = onPrimary,
+        secondaryContainer = surfaceAlt,
+        onSecondaryContainer = ink,
+        tertiary = accentText,
+        onTertiary = onPrimary,
+        background = background,
+        onBackground = ink,
+        surface = background,
+        onSurface = ink,
+        surfaceVariant = surfaceAlt,
+        onSurfaceVariant = muted,
+        surfaceContainerLowest = surface,
+        surfaceContainerLow = surface,
+        surfaceContainer = surface,
+        surfaceContainerHigh = surface,
+        surfaceContainerHighest = surfaceAlt,
+        outline = outline,
+        outlineVariant = divider,
+        error = error,
+        onError = onPrimary,
+        inverseSurface = ink,
+        inverseOnSurface = onDark,
+        inversePrimary = accentOnDark,
+    )
+}
+
+/**
+ * Colori di un tipo di vino: fondo sfumato da [top] a [bottom] (uguali = fondo pieno), [on] per
+ * testo e icone sopra, [accent] per i decori sopra.
+ */
+data class WineTypeColors(val top: Color, val bottom: Color = top, val on: Color, val accent: Color) {
+    val isGradient: Boolean get() = top != bottom
+    /** Sfumatura dall'alto (leggermente a destra) verso il basso, come nel design (165°). */
+    val brush: Brush
+        get() = object : ShaderBrush() {
+            override fun createShader(size: Size): Shader = LinearGradientShader(
+                from = Offset(size.width * 0.63f, 0f),
+                to = Offset(size.width * 0.37f, size.height),
+                colors = listOf(top, bottom),
+            )
+        }
+}
+
+/** Famiglie e stili di testo. Gli stili hanno già il colore di default del ruolo. */
+data class ThemeTypography(
+    /** Titoli e numeri. */
+    val displayFont: FontFamily,
+    /** Etichette e pulsanti. */
+    val labelFont: FontFamily,
+    /** Testo corrente. */
+    val bodyFont: FontFamily,
+    /** Titolo grande delle schede Home. */
+    val titleLarge: TextStyle,
+    /** Titolo della top bar delle schermate secondarie. */
+    val titleBar: TextStyle,
+    /** Titolo di sezione. */
+    val section: TextStyle,
+    /** Nome di un vino in una riga di lista. */
+    val itemTitle: TextStyle,
+    /** Etichetta piccola (nel tema Pixel: maiuscola). */
+    val caps: TextStyle,
+    /** Testo dei pulsanti. */
+    val button: TextStyle,
+    val body: TextStyle,
+    val bodySmall: TextStyle,
+    val secondary: TextStyle,
+    /** Recensione di una bevuta. */
+    val review: TextStyle,
+    /** Numeri grandi (contatori, voti). */
+    val number: TextStyle,
+) {
+    internal fun toMaterial(): Typography = Typography(
+        displaySmall = number,
+        headlineLarge = titleLarge,
+        headlineMedium = titleLarge.copy(fontSize = 28.sp),
+        headlineSmall = titleBar,
+        titleLarge = titleBar,
+        titleMedium = itemTitle,
+        titleSmall = itemTitle.copy(fontSize = 16.sp),
+        bodyLarge = body,
+        bodyMedium = bodySmall,
+        bodySmall = secondary,
+        labelLarge = button.copy(color = Color.Unspecified),
+        labelMedium = caps.copy(color = Color.Unspecified),
+        labelSmall = caps.copy(fontSize = 10.sp, color = Color.Unspecified),
+    )
+}
+
+/** Come si disegna l'ombra dei riquadri. */
+enum class ShadowKind {
+    /** Ombra piena spostata in basso a destra, senza sfumatura (pixel art). */
+    Hard,
+    /** Ombra sfumata sotto il riquadro (elevazione). */
+    Soft,
+    None,
+}
+
+/** Come si disegnano filetti e divisori. */
+enum class LineKind {
+    /** Tratti quadrati (pixel). */
+    Dashed,
+    /** Linea sottile piena. */
+    Solid,
+    /** Linea sottile con un rombo al centro (filetto da etichetta). */
+    Ornate,
+    None,
+}
+
+/**
+ * Forme e decori. Le misure di ombra passate ai componenti (shadow = 4.dp…) restano le stesse in
+ * tutti i temi: è [shadow] a decidere come diventano.
+ */
+data class ThemeShapes(
+    /** Raggio degli angoli di card, pulsanti, campi, dialoghi. */
+    val corner: Dp,
+    /** Raggio degli angoli dei riquadri piccoli: chip, tag, caselle, miniature. */
+    val smallCorner: Dp,
+    /** Spessore dei bordi. */
+    val border: Dp,
+    val shadow: ShadowKind,
+    /** I pulsanti premuti "scendono" sulla loro ombra. */
+    val pressShift: Boolean,
+    /** Filetto sotto le intestazioni ([Ornament]). */
+    val ornament: LineKind,
+    /** Divisore tra le righe di una lista. */
+    val divider: LineKind,
+    /** Retino di puntini sui fondi pieni (icone grandi, segnaposti). */
+    val texture: Boolean,
+    /** Le etichette e i pulsanti si scrivono in maiuscolo. */
+    val uppercaseLabels: Boolean,
+    /** Pallini di caricamento rotondi (altrimenti quadrati). */
+    val roundDots: Boolean,
+    /**
+     * La copertina del dettaglio vino prende il colore del tipo di vino ([WineTypeColors]).
+     * Come la si disegna lo decide [blocky]: fondo piatto con retino e linea d'inchiostro in basso,
+     * oppure sfumatura con il contenuto su un foglio dagli angoli arrotondati.
+     * Spento: fondo [ThemeColors.primary] per tutti i tipi.
+     */
+    val typedCover: Boolean = false,
+    /**
+     * Disegni "a blocchi" propri della pixel art: barre segmentate, riflessi a fascia, pulsante di
+     * scatto a gradini, spinner a quadratini, copertina piatta con perlage a quadratini.
+     * Spento, si usano forme continue e arrotondate.
+     */
+    val blocky: Boolean = false,
 )
 
-private val Type = Typography(
-    displaySmall = Px.Number,
-    headlineLarge = Px.TitleLarge,
-    headlineMedium = Px.TitleLarge.copy(fontSize = 28.sp),
-    headlineSmall = Px.TitleBar,
-    titleLarge = Px.TitleBar,
-    titleMedium = Px.ItemTitle,
-    titleSmall = Px.ItemTitle.copy(fontSize = 16.sp),
-    bodyLarge = Px.Body,
-    bodyMedium = Px.BodySmall,
-    bodySmall = Px.Secondary,
-    labelLarge = Px.Button.copy(color = Color.Unspecified),
-    labelMedium = Px.Caps.copy(color = Color.Unspecified),
-    labelSmall = Px.Caps.copy(fontSize = 10.sp, color = Color.Unspecified),
-)
+/** Disegna le icone e le stelle del voto. */
+interface GlyphPainter {
+    /** Icona [glyph] centrata nell'area, colore [color]. */
+    @Composable
+    fun Glyph(glyph: Glyph, color: Color, modifier: androidx.compose.ui.Modifier)
 
-/** Il design è pensato solo in chiaro: il tema non segue il tema scuro di sistema. */
+    /** Stella del voto: [filledHalves] 0 = vuota, 1 = mezza, 2 = piena. */
+    fun DrawScope.star(filledHalves: Int, fill: Color, track: Color)
+}
+
+// ---------------------------------------------------------------------------------------------
+// Tema corrente
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Il tema scelto. È uno stato Compose: chi legge i token durante la composizione o il disegno
+ * viene aggiornato da solo quando il tema cambia. Si salva nelle preferenze dell'app.
+ */
+object ThemeState {
+    private const val PREFS = "ui"
+    private const val KEY = "theme"
+
+    var id by mutableStateOf(ThemeId.Default)
+        private set
+
+    val style: AppStyle get() = id.style
+
+    /** Da chiamare all'avvio, prima di disegnare: legge il tema salvato. */
+    fun init(context: Context) {
+        id = ThemeId.fromKey(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null))
+    }
+
+    fun select(context: Context, theme: ThemeId) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, theme.key).apply()
+        id = theme
+    }
+}
+
+/**
+ * Token del tema corrente, da usare nelle schermate al posto dei valori fissi
+ * (es. `Tokens.Primary`, `Tokens.Body`).
+ */
+object Tokens {
+    private val c: ThemeColors get() = ThemeState.style.colors
+    private val t: ThemeTypography get() = ThemeState.style.type
+    val shapes: ThemeShapes get() = ThemeState.style.shapes
+    val glyphs: GlyphPainter get() = ThemeState.style.glyphs
+
+    // Colori
+    val Ink get() = c.ink
+    val Outline get() = c.outline
+    val Primary get() = c.primary
+    val OnPrimary get() = c.onPrimary
+    val PrimaryDark get() = c.primaryDark
+    val OnDark get() = c.onDark
+    val OnDarkMuted get() = c.onDarkMuted
+    val Background get() = c.background
+    val Surface get() = c.surface
+    val SurfaceAlt get() = c.surfaceAlt
+    val Field get() = c.field
+    val Accent get() = c.accent
+    val AccentText get() = c.accentText
+    val AccentOnDark get() = c.accentOnDark
+    val Muted get() = c.muted
+    val Track get() = c.track
+    val Divider get() = c.divider
+    val Night get() = c.night
+    val NightRaised get() = c.nightRaised
+    val Error get() = c.error
+    val Bronze get() = c.bronze
+    fun wineType(type: WineType?): WineTypeColors = c.wineType(type)
+
+    // Famiglie
+    val DisplayFont get() = t.displayFont
+    val LabelFont get() = t.labelFont
+    val BodyFont get() = t.bodyFont
+
+    // Stili di testo
+    val TitleLarge get() = t.titleLarge
+    val TitleBar get() = t.titleBar
+    val Section get() = t.section
+    val ItemTitle get() = t.itemTitle
+    val Caps get() = t.caps
+    val Button get() = t.button
+    val Body get() = t.body
+    val BodySmall get() = t.bodySmall
+    val Secondary get() = t.secondary
+    val Review get() = t.review
+    val Number get() = t.number
+
+    /** Testo di un'etichetta o di un pulsante, in maiuscolo se il tema lo vuole. */
+    fun label(text: String): String = if (shapes.uppercaseLabels) text.uppercase() else text
+}
+
+/**
+ * Applica il tema corrente ([ThemeState]). I temi sono pensati solo in chiaro: non seguono il
+ * tema scuro di sistema.
+ */
 @Composable
 fun ChevinoTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = Colors, typography = Type, shapes = androidx.compose.material3.Shapes(
-        extraSmall = androidx.compose.foundation.shape.CutCornerShape(0.dp),
-        small = androidx.compose.foundation.shape.CutCornerShape(0.dp),
-        medium = androidx.compose.foundation.shape.CutCornerShape(0.dp),
-        large = androidx.compose.foundation.shape.CutCornerShape(0.dp),
-        extraLarge = androidx.compose.foundation.shape.CutCornerShape(0.dp),
-    ), content = content)
+    val style = ThemeState.style
+    MaterialTheme(
+        colorScheme = remember(style) { style.materialColors },
+        typography = remember(style) { style.materialType },
+        shapes = remember(style) { style.materialShapes },
+        content = content,
+    )
 }

@@ -21,6 +21,7 @@
     <string name="home_group_data">I tuoi dati</string>
     <string name="home_group_recognition">Riconoscimento</string>
     <string name="home_more_profile_desc">Nome e ID univoco</string>
+    <string name="home_more_theme_desc">Tema grafico: Pixel o Classic</string>
     <string name="home_more_sync_desc">Sincronizza con un telefono vicino, senza internet</string>
     <string name="home_more_stats_desc">Bevute, voti e cantina in numeri</string>
     <string name="home_more_backup_desc">Salva o ripristina un file .zip</string>

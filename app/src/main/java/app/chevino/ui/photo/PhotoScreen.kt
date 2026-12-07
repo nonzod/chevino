@@ -35,10 +35,10 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.chevino.R
 import app.chevino.core.data.photo.PhotoStore
-import app.chevino.ui.common.PixelIcon
-import app.chevino.ui.common.PxIcon
-import app.chevino.ui.common.pixelFrame
-import app.chevino.ui.theme.Px
+import app.chevino.ui.common.GlyphIcon
+import app.chevino.ui.common.Glyph
+import app.chevino.ui.common.frame
+import app.chevino.ui.theme.Tokens
 import coil3.compose.AsyncImage
 
 /** Foto a schermo intero: pizzica per ingrandire, doppio tocco per tornare alla dimensione normale. */
@@ -69,13 +69,13 @@ fun PhotoScreen(sha256: String, onBack: () -> Unit) {
                 .safeDrawingPadding()
                 .padding(start = 12.dp, top = 16.dp)
                 .size(48.dp)
-                .pixelFrame(Color.Black.copy(alpha = 0.4f), border = Px.Cream)
+                .frame(Color.Black.copy(alpha = 0.4f), border = Tokens.OnDark)
                 .clickable(role = Role.Button, onClick = onBack),
             contentAlignment = Alignment.Center,
-        ) { PixelIcon(PxIcon.Close, stringResource(R.string.close), tint = Px.Cream) }
+        ) { GlyphIcon(Glyph.Close, stringResource(R.string.close), tint = Tokens.OnDark) }
         Text(
-            stringResource(R.string.detail_photo_hint).uppercase(),
-            style = Px.Caps.copy(color = Color(0xFFB8A88E), fontSize = 10.sp, letterSpacing = 0.1.em, textAlign = TextAlign.Center),
+            Tokens.label(stringResource(R.string.detail_photo_hint)),
+            style = Tokens.Caps.copy(color = Tokens.OnDarkMuted.copy(alpha = 0.75f), fontSize = 10.sp, letterSpacing = 0.1.em, textAlign = TextAlign.Center),
             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(bottom = 28.dp, start = 16.dp, end = 16.dp),
         )
     }

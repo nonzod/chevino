@@ -8,10 +8,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.background
 import androidx.compose.ui.unit.dp
-import app.chevino.ui.common.PixelIcon
-import app.chevino.ui.common.PxIcon
-import app.chevino.ui.common.dither
-import app.chevino.ui.theme.Px
+import app.chevino.ui.common.GlyphIcon
+import app.chevino.ui.common.Glyph
+import app.chevino.ui.common.texture
+import app.chevino.ui.theme.Tokens
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -28,6 +28,7 @@ import app.chevino.ui.onboarding.OnboardingScreen
 import app.chevino.ui.photo.PhotoScreen
 import app.chevino.ui.scan.ScanScreen
 import app.chevino.ui.settings.ProfileScreen
+import app.chevino.ui.settings.ThemeScreen
 import app.chevino.ui.tasting.TastingEditScreen
 import app.chevino.ui.wine.WineDetailScreen
 import app.chevino.ui.wine.WineEditScreen
@@ -37,8 +38,8 @@ fun ChevinoNavHost(viewModel: StartViewModel = hiltViewModel()) {
     val start by viewModel.state.collectAsStateWithLifecycle()
 
     when (start) {
-        StartState.Loading -> Box(Modifier.fillMaxSize().background(Px.BordeauxDark).dither(Px.GoldLight.copy(alpha = 0.22f)), contentAlignment = Alignment.Center) {
-            PixelIcon(PxIcon.Glass, null, size = 72.dp, tint = Px.GoldLight)
+        StartState.Loading -> Box(Modifier.fillMaxSize().background(Tokens.PrimaryDark).texture(Tokens.AccentOnDark.copy(alpha = 0.22f)), contentAlignment = Alignment.Center) {
+            GlyphIcon(Glyph.Glass, null, size = 72.dp, tint = Tokens.AccentOnDark)
         }
         StartState.NeedsOnboarding, StartState.Ready -> {
             val nav = rememberNavController()
@@ -53,6 +54,7 @@ fun ChevinoNavHost(viewModel: StartViewModel = hiltViewModel()) {
                 composable<HomeRoute> {
                     HomeScreen(
                         onOpenProfile = { nav.navigate(ProfileRoute) },
+                        onOpenTheme = { nav.navigate(ThemeRoute) },
                         onOpenSync = { nav.navigate(SyncRoute) },
                         onOpenStats = { nav.navigate(StatsRoute) },
                         onOpenBackup = { nav.navigate(BackupRoute) },
@@ -83,6 +85,9 @@ fun ChevinoNavHost(viewModel: StartViewModel = hiltViewModel()) {
                 }
                 composable<SyncRoute> {
                     SyncScreen(onBack = { nav.popBackStack() })
+                }
+                composable<ThemeRoute> {
+                    ThemeScreen(onBack = { nav.popBackStack() })
                 }
                 composable<ProfileRoute> {
                     ProfileScreen(onBack = { nav.popBackStack() })

@@ -1,6 +1,14 @@
 package app.chevino.ui.wine
 
 import androidx.compose.foundation.background
+import app.chevino.ui.common.wineTypeColors
+import app.chevino.ui.common.AppRule
+import app.chevino.ui.common.dashedFrame
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.clickable
@@ -70,33 +78,35 @@ import app.chevino.core.model.WineType
 import app.chevino.ui.common.CapsText
 import app.chevino.ui.common.LightStatusBarIcons
 import app.chevino.ui.common.ConfirmDialog
-import app.chevino.ui.common.DottedDivider
+import app.chevino.ui.common.AppDivider
 import app.chevino.ui.common.Ornament
 import app.chevino.ui.common.PhotoSourceMenu
 import app.chevino.ui.common.PhotoThumb
-import app.chevino.ui.common.PixelButton
-import app.chevino.ui.common.PixelButtonStyle
-import app.chevino.ui.common.PixelCard
-import app.chevino.ui.common.PixelDialog
-import app.chevino.ui.common.PixelDropdownMenu
-import app.chevino.ui.common.PixelIcon
-import app.chevino.ui.common.PixelIconButton
-import app.chevino.ui.common.PixelMenuItem
-import app.chevino.ui.common.PixelSnackbarHost
-import app.chevino.ui.common.PixelTag
-import app.chevino.ui.common.PixelTextButton
-import app.chevino.ui.common.PixelTextField
-import app.chevino.ui.common.PxIcon
+import app.chevino.ui.common.AppButton
+import app.chevino.ui.common.AppButtonStyle
+import app.chevino.ui.common.AppCard
+import app.chevino.ui.common.AppDialog
+import app.chevino.ui.common.AppDropdownMenu
+import app.chevino.ui.common.GlyphIcon
+import app.chevino.ui.common.AppIconButton
+import app.chevino.ui.common.AppMenuItem
+import app.chevino.ui.common.AppSnackbarHost
+import app.chevino.ui.common.AppTag
+import app.chevino.ui.common.AppTextButton
+import app.chevino.ui.common.AppTextField
+import app.chevino.ui.common.Glyph
 import app.chevino.ui.common.RatingStars
 import app.chevino.ui.common.YearDialog
-import app.chevino.ui.common.dither
+import app.chevino.ui.common.texture
 import app.chevino.ui.common.formatStars
 import app.chevino.ui.common.isItalian
-import app.chevino.ui.common.pixelFrame
+import app.chevino.ui.common.frame
 import app.chevino.ui.common.rememberPhotoPicker
 import app.chevino.ui.common.wineTypeLabel
 import app.chevino.ui.common.yearLabel
-import app.chevino.ui.theme.Px
+import app.chevino.ui.theme.Tokens
+import app.chevino.ui.theme.WineTypeColors
+import kotlin.math.floor
 import coil3.compose.AsyncImage
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -136,25 +146,27 @@ fun WineDetailScreen(
     }
     val wine = state.wine ?: return
 
-    // Icone della status bar chiare finché la copertina bordeaux è sotto, scure quando è scorsa via.
+    // Icone della status bar chiare finché sotto c'è una copertina scura, scure quando è chiara
+    // (tipi chiari) o quando è scorsa via.
     val listState = rememberLazyListState()
     val overCover by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
-    LightStatusBarIcons(overCover)
+    val darkCover = !Tokens.shapes.typedCover || wineTypeColors(state.wine?.type).top.luminance() < 0.5f
+    LightStatusBarIcons(overCover && darkCover)
 
     Scaffold(
-        containerColor = Px.Cream,
+        containerColor = Tokens.Background,
         // La copertina arriva sotto la status bar: gli inset in alto li gestisce lei.
         contentWindowInsets = WindowInsets.navigationBars,
         floatingActionButton = {
-            PixelButton(
+            AppButton(
                 text = stringResource(R.string.tasting_add),
                 onClick = { onAddTasting(wine.id, state.vintages.firstOrNull()?.vintage?.id) },
-                icon = PxIcon.Glass,
+                icon = Glyph.Glass,
                 height = 56.dp,
                 shadow = 4.dp,
             )
         },
-        snackbarHost = { PixelSnackbarHost(snackbar) },
+        snackbarHost = { AppSnackbarHost(snackbar) },
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize(),
@@ -188,7 +200,7 @@ fun WineDetailScreen(
                 item {
                     Text(
                         stringResource(R.string.vintage_none),
-                        style = Px.Body.copy(color = Px.Muted),
+                        style = Tokens.Body.copy(color = Tokens.Muted),
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
                 }
@@ -211,11 +223,11 @@ fun WineDetailScreen(
                 )
             }
             item {
-                PixelButton(
+                AppButton(
                     text = stringResource(R.string.vintage_add),
                     onClick = { showYearDialog = true },
-                    icon = PxIcon.Plus,
-                    style = PixelButtonStyle.Ghost,
+                    icon = Glyph.Plus,
+                    style = AppButtonStyle.Ghost,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
@@ -236,8 +248,11 @@ fun WineDetailScreen(
 }
 
 /**
- * Copertina bordeaux con retino: la prima foto presente (o un "cartellino" crema con nome e anno)
- * e, sopra, i pulsanti Indietro, Modifica e Altro.
+ * Copertina: la prima foto presente (o un "cartellino" con nome e anno) e, sopra, i pulsanti
+ * Indietro, Modifica e Altro. Se il tema lo prevede ([app.chevino.ui.theme.ThemeShapes.typedCover])
+ * il fondo prende il colore del tipo di vino, altrimenti è bordeaux. Nei temi a blocchi
+ * ([app.chevino.ui.theme.ThemeShapes.blocky]) il fondo è piatto con retino e linea d'inchiostro in
+ * basso; negli altri è una sfumatura con il contenuto su un foglio dagli angoli arrotondati.
  */
 @Composable
 private fun WineCover(
@@ -253,20 +268,35 @@ private fun WineCover(
     val context = LocalContext.current
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val firstPhoto = state.winePhotos.firstOrNull() ?: state.vintages.firstNotNullOfOrNull { it.photos.firstOrNull() }
+    val typed = Tokens.shapes.typedCover
+    // Copertina "morbida": sfumatura, pulsanti su vetro, foglio arrotondato in basso.
+    val soft = typed && !Tokens.shapes.blocky
+    val tc = wineTypeColors(wine.type)
+    val coverBg = when {
+        soft -> Modifier.background(tc.brush)
+        // Fondo piatto del tipo, retino nel colore dei suoi decori (oro chiaro sui tipi scuri).
+        typed -> Modifier.background(tc.top).texture(tc.accent.copy(alpha = 0.25f))
+        else -> Modifier.background(Tokens.Primary).texture(Tokens.AccentOnDark.copy(alpha = 0.25f))
+    }
+    // Pulsanti su "vetro" chiaro: si leggono su ogni colore di copertina. A blocchi: pieni, bordo inchiostro.
+    val buttonBg = if (soft) Tokens.Surface.copy(alpha = 0.9f) else Tokens.Surface
+    val buttonBorder = if (soft) Tokens.Ink.copy(alpha = 0.08f) else Tokens.Outline
     Box(
         Modifier
             .fillMaxWidth()
-            .height(230.dp + topInset)
-            .background(Px.Bordeaux)
-            .dither(Px.GoldLight.copy(alpha = 0.25f)),
+            .height((if (soft) 260.dp else 230.dp) + topInset)
+            .then(coverBg),
     ) {
+        if (typed && wine.type == WineType.BOLLICINE) {
+            if (soft) Perlage(Modifier.fillMaxSize()) else PixelPerlage(tc, Modifier.fillMaxSize())
+        }
         Box(Modifier.fillMaxSize().padding(top = topInset), contentAlignment = Alignment.Center) {
             Box(Modifier.padding(top = 30.dp, end = 6.dp, bottom = 6.dp)) {
                 if (firstPhoto != null) {
                     Box(
                         Modifier
                             .size(120.dp, 160.dp)
-                            .pixelFrame(Px.Paper, shadow = 6.dp)
+                            .frame(Tokens.Surface, shadow = 6.dp)
                             .clickable { onOpenPhoto(firstPhoto.sha256) }
                             .padding(2.dp),
                     ) {
@@ -279,22 +309,28 @@ private fun WineCover(
                     }
                 } else {
                     Column(
-                        Modifier.size(120.dp, 160.dp).pixelFrame(Px.Cream, shadow = 6.dp).padding(8.dp),
+                        Modifier.size(120.dp, 160.dp).frame(Tokens.Background, shadow = 6.dp)
+                            .then(
+                                if (soft) {
+                                    Modifier.padding(5.dp).border(1.dp, Tokens.Accent.copy(alpha = 0.6f), RoundedCornerShape(Tokens.shapes.smallCorner - 2.dp))
+                                } else Modifier,
+                            )
+                            .padding(8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
                     ) {
-                        PixelIcon(PxIcon.Grape, null, size = 36.dp, tint = Px.Bordeaux)
+                        GlyphIcon(Glyph.Grape, null, size = 36.dp, tint = Tokens.Primary)
                         val year = state.vintages.firstNotNullOfOrNull { it.vintage.year }
                         Text(
                             (wine.name.ifBlank { wine.producer } + (year?.let { "\n$it" } ?: "")).uppercase(),
-                            style = Px.ItemTitle.copy(fontSize = 13.sp, lineHeight = 14.sp, color = Px.Bordeaux, textAlign = TextAlign.Center),
+                            style = Tokens.ItemTitle.copy(fontSize = 13.sp, lineHeight = 14.sp, color = Tokens.Primary, textAlign = TextAlign.Center),
                             maxLines = 4,
                             overflow = TextOverflow.Ellipsis,
                         )
                         CapsText(
                             stringResource(R.string.detail_cover_hint),
-                            color = Px.Ink,
-                            style = Px.Caps.copy(fontSize = 8.sp, lineHeight = 10.sp, textAlign = TextAlign.Center),
+                            color = Tokens.Ink,
+                            style = Tokens.Caps.copy(fontSize = 8.sp, lineHeight = 10.sp, textAlign = TextAlign.Center),
                             maxLines = 1,
                         )
                     }
@@ -305,17 +341,77 @@ private fun WineCover(
             Modifier.fillMaxWidth().statusBarsPadding().padding(start = 12.dp, end = 12.dp, top = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            PixelIconButton(PxIcon.Back, stringResource(R.string.back), onBack)
+            AppIconButton(Glyph.Back, stringResource(R.string.back), onBack, background = buttonBg, border = buttonBorder)
             Spacer(Modifier.weight(1f))
-            PixelIconButton(PxIcon.Edit, stringResource(R.string.edit), onEdit)
+            AppIconButton(Glyph.Edit, stringResource(R.string.edit), onEdit, background = buttonBg, border = buttonBorder)
             Box {
-                PixelIconButton(PxIcon.More, stringResource(R.string.detail_more), { onMenuOpen(true) })
-                PixelDropdownMenu(expanded = menuOpen, onDismissRequest = { onMenuOpen(false) }) {
-                    PixelMenuItem(stringResource(R.string.delete), icon = PxIcon.Trash, onClick = { onMenuOpen(false); onDelete() })
+                AppIconButton(Glyph.More, stringResource(R.string.detail_more), { onMenuOpen(true) }, background = buttonBg, border = buttonBorder)
+                AppDropdownMenu(expanded = menuOpen, onDismissRequest = { onMenuOpen(false) }) {
+                    AppMenuItem(stringResource(R.string.delete), icon = Glyph.Trash, onClick = { onMenuOpen(false); onDelete() })
                 }
             }
         }
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp).background(Px.Ink))
+        if (soft) {
+            Box(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(24.dp)
+                    .background(Tokens.Background, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)),
+            )
+        } else {
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp).background(Tokens.Ink))
+        }
+    }
+}
+
+/** Bollicine leggere sulla copertina degli spumanti. Posizioni in frazioni della copertina. */
+@Composable
+private fun Perlage(modifier: Modifier) {
+    Canvas(modifier) {
+        val bubbles = listOf(
+            Triple(0.09f, 0.70f, 5f), Triple(0.15f, 0.50f, 3f), Triple(0.18f, 0.80f, 7f), Triple(0.10f, 0.33f, 2.5f),
+            Triple(0.25f, 0.65f, 2f), Triple(0.77f, 0.40f, 4f), Triple(0.85f, 0.67f, 6f), Triple(0.80f, 0.83f, 3f),
+            Triple(0.90f, 0.53f, 2.5f), Triple(0.73f, 0.75f, 2f),
+        )
+        for ((x, y, r) in bubbles) {
+            val c = Offset(size.width * x, size.height * y)
+            val rp = r.dp.toPx()
+            drawCircle(Color.White.copy(alpha = 0.18f), rp, c)
+            drawCircle(Color.White.copy(alpha = 0.75f), rp, c, style = Stroke(1.dp.toPx()))
+        }
+    }
+}
+
+/**
+ * Perlage a pixel per la copertina piatta degli spumanti: bollicine come anelli squadrati e
+ * quadratini pieni, allineati a una griglia di 2 dp. Stesse posizioni di [Perlage].
+ */
+@Composable
+private fun PixelPerlage(tc: WineTypeColors, modifier: Modifier) {
+    Canvas(modifier) {
+        // Lato in "pixel" da 2 dp: 1-2 = quadratino pieno, 3 o più = anello senza angoli (cerchio pixel).
+        val bubbles = listOf(
+            Triple(0.09f, 0.70f, 3), Triple(0.15f, 0.50f, 2), Triple(0.18f, 0.80f, 4), Triple(0.10f, 0.33f, 1),
+            Triple(0.25f, 0.65f, 1), Triple(0.77f, 0.40f, 2), Triple(0.85f, 0.67f, 4), Triple(0.80f, 0.83f, 2),
+            Triple(0.90f, 0.53f, 1), Triple(0.73f, 0.75f, 1),
+        )
+        val px = floor(2.dp.toPx()).coerceAtLeast(1f)
+        val ring = tc.accent.copy(alpha = 0.55f)
+        val shine = Color.White.copy(alpha = 0.45f)
+        for ((x, y, n) in bubbles) {
+            val side = n * px
+            val left = floor(size.width * x / px) * px - floor(n / 2f) * px
+            val top = floor(size.height * y / px) * px - floor(n / 2f) * px
+            if (n <= 2) {
+                drawRect(ring, Offset(left, top), Size(side, side))
+            } else {
+                // Interno appena più chiaro, anello in quattro lati, riflesso in alto a sinistra.
+                drawRect(shine.copy(alpha = 0.25f), Offset(left + px, top + px), Size(side - 2 * px, side - 2 * px))
+                drawRect(ring, Offset(left + px, top), Size(side - 2 * px, px))
+                drawRect(ring, Offset(left + px, top + side - px), Size(side - 2 * px, px))
+                drawRect(ring, Offset(left, top + px), Size(px, side - 2 * px))
+                drawRect(ring, Offset(left + side - px, top + px), Size(px, side - 2 * px))
+                if (n >= 3) drawRect(shine, Offset(left + px, top + px), Size(px, px))
+            }
+        }
     }
 }
 
@@ -324,19 +420,19 @@ private fun WineCover(
 private fun WineHeader(wine: WineEntity, state: WineDetailUiState, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (wine.name.isNotBlank() && wine.producer.isNotBlank()) {
-            CapsText(wine.producer, color = Px.GoldText, style = Px.Caps.copy(fontSize = 12.sp))
+            CapsText(wine.producer, color = Tokens.AccentText, style = Tokens.Caps.copy(fontSize = 12.sp))
         }
         Text(
             wine.name.ifBlank { wine.producer },
-            style = Px.TitleLarge.copy(fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold),
+            style = Tokens.TitleLarge.copy(fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold),
         )
         val place = listOf(wine.denomination, wine.region, wine.country).filter { it.isNotBlank() }.joinToString(" · ")
-        if (place.isNotEmpty()) Text(place, style = Px.Body.copy(fontSize = 15.sp, lineHeight = 22.sp))
+        if (place.isNotEmpty()) Text(place, style = Tokens.Body.copy(fontSize = 15.sp, lineHeight = 22.sp))
         val grapes = wine.grapes.split(',', ';', '/').map { it.trim() }.filter { it.isNotEmpty() }
         if (wine.type != null || grapes.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                wine.type?.let { PixelTag(wineTypeLabel(it)) }
-                grapes.forEach { PixelTag(it) }
+                wine.type?.let { AppTag(wineTypeLabel(it)) }
+                grapes.forEach { AppTag(it) }
             }
         }
         Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -348,7 +444,7 @@ private fun WineHeader(wine: WineEntity, state: WineDetailUiState, modifier: Mod
             }
         }
         if (wine.notes.isNotBlank()) {
-            Text(wine.notes, style = Px.Review.copy(fontSize = 15.sp, lineHeight = 22.sp), modifier = Modifier.padding(top = 4.dp))
+            Text(wine.notes, style = Tokens.Review.copy(fontSize = 15.sp, lineHeight = 22.sp), modifier = Modifier.padding(top = 4.dp))
         }
     }
 }
@@ -373,33 +469,33 @@ private fun VintageCard(
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var showBottles by rememberSaveable { mutableStateOf(false) }
     val year = yearLabel(v.vintage.year)
-    PixelCard(modifier.fillMaxWidth(), contentPadding = PaddingValues(2.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+    AppCard(modifier.fillMaxWidth(), contentPadding = PaddingValues(2.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
         // Testata bordeaux scuro: anno in oro, media, cestino.
         Row(
-            Modifier.fillMaxWidth().background(Px.BordeauxDark).padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 8.dp),
+            Modifier.fillMaxWidth().background(Tokens.PrimaryDark).padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(year, style = Px.Number.copy(fontSize = 30.sp, lineHeight = 34.sp, color = Px.GoldLight))
+            Text(year, style = Tokens.Number.copy(fontSize = 30.sp, lineHeight = 34.sp, color = Tokens.AccentOnDark))
             Box(Modifier.weight(1f)) {
                 v.avgHalves?.let {
                     CapsText(
                         stringResource(R.string.detail_average, formatStars(it / 2.0)),
-                        color = Px.CreamDim,
+                        color = Tokens.OnDarkMuted,
                     )
                 }
             }
-            PixelIconButton(PxIcon.Trash, stringResource(R.string.delete), { confirmDelete = true }, shadow = 0.dp)
+            AppIconButton(Glyph.Trash, stringResource(R.string.delete), { confirmDelete = true }, shadow = 0.dp)
         }
-        Box(Modifier.fillMaxWidth().height(2.dp).background(Px.Ink))
+        AppRule()
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             PhotoRow(v.photos, type, onOpenPhoto, onDeletePhoto, onAdd = onAddPhoto)
             BottlesRow(v.totalBottles, onClick = { showBottles = true })
             v.tastings.forEachIndexed { i, t ->
-                if (i > 0) DottedDivider()
+                if (i > 0) AppDivider()
                 TastingItem(t, descriptors, onClick = { onOpenTasting(t.tasting.id) })
             }
-            PixelTextButton(stringResource(R.string.tasting_add), onClick = onAddTasting, icon = PxIcon.Plus)
+            AppTextButton(stringResource(R.string.tasting_add), onClick = onAddTasting, icon = Glyph.Plus)
         }
     }
     if (showBottles) {
@@ -427,35 +523,35 @@ private fun BottlesRow(total: Int, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .pixelFrame(Px.Cream)
+            .frame(Tokens.Background)
             .clickable(onClick = onClick)
             .heightIn(min = 52.dp)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        PixelIcon(PxIcon.Bottle, null, tint = Px.Bordeaux)
+        GlyphIcon(Glyph.Bottle, null, tint = Tokens.Primary)
         Text(
             stringResource(R.string.cellar_in_cellar),
-            style = Px.ItemTitle.copy(fontSize = 17.sp),
+            style = Tokens.ItemTitle.copy(fontSize = 17.sp),
             modifier = Modifier.weight(1f),
         )
         if (total > 0) {
             Text(
                 pluralStringResource(R.plurals.bottles, total, total),
-                style = Px.ItemTitle.copy(fontSize = 17.sp, color = Px.Bordeaux),
+                style = Tokens.ItemTitle.copy(fontSize = 17.sp, color = Tokens.Primary),
             )
         } else {
-            Text(stringResource(R.string.cellar_none_here), style = Px.BodySmall.copy(color = Px.Muted))
+            Text(stringResource(R.string.cellar_none_here), style = Tokens.BodySmall.copy(color = Tokens.Muted))
         }
-        PixelIcon(PxIcon.ChevRight, null, size = 12.dp, tint = Px.Ink)
+        GlyphIcon(Glyph.ChevRight, null, size = 12.dp, tint = Tokens.Ink)
     }
 }
 
 /** Quadrato crema con sola icona, senza ombra: i pulsanti − e + dei dialoghi. */
 @Composable
-private fun StepButton(icon: PxIcon, description: String, enabled: Boolean = true, onClick: () -> Unit) {
-    PixelIconButton(icon, description, onClick, background = Px.Cream, shadow = 0.dp, iconSize = 12.dp, enabled = enabled)
+private fun StepButton(icon: Glyph, description: String, enabled: Boolean = true, onClick: () -> Unit) {
+    AppIconButton(icon, description, onClick, background = Tokens.Background, shadow = 0.dp, iconSize = 12.dp, enabled = enabled)
 }
 
 /**
@@ -472,7 +568,7 @@ private fun BottlesDialog(
     onDismiss: () -> Unit,
 ) {
     var addingTo by rememberSaveable { mutableStateOf<String?>(null) }
-    PixelDialog(
+    AppDialog(
         title = title,
         onDismiss = onDismiss,
         confirmLabel = stringResource(R.string.ok),
@@ -480,12 +576,12 @@ private fun BottlesDialog(
     ) {
         cellars.forEachIndexed { i, c ->
             val qty = bottles[c.id] ?: 0
-            if (i > 0) DottedDivider()
+            if (i > 0) AppDivider()
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(c.name, style = Px.Body, modifier = Modifier.weight(1f))
-                StepButton(PxIcon.Minus, stringResource(R.string.bottles_remove), enabled = qty > 0) { onRemove(c.id) }
-                Text("$qty", style = Px.Number.copy(fontSize = 22.sp, lineHeight = 26.sp, textAlign = TextAlign.Center), modifier = Modifier.width(28.dp))
-                StepButton(PxIcon.Plus, stringResource(R.string.bottles_add)) { addingTo = c.id }
+                Text(c.name, style = Tokens.Body, modifier = Modifier.weight(1f))
+                StepButton(Glyph.Minus, stringResource(R.string.bottles_remove), enabled = qty > 0) { onRemove(c.id) }
+                Text("$qty", style = Tokens.Number.copy(fontSize = 22.sp, lineHeight = 26.sp, textAlign = TextAlign.Center), modifier = Modifier.width(28.dp))
+                StepButton(Glyph.Plus, stringResource(R.string.bottles_add)) { addingTo = c.id }
             }
         }
     }
@@ -510,7 +606,7 @@ private fun AddBottlesDialog(
     var priceText by rememberSaveable { mutableStateOf("") }
     val price = parsePriceCents(priceText)
     val priceValid = priceText.isBlank() || price != null
-    PixelDialog(
+    AppDialog(
         title = stringResource(R.string.bottles_add_title, cellarName),
         onDismiss = onDismiss,
         confirmLabel = stringResource(R.string.bottles_add_confirm),
@@ -519,19 +615,19 @@ private fun AddBottlesDialog(
         dismissLabel = stringResource(R.string.cancel),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            CapsText(stringResource(R.string.bottles_quantity), color = Px.Ink, modifier = Modifier.weight(1f))
-            StepButton(PxIcon.Minus, stringResource(R.string.bottles_less), enabled = quantity > 1) { quantity-- }
-            Text("$quantity", style = Px.Number.copy(fontSize = 26.sp, lineHeight = 30.sp, textAlign = TextAlign.Center), modifier = Modifier.width(36.dp))
-            StepButton(PxIcon.Plus, stringResource(R.string.bottles_more), enabled = quantity < CellarRepository.MAX_ADD) { quantity++ }
+            CapsText(stringResource(R.string.bottles_quantity), color = Tokens.Ink, modifier = Modifier.weight(1f))
+            StepButton(Glyph.Minus, stringResource(R.string.bottles_less), enabled = quantity > 1) { quantity-- }
+            Text("$quantity", style = Tokens.Number.copy(fontSize = 26.sp, lineHeight = 30.sp, textAlign = TextAlign.Center), modifier = Modifier.width(36.dp))
+            StepButton(Glyph.Plus, stringResource(R.string.bottles_more), enabled = quantity < CellarRepository.MAX_ADD) { quantity++ }
         }
-        PixelTextField(
+        AppTextField(
             value = priceText,
             onValueChange = { v -> priceText = v.filter { it.isDigit() || it == ',' || it == '.' }.take(9) },
             label = stringResource(R.string.bottles_price),
             suffix = "€",
             isError = !priceValid,
             supportingText = stringResource(if (priceValid) R.string.bottles_price_help else R.string.bottles_price_invalid),
-            background = Color.White,
+            background = Tokens.Field,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier.fillMaxWidth(),
         )
@@ -580,25 +676,16 @@ private fun AddPhotoButton(onPicked: (android.net.Uri) -> Unit) {
         Column(
             Modifier
                 .size(88.dp)
-                .background(Px.Cream)
-                .drawBehind {
-                    val w = 2.dp.toPx()
-                    drawRect(
-                        Px.Ink,
-                        topLeft = androidx.compose.ui.geometry.Offset(w / 2, w / 2),
-                        size = Size(size.width - w, size.height - w),
-                        style = Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))),
-                    )
-                }
+                .dashedFrame(Tokens.Ink, dash = 4.dp, gap = 3.dp, background = Tokens.Background)
                 .clickable { open = true },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
         ) {
-            PixelIcon(PxIcon.Camera, null, tint = Px.Bordeaux)
+            GlyphIcon(Glyph.Camera, null, tint = Tokens.Primary)
             CapsText(
                 stringResource(R.string.photo_add),
-                color = Px.Bordeaux,
-                style = Px.Caps.copy(fontSize = 9.sp, lineHeight = 11.sp, textAlign = TextAlign.Center),
+                color = Tokens.Primary,
+                style = Tokens.Caps.copy(fontSize = 9.sp, lineHeight = 11.sp, textAlign = TextAlign.Center),
                 maxLines = 2,
             )
         }
@@ -626,10 +713,10 @@ private fun TastingItem(t: TastingWithContext, descriptors: Map<String, Descript
         val labels = t.tasting.descriptorIds.mapNotNull { id -> descriptors[id]?.let { d -> if (it) d.labelIt else d.labelEn } }
         if (labels.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                labels.forEach { l -> PixelTag(l) }
+                labels.forEach { l -> AppTag(l) }
             }
         }
-        if (t.tasting.review.isNotBlank()) Text(t.tasting.review, style = Px.Body.copy(fontSize = 15.sp, lineHeight = 22.sp))
+        if (t.tasting.review.isNotBlank()) Text(t.tasting.review, style = Tokens.Body.copy(fontSize = 15.sp, lineHeight = 22.sp))
         if (t.tasting.place.isNotBlank()) CapsText(t.tasting.place)
     }
 }
