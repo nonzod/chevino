@@ -5,6 +5,7 @@ import app.chevino.core.data.db.CellarMemberEntity
 import app.chevino.core.data.db.CellarMovementEntity
 import app.chevino.core.data.db.DescriptorEntity
 import app.chevino.core.data.db.PhotoEntity
+import app.chevino.core.data.db.RackEntity
 import app.chevino.core.data.db.TastingEntity
 import app.chevino.core.data.db.UserEntity
 import app.chevino.core.data.db.VintageEntity
@@ -42,6 +43,8 @@ data class SyncBundle(
     val cellars: List<CellarEntity> = emptyList(),
     val members: List<CellarMemberEntity> = emptyList(),
     val movements: List<CellarMovementEntity> = emptyList(),
+    /** Portabottiglie delle cantine del pacchetto (assente nei pacchetti delle versioni precedenti). */
+    val racks: List<RackEntity> = emptyList(),
 ) {
     /** Hash delle foto (non eliminate) a cui il pacchetto fa riferimento. */
     val photoShas: Set<String> get() = photos.filter { !it.deleted }.map { it.sha256 }.toSet()
@@ -94,7 +97,8 @@ data class MergeStats(
     val photos: Int = 0,
     val cellars: Int = 0,
     val movements: Int = 0,
+    val racks: Int = 0,
     val other: Int = 0,
 ) {
-    val total: Int get() = wines + vintages + tastings + photos + cellars + movements + other
+    val total: Int get() = wines + vintages + tastings + photos + cellars + movements + racks + other
 }

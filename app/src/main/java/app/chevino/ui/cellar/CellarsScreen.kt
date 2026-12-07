@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -29,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chevino.R
+import app.chevino.core.data.db.RackEntity
 import app.chevino.core.data.db.UserEntity
 import app.chevino.core.data.repo.CellarRepository
 import app.chevino.ui.common.CapsText
@@ -39,6 +41,7 @@ import app.chevino.ui.common.AppCheckbox
 import app.chevino.ui.common.AppDialog
 import app.chevino.ui.common.GlyphIcon
 import app.chevino.ui.common.AppIconButton
+import app.chevino.ui.common.AppTextButton
 import app.chevino.ui.common.AppTextField
 import app.chevino.ui.common.AppTopBar
 import app.chevino.ui.common.Glyph
@@ -122,6 +125,8 @@ private fun CellarCard(item: CellarItem, friends: List<UserEntity>, viewModel: C
                 AppIconButton(Glyph.Trash, stringResource(R.string.delete), { deleting = true }, background = Tokens.Background, shadow = 0.dp)
             }
         }
+        AppRule()
+        RacksSection(item, viewModel)
         if (c.shared) {
             AppRule()
             Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -162,6 +167,73 @@ private fun CellarCard(item: CellarItem, friends: List<UserEntity>, viewModel: C
             text = stringResource(R.string.cellar_delete_body),
             onConfirm = { viewModel.delete(c.id) },
             onDismiss = { deleting = false },
+        )
+    }
+}
+
+/** Portabottiglie della cantina: uno per riga (nome, dimensioni, occupazione), più "Aggiungi". */
+@Composable
+private fun RacksSection(item: CellarItem, viewModel: CellarsViewModel) {
+    val layout = item.layout
+    var editing by remember { mutableStateOf<RackEntity?>(null) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<RackEntity?>(null) }
+
+    Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GlyphIcon(Glyph.Rack, null, size = 12.dp, tint = Tokens.Primary)
+            CapsText(stringResource(R.string.racks_title), color = Tokens.Ink)
+        }
+        if (layout.racks.isEmpty()) {
+            Text(stringResource(R.string.racks_none), style = Tokens.Secondary)
+        }
+        layout.racks.forEach { r ->
+            val used = r.rows * r.cols - layout.freeSlots(r.id)
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(r.name, style = Tokens.Body)
+                    Text(
+                        stringResource(R.string.rack_size, r.rows, r.cols) + " · " + stringResource(R.string.rack_fill, used, r.rows * r.cols),
+                        style = Tokens.Secondary,
+                    )
+                }
+                AppIconButton(Glyph.Edit, stringResource(R.string.rack_edit), { editing = r }, background = Tokens.Background, shadow = 0.dp, iconSize = 12.dp)
+                AppIconButton(Glyph.Trash, stringResource(R.string.delete), { deleting = r }, background = Tokens.Background, shadow = 0.dp, iconSize = 12.dp)
+            }
+        }
+        AppTextButton(stringResource(R.string.rack_add), onClick = { adding = true }, icon = Glyph.Plus)
+    }
+
+    if (adding) {
+        RackDialog(
+            cellarId = item.cellar.id,
+            rack = null,
+            layout = layout,
+            defaultName = stringResource(R.string.rack_default_name, layout.racks.size + 1),
+            onConfirm = { name, rows, cols -> viewModel.createRack(item.cellar.id, name, rows, cols) },
+            onDismiss = { adding = false },
+        )
+    }
+    editing?.let { r ->
+        RackDialog(
+            cellarId = item.cellar.id,
+            rack = r,
+            layout = layout,
+            defaultName = r.name,
+            onConfirm = { name, rows, cols -> viewModel.updateRack(r.id, name, rows, cols) },
+            onDismiss = { editing = null },
+        )
+    }
+    deleting?.let { r ->
+        ConfirmDialog(
+            title = stringResource(R.string.rack_delete_title, r.name),
+            text = stringResource(R.string.rack_delete_body),
+            onConfirm = { viewModel.deleteRack(r.id) },
+            onDismiss = { deleting = null },
         )
     }
 }

@@ -114,6 +114,10 @@ data class ThemeColors(
     val error: Color,
     /** Medaglia di bronzo nelle statistiche. */
     val bronze: Color,
+    /** Legno del portabottiglie. */
+    val wood: Color,
+    /** Venature, fori e ombre del portabottiglie. */
+    val woodDark: Color,
     // Colori per colore del vino: miniature senza foto e, se il tema lo prevede, copertina del dettaglio.
     val typeRosso: WineTypeColors,
     val typeBianco: WineTypeColors,
@@ -348,6 +352,8 @@ object Tokens {
     val NightRaised get() = c.nightRaised
     val Error get() = c.error
     val Bronze get() = c.bronze
+    val Wood get() = c.wood
+    val WoodDark get() = c.woodDark
     fun wineColor(color: WineColor?): WineTypeColors = c.wineColor(color)
 
     // Famiglie

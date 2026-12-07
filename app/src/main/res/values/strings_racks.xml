@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Portabottiglie: griglie di caselle dentro una cantina -->
+    <string name="racks_title">Bottle racks</string>
+    <string name="racks_none">No racks: bottles are only counted. Add a rack to choose where each bottle goes.</string>
+    <string name="rack_add">Add a rack</string>
+    <string name="rack_new">New rack</string>
+    <string name="rack_edit">Edit rack</string>
+    <string name="rack_name">Rack name</string>
+    <string name="rack_default_name">Rack %1$d</string>
+    <string name="rack_rows">Rows</string>
+    <string name="rack_cols">Columns</string>
+    <string name="rack_size">%1$d × %2$d</string>
+    <string name="rack_fill">%1$d of %2$d full</string>
+    <string name="rack_min_size">It can’t get smaller than the bottles it holds.</string>
+    <string name="rack_delete_title">Delete “%1$s”?</string>
+    <string name="rack_delete_body">Its bottles stay in the cellar, without a position.</string>
+    <string name="rack_less">Fewer</string>
+    <string name="rack_more">More</string>
+    <string name="rack_description">%1$s, %2$d rows by %3$d columns, %4$d bottles</string>
+    <string name="slot_label">R%1$d C%2$d</string>
+    <string name="slot_pick_title">Where do they go?</string>
+    <string name="slot_pick_one_title">Choose a free slot</string>
+    <string name="slot_pick_help">Tap the free slots. Bottles you don’t place stay without a position.</string>
+    <string name="slot_pick_one_help">Tap a free slot.</string>
+    <string name="slot_picked">%1$d of %2$d placed</string>
+    <string name="slot_full">No free slots in this rack.</string>
+    <string name="slot_next">Next: position</string>
+    <string name="slot_conflict">Two bottles in the same slot (added on two phones): move one of them.</string>
+    <string name="slot_open">Open</string>
+    <string name="slot_move">Move</string>
+    <string name="slot_unplace">Take off the rack</string>
+    <string name="slot_place">Place</string>
+    <string name="slot_taken">That slot has just been taken: choose another one.</string>
+    <plurals name="unplaced_count">
+        <item quantity="one">%d bottle without a position</item>
+        <item quantity="other">%d bottles without a position</item>
+    </plurals>
+    <string name="unplaced_title">Without a position</string>
+    <string name="cellar_view_list">List</string>
+    <string name="cellar_view_grid">Racks</string>
+    <string name="cellar_grid_empty">This cellar has no racks yet: add them in Manage cellars.</string>
+</resources>

@@ -153,7 +153,10 @@ class BackupRepository @Inject constructor(
             dao.deleteUser(oldId)
             val emptyCellars = dao.cellars().filter { it.createdBy == oldId && !it.shared }
                 .filter { c -> dao.movements().none { it.cellarId == c.id } }
-            for (c in emptyCellars) dao.deleteCellarHard(c.id)
+            for (c in emptyCellars) {
+                dao.deleteRacksOfCellar(c.id)
+                dao.deleteCellarHard(c.id)
+            }
             dao.deleteMembersOf(oldId)
         }
         return true

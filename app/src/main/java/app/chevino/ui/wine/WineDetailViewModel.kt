@@ -12,7 +12,10 @@ import app.chevino.core.data.db.PhotoEntity
 import app.chevino.core.data.db.TastingWithContext
 import app.chevino.core.data.db.VintageEntity
 import app.chevino.core.data.db.WineEntity
+import app.chevino.core.data.repo.CellarLayout
 import app.chevino.core.data.repo.CellarRepository
+import app.chevino.core.data.repo.Slot
+import app.chevino.core.data.repo.SlotTakenException
 import app.chevino.core.data.repo.DescriptorRepository
 import app.chevino.core.data.repo.TastingRepository
 import app.chevino.core.data.repo.WineRepository
@@ -52,10 +55,13 @@ data class WineDetailUiState(
     val descriptors: Map<String, DescriptorEntity> = emptyMap(),
     val selfId: String = "",
     val cellars: List<CellarEntity> = emptyList(),
+    /** Disposizione nei portabottiglie, per cantina. */
+    val layouts: Map<String, CellarLayout> = emptyMap(),
 )
 
 sealed interface WineDetailEvent {
     data object PhotoError : WineDetailEvent
+    data object SlotTaken : WineDetailEvent
 }
 
 @HiltViewModel
@@ -99,24 +105,33 @@ class WineDetailViewModel @Inject constructor(
         baseFlow,
         cellarRepo.observeStockForWine(wineId),
         cellarRepo.observeCellars(),
+        cellarRepo.observeLayouts(),
         flow { emit(clock.selfId()) },
-    ) { s, stock, cellars, self ->
+    ) { s, stock, cellars, layouts, self ->
         val byVintage = stock.filter { it.quantity > 0 }.groupBy { it.vintageId }
             .mapValues { (_, rows) -> rows.associate { it.cellarId to it.quantity } }
         s.copy(
             selfId = self,
             cellars = cellars,
+            layouts = layouts,
             vintages = s.vintages.map { it.copy(bottles = byVintage[it.vintage.id].orEmpty()) },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WineDetailUiState())
 
-    /** Carica [quantity] bottiglie in un unico movimento; [unitPriceCents] è il prezzo di ciascuna, se indicato. */
-    fun addBottles(cellarId: String, vintageId: String, quantity: Int, unitPriceCents: Long?) = viewModelScope.launch {
-        cellarRepo.move(cellarId, vintageId, quantity, MovementReason.ACQUISTO, unitPriceCents = unitPriceCents)
-    }
+    /**
+     * Carica [quantity] bottiglie: una in ciascuna casella di [slots], le altre senza posizione.
+     * [unitPriceCents] è il prezzo di ciascuna, se indicato.
+     */
+    fun addBottles(cellarId: String, vintageId: String, quantity: Int, unitPriceCents: Long?, slots: List<Slot> = emptyList()) =
+        viewModelScope.launch {
+            runCatching {
+                cellarRepo.addBottles(cellarId, vintageId, slots, quantity - slots.size, MovementReason.ACQUISTO, unitPriceCents)
+            }.onFailure { if (it is SlotTakenException) _events.tryEmit(WineDetailEvent.SlotTaken) }
+        }
 
+    /** Toglie una bottiglia; se era in un portabottiglie la casella si libera da sola. */
     fun removeBottle(cellarId: String, vintageId: String) = viewModelScope.launch {
-        runCatching { cellarRepo.move(cellarId, vintageId, -1, MovementReason.ALTRO) }
+        runCatching { cellarRepo.removeOne(cellarId, vintageId, MovementReason.ALTRO) }
     }
 
     fun addVintage(year: Int?) = viewModelScope.launch { wines.addVintage(wineId, year) }

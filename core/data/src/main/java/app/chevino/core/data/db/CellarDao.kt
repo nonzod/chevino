@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Embedded
 import androidx.room.Query
 import androidx.room.Upsert
+import app.chevino.core.model.WineColor
 import kotlinx.coroutines.flow.Flow
 
 /** Giacenza di un'annata in una cantina, con i dati del vino per la lista. */
@@ -20,7 +21,36 @@ data class CellarStock(val cellarId: String, val quantity: Int)
 
 data class VintageCellarStock(val vintageId: String, val cellarId: String, val quantity: Int)
 
+/**
+ * Bottiglie di un'annata in una casella di portabottiglie (o senza casella: [rackId] null), con i
+ * dati del vino per disegnare la griglia. [lastAt]: HLC dell'ultimo movimento del gruppo.
+ */
+data class SlotStockRow(
+    val cellarId: String,
+    val vintageId: String,
+    val rackId: String?,
+    val slotRow: Int?,
+    val slotCol: Int?,
+    val quantity: Int,
+    val lastAt: String,
+    val wineId: String,
+    val producer: String,
+    val name: String,
+    val color: WineColor?,
+    val year: Int?,
+)
+
 data class MemberWithName(val cellarId: String, val userId: String, val displayName: String?, val isSelf: Boolean?)
+
+private const val SLOT_STOCK = """
+    SELECT m.cellarId, m.vintageId, m.rackId, m.slotRow, m.slotCol, SUM(m.delta) AS quantity,
+        MAX(m.updatedAt) AS lastAt, w.id AS wineId, w.producer, w.name, w.type AS color, v.year
+    FROM cellar_movements m
+    JOIN vintages v ON v.id = m.vintageId AND v.deleted = 0
+    JOIN wines w ON w.id = v.wineId AND w.deleted = 0
+    WHERE m.deleted = 0"""
+
+private const val SLOT_GROUP = " GROUP BY m.cellarId, m.vintageId, m.rackId, m.slotRow, m.slotCol"
 
 /** Cantine visibili: personali, o condivise di cui l'utente è ancora membro. */
 private const val VISIBLE = """(c.shared = 0 OR EXISTS (SELECT 1 FROM cellar_members cm
@@ -106,4 +136,31 @@ interface CellarDao {
         """,
     )
     suspend fun bottlesForWine(wineId: String, selfId: String): Int
+
+    // --- Portabottiglie ---
+
+    @Query(
+        """
+        SELECT r.* FROM racks r JOIN cellars c ON c.id = r.cellarId
+        WHERE r.deleted = 0 AND c.deleted = 0 AND $VISIBLE
+        ORDER BY r.position, r.name COLLATE NOCASE
+        """,
+    )
+    fun observeRacks(selfId: String): Flow<List<RackEntity>>
+
+    @Query("SELECT * FROM racks WHERE cellarId = :cellarId AND deleted = 0 ORDER BY position, name COLLATE NOCASE")
+    suspend fun racksFor(cellarId: String): List<RackEntity>
+
+    @Query("SELECT * FROM racks WHERE id = :id") suspend fun getRack(id: String): RackEntity?
+    @Upsert suspend fun upsertRack(rack: RackEntity)
+
+    /** Bottiglie per casella delle cantine visibili (gruppi con somma diversa da zero). */
+    @Query(
+        SLOT_STOCK + """ AND m.cellarId IN (SELECT c.id FROM cellars c WHERE c.deleted = 0 AND $VISIBLE)""" +
+            SLOT_GROUP + " HAVING SUM(m.delta) != 0",
+    )
+    fun observeSlotStock(selfId: String): Flow<List<SlotStockRow>>
+
+    @Query(SLOT_STOCK + " AND m.cellarId = :cellarId" + SLOT_GROUP + " HAVING SUM(m.delta) != 0")
+    suspend fun slotStock(cellarId: String): List<SlotStockRow>
 }

@@ -17,6 +17,7 @@ interface SyncDao {
     @Query("SELECT * FROM cellars") suspend fun cellars(): List<CellarEntity>
     @Query("SELECT * FROM cellar_members") suspend fun members(): List<CellarMemberEntity>
     @Query("SELECT * FROM cellar_movements") suspend fun movements(): List<CellarMovementEntity>
+    @Query("SELECT * FROM racks") suspend fun racks(): List<RackEntity>
 
     @Query("SELECT * FROM users WHERE id IN (:ids)") suspend fun usersById(ids: List<String>): List<UserEntity>
     @Query("SELECT * FROM wines WHERE id IN (:ids)") suspend fun winesById(ids: List<String>): List<WineEntity>
@@ -27,6 +28,7 @@ interface SyncDao {
     @Query("SELECT * FROM cellars WHERE id IN (:ids)") suspend fun cellarsById(ids: List<String>): List<CellarEntity>
     @Query("SELECT * FROM cellar_members WHERE id IN (:ids)") suspend fun membersById(ids: List<String>): List<CellarMemberEntity>
     @Query("SELECT * FROM cellar_movements WHERE id IN (:ids)") suspend fun movementsById(ids: List<String>): List<CellarMovementEntity>
+    @Query("SELECT * FROM racks WHERE id IN (:ids)") suspend fun racksById(ids: List<String>): List<RackEntity>
 
     @Upsert suspend fun upsertUsers(items: List<UserEntity>)
     @Upsert suspend fun upsertWines(items: List<WineEntity>)
@@ -37,6 +39,7 @@ interface SyncDao {
     @Upsert suspend fun upsertCellars(items: List<CellarEntity>)
     @Upsert suspend fun upsertMembers(items: List<CellarMemberEntity>)
     @Upsert suspend fun upsertMovements(items: List<CellarMovementEntity>)
+    @Upsert suspend fun upsertRacks(items: List<RackEntity>)
 
     /** Mantiene l'impronta visiva locale quando una foto viene aggiornata dal sync. */
     @Query("SELECT id, embedding FROM photos WHERE id IN (:ids) AND embedding IS NOT NULL")
@@ -44,6 +47,7 @@ interface SyncDao {
 
     @Query("DELETE FROM users WHERE id = :id") suspend fun deleteUser(id: String)
     @Query("DELETE FROM cellars WHERE id = :id") suspend fun deleteCellarHard(id: String)
+    @Query("DELETE FROM racks WHERE cellarId = :cellarId") suspend fun deleteRacksOfCellar(cellarId: String)
     @Query("DELETE FROM cellar_members WHERE userId = :userId") suspend fun deleteMembersOf(userId: String)
 
     @Query("UPDATE users SET lastSyncAt = :at WHERE id = :id") suspend fun markSynced(id: String, at: Long)

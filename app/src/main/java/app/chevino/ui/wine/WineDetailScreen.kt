@@ -2,6 +2,10 @@ package app.chevino.ui.wine
 
 import androidx.compose.foundation.background
 import app.chevino.ui.common.wineColors
+import app.chevino.core.data.repo.CellarLayout
+import app.chevino.core.data.repo.Slot
+import app.chevino.ui.cellar.SlotPickerDialog
+import app.chevino.ui.cellar.slotLabel
 import app.chevino.ui.common.AppRule
 import app.chevino.ui.common.dashedFrame
 import androidx.compose.ui.graphics.luminance
@@ -127,6 +131,7 @@ fun WineDetailScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val photoError = stringResource(R.string.photo_error)
+    val slotTaken = stringResource(R.string.slot_taken)
     var menuOpen by remember { mutableStateOf(false) }
     var confirmDeleteWine by rememberSaveable { mutableStateOf(false) }
     var showYearDialog by rememberSaveable { mutableStateOf(false) }
@@ -135,6 +140,7 @@ fun WineDetailScreen(
         viewModel.events.collect { e ->
             when (e) {
                 WineDetailEvent.PhotoError -> snackbar.showSnackbar(photoError)
+                WineDetailEvent.SlotTaken -> snackbar.showSnackbar(slotTaken)
             }
         }
     }
@@ -212,7 +218,8 @@ fun WineDetailScreen(
                     v = v,
                     color = wine.color,
                     cellars = state.cellars,
-                    onAddBottles = { cellarId, qty, price -> viewModel.addBottles(cellarId, v.vintage.id, qty, price) },
+                    layouts = state.layouts,
+                    onAddBottles = { cellarId, qty, price, slots -> viewModel.addBottles(cellarId, v.vintage.id, qty, price, slots) },
                     onRemoveBottle = { cellarId -> viewModel.removeBottle(cellarId, v.vintage.id) },
                     descriptors = state.descriptors,
                     onOpenPhoto = onOpenPhoto,
@@ -475,7 +482,8 @@ private fun VintageCard(
     v: VintageUi,
     color: WineColor?,
     cellars: List<CellarEntity>,
-    onAddBottles: (cellarId: String, quantity: Int, unitPriceCents: Long?) -> Unit,
+    layouts: Map<String, CellarLayout>,
+    onAddBottles: (cellarId: String, quantity: Int, unitPriceCents: Long?, slots: List<Slot>) -> Unit,
     onRemoveBottle: (String) -> Unit,
     descriptors: Map<String, DescriptorEntity>,
     onOpenPhoto: (String) -> Unit,
@@ -523,6 +531,9 @@ private fun VintageCard(
             title = stringResource(R.string.bottles_title, year),
             cellars = cellars,
             bottles = v.bottles,
+            layouts = layouts,
+            vintageId = v.vintage.id,
+            color = color,
             onAdd = onAddBottles,
             onRemove = onRemoveBottle,
             onDismiss = { showBottles = false },
@@ -575,19 +586,26 @@ private fun StepButton(icon: Glyph, description: String, enabled: Boolean = true
 }
 
 /**
- * Uno stepper − / + per ogni cantina: il − toglie subito una bottiglia, il + apre [AddBottlesDialog]
- * per indicare quante bottiglie si caricano e quanto sono costate.
+ * Uno stepper − / + per ogni cantina: il − toglie subito una bottiglia (se era in un portabottiglie
+ * la casella si libera da sola), il + apre [AddBottlesDialog] per indicare quante bottiglie si
+ * caricano e quanto sono costate e, se la cantina ha portabottiglie, poi [SlotPickerDialog] per
+ * scegliere le caselle. Sotto ogni cantina, le caselle occupate da questa annata.
  */
 @Composable
 private fun BottlesDialog(
     title: String,
     cellars: List<CellarEntity>,
     bottles: Map<String, Int>,
-    onAdd: (cellarId: String, quantity: Int, unitPriceCents: Long?) -> Unit,
+    layouts: Map<String, CellarLayout>,
+    vintageId: String,
+    color: WineColor?,
+    onAdd: (cellarId: String, quantity: Int, unitPriceCents: Long?, slots: List<Slot>) -> Unit,
     onRemove: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var addingTo by rememberSaveable { mutableStateOf<String?>(null) }
+    // Carico in attesa della scelta delle caselle: cantina, quantità, prezzo.
+    var pending by remember { mutableStateOf<Triple<String, Int, Long?>?>(null) }
     AppDialog(
         title = title,
         onDismiss = onDismiss,
@@ -598,7 +616,10 @@ private fun BottlesDialog(
             val qty = bottles[c.id] ?: 0
             if (i > 0) AppDivider()
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(c.name, style = Tokens.Body, modifier = Modifier.weight(1f))
+                Column(Modifier.weight(1f)) {
+                    Text(c.name, style = Tokens.Body)
+                    layouts[c.id]?.let { layout -> PositionsText(layout, vintageId) }
+                }
                 StepButton(Glyph.Minus, stringResource(R.string.bottles_remove), enabled = qty > 0) { onRemove(c.id) }
                 Text("$qty", style = Tokens.Number.copy(fontSize = 22.sp, lineHeight = 26.sp, textAlign = TextAlign.Center), modifier = Modifier.width(28.dp))
                 StepButton(Glyph.Plus, stringResource(R.string.bottles_add)) { addingTo = c.id }
@@ -607,18 +628,48 @@ private fun BottlesDialog(
     }
     val target = cellars.firstOrNull { it.id == addingTo }
     if (target != null) {
+        val layout = layouts[target.id]
+        val withRacks = layout != null && layout.racks.any { layout.freeSlots(it.id) > 0 }
         AddBottlesDialog(
             cellarName = target.name,
-            onConfirm = { qty, price -> onAdd(target.id, qty, price) },
+            choosePosition = withRacks,
+            onConfirm = { qty, price -> if (withRacks) pending = Triple(target.id, qty, price) else onAdd(target.id, qty, price, emptyList()) },
             onDismiss = { addingTo = null },
         )
     }
+    pending?.let { (cellarId, qty, price) ->
+        val layout = layouts[cellarId]
+        if (layout != null) {
+            SlotPickerDialog(
+                layout = layout,
+                count = qty,
+                color = color,
+                confirmLabel = stringResource(R.string.bottles_add_confirm),
+                onConfirm = { slots -> onAdd(cellarId, qty, price, slots) },
+                onDismiss = { pending = null },
+            )
+        }
+    }
+}
+
+/** "Scaffale · R2 C5, R3 C1 · 1 senza posizione": dove stanno le bottiglie di un'annata in una cantina. */
+@Composable
+private fun PositionsText(layout: CellarLayout, vintageId: String) {
+    if (layout.racks.isEmpty()) return
+    val slots = layout.slotsOf(vintageId).sortedWith(compareBy({ s -> layout.racks.indexOfFirst { it.id == s.rackId } }, { it.row }, { it.col }))
+    val parts = slots.groupBy { it.rackId }.map { (rackId, list) ->
+        (layout.rack(rackId)?.name ?: "") + " · " + list.map { slotLabel(it) }.joinToString(", ")
+    }.toMutableList()
+    val loose = layout.unplaced[vintageId] ?: 0
+    if (loose > 0) parts += pluralStringResource(R.plurals.unplaced_count, loose, loose)
+    if (parts.isNotEmpty()) Text(parts.joinToString(" — "), style = Tokens.Secondary)
 }
 
 /** Carico di bottiglie: quantità (predefinita 1) e prezzo facoltativo per bottiglia. */
 @Composable
 private fun AddBottlesDialog(
     cellarName: String,
+    choosePosition: Boolean,
     onConfirm: (quantity: Int, unitPriceCents: Long?) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -629,7 +680,7 @@ private fun AddBottlesDialog(
     AppDialog(
         title = stringResource(R.string.bottles_add_title, cellarName),
         onDismiss = onDismiss,
-        confirmLabel = stringResource(R.string.bottles_add_confirm),
+        confirmLabel = stringResource(if (choosePosition) R.string.slot_next else R.string.bottles_add_confirm),
         onConfirm = { onConfirm(quantity, price); onDismiss() },
         confirmEnabled = priceValid,
         dismissLabel = stringResource(R.string.cancel),
@@ -651,7 +702,6 @@ private fun AddBottlesDialog(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier.fillMaxWidth(),
         )
-        // Qui in futuro: posizione in cantina (CellarMovementEntity.location).
     }
 }
 

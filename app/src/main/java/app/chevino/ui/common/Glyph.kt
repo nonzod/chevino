@@ -20,7 +20,7 @@ import app.chevino.ui.theme.Tokens
 enum class Glyph {
     Glass, Bottle, Search, More, Plus, Minus, Back, ChevRight, ChevDown, ChevUp, Close, Gear, Edit, Trash,
     Camera, Gallery, Check, Alert, Lock, User, People, Chart, Save, Sparkle, Phone, Calendar, Swap,
-    Download, Upload, Pause, Play, Grape,
+    Download, Upload, Pause, Play, Grape, Rack,
 }
 
 /** Icona del tema corrente. [contentDescription] null = decorativa. Taglie consigliate: 12, 24, 36, 72 dp. */

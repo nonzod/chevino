@@ -201,8 +201,35 @@ data class CellarMovementEntity(
     /** Prezzo pagato per ogni bottiglia, in centesimi di euro (solo per i carichi; null = non indicato). */
     val unitPriceCents: Long? = null,
     /**
-     * Posizione in cantina delle bottiglie caricate (es. "scaffale B, ripiano 3").
-     * Predisposta per una versione futura: per ora nessuna schermata la scrive o la mostra.
+     * Posizione testuale in cantina (es. "scaffale B, ripiano 3").
+     * Predisposta ma non usata: la posizione grafica è [rackId] + [slotRow] + [slotCol].
      */
     val location: String? = null,
+    /**
+     * Casella del portabottiglie ([RackEntity]) a cui si riferisce il movimento: un carico in una
+     * casella è un movimento +1, la bottiglia tolta da lì un -1. null = bottiglia senza posizione.
+     */
+    val rackId: String? = null,
+    /** Riga della casella, da 0 (in alto). */
+    val slotRow: Int? = null,
+    /** Colonna della casella, da 0 (a sinistra). */
+    val slotCol: Int? = null,
+)
+
+/**
+ * Portabottiglie di una cantina: una griglia di [rows] × [cols] caselle, una bottiglia per casella.
+ * Una cantina può averne più d'uno (ordinati per [position]) o nessuno.
+ */
+@Entity(tableName = "racks", indices = [Index("cellarId")])
+@Serializable
+data class RackEntity(
+    @PrimaryKey val id: String,
+    val cellarId: String,
+    val name: String,
+    val rows: Int,
+    val cols: Int,
+    val position: Int = 0,
+    val createdBy: String,
+    val updatedAt: String,
+    val deleted: Boolean = false,
 )

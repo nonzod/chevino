@@ -47,6 +47,8 @@ val PixelStyle: AppStyle by lazy {
         nightRaised = Color(0xFF2A1218),
         error = Color(0xFF9E1B1B),
         bronze = Color(0xFFC9A07A),
+        wood = Color(0xFF8A5634),
+        woodDark = Color(0xFF55301C),
         // Fondi pieni, anche della copertina del dettaglio. I colori chiari hanno il contenuto in
         // inchiostro (e la status bar con icone scure), quelli scuri in carta e oro chiaro.
         typeRosso = pixelType(0xFF6E1A2B),
@@ -158,6 +160,7 @@ object PixelGlyphs : GlyphPainter {
         Glyph.Upload -> "M5 0h2v1H5z M4 1h4v1H4z M3 2h6v1H3z M2 3h8v1H2z M5 4h2v4H5z M0 9h1v3H0z M11 9h1v3H11z M0 11h12v1H0z"
         Glyph.Pause -> "M3 1h2v10H3z M7 1h2v10H7z"
         Glyph.Play -> "M3 1h2v10H3z M5 2h2v8H5z M7 4h2v4H7z M9 5h1v2H9z"
+        Glyph.Rack -> "M0 0h12v1H0z M0 11h12v1H0z M0 1h1v10H0z M11 1h1v10H11z M2 2h2v2H2z M5 2h2v2H5z M8 2h2v2H8z M2 5h2v2H2z M5 5h2v2H5z M8 5h2v2H8z M2 8h2v2H2z M5 8h2v2H5z M8 8h2v2H8z"
         Glyph.Grape -> "M6 0h1v2H6z M7 0h3v1H7z M2 2h2v2H2z M5 2h2v2H5z M8 2h2v2H8z M3 5h2v2H3z M6 5h2v2H6z M4 8h2v2H4z"
     }
 

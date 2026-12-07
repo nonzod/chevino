@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import app.chevino.core.data.ChangeClock
 import app.chevino.core.data.db.CellarEntity
 import app.chevino.core.data.db.ChevinoDatabase
+import app.chevino.core.data.db.RackEntity
 import app.chevino.core.data.db.SyncDao
 import app.chevino.core.data.db.TastingEntity
 import app.chevino.core.data.db.UserEntity
@@ -31,6 +32,10 @@ object MergeRules {
     /** Cantine personali altrui non entrano mai; le proprie sì (ripristino da backup). */
     fun acceptCellar(local: CellarEntity?, incoming: CellarEntity, selfId: String): Boolean =
         (incoming.shared || incoming.createdBy == selfId) && newer(local?.updatedAt, incoming.updatedAt)
+
+    /** Un portabottiglie non cambia mai cantina: versioni con cantina diversa vengono scartate. */
+    fun acceptRack(local: RackEntity?, incoming: RackEntity): Boolean =
+        (local == null || local.cellarId == incoming.cellarId) && newer(local?.updatedAt, incoming.updatedAt)
 }
 
 @Singleton
@@ -68,6 +73,7 @@ class MergeEngine @Inject constructor(
                 cellars = cellars,
                 members = members.filter { it.cellarId in cellarIds },
                 movements = dao.movements().filter { it.cellarId in activeFor },
+                racks = dao.racks().filter { it.cellarId in activeFor },
             )
         }
     }
@@ -105,7 +111,10 @@ class MergeEngine @Inject constructor(
             dao.upsertCellars(cellars)
 
             // Membri e movimenti solo per cantine che esistono qui (accettate ora o già presenti).
-            val knownCellars = chunked((bundle.members.map { it.cellarId } + bundle.movements.map { it.cellarId }).distinct(), dao::cellarsById)
+            val knownCellars = chunked(
+                (bundle.members.map { it.cellarId } + bundle.movements.map { it.cellarId } + bundle.racks.map { it.cellarId }).distinct(),
+                dao::cellarsById,
+            )
                 .map { it.id }.toSet()
             val members = bundle.members.filter { it.cellarId in knownCellars }
                 .filterNewer(chunked(bundle.members.ids(), dao::membersById).byId()) { l, i -> MergeRules.newer(l?.updatedAt, i.updatedAt) }
@@ -115,9 +124,13 @@ class MergeEngine @Inject constructor(
                 .filterNewer(chunked(bundle.movements.ids(), dao::movementsById).byId()) { l, i -> MergeRules.newer(l?.updatedAt, i.updatedAt) }
             dao.upsertMovements(movements)
 
+            val racks = bundle.racks.filter { it.cellarId in knownCellars }
+                .filterNewer(chunked(bundle.racks.ids(), dao::racksById).byId()) { l, i -> MergeRules.acceptRack(l, i) }
+            dao.upsertRacks(racks)
+
             MergeStats(
                 wines = wines.size, vintages = vintages.size, tastings = tastings.size, photos = photos.size,
-                cellars = cellars.size, movements = movements.size,
+                cellars = cellars.size, movements = movements.size, racks = racks.size,
                 other = users.size + descriptors.size + members.size,
             )
         }
@@ -132,6 +145,7 @@ class MergeEngine @Inject constructor(
         users.map { it.updatedAt }, wines.map { it.updatedAt }, vintages.map { it.updatedAt },
         photos.map { it.updatedAt }, tastings.map { it.updatedAt }, descriptors.map { it.updatedAt },
         cellars.map { it.updatedAt }, members.map { it.updatedAt }, movements.map { it.updatedAt },
+        racks.map { it.updatedAt },
     ).flatten().filter { it.count { c -> c == '-' } >= 2 }.maxOrNull()
 }
 
@@ -156,5 +170,6 @@ private fun idOf(item: Any): String = when (item) {
     is CellarEntity -> item.id
     is app.chevino.core.data.db.CellarMemberEntity -> item.id
     is app.chevino.core.data.db.CellarMovementEntity -> item.id
+    is app.chevino.core.data.db.RackEntity -> item.id
     else -> error("Tipo non sincronizzabile: ${item::class}")
 }

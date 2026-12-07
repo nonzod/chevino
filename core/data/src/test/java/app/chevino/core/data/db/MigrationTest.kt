@@ -92,6 +92,27 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun `migrazione 5 a 6 aggiunge i portabottiglie e le caselle ai movimenti`() {
+        helper.createDatabase(DB, 5).use { db ->
+            db.execSQL(
+                "INSERT INTO cellar_movements (id, cellarId, vintageId, delta, reason, date, authorId, note, tastingId, updatedAt, deleted, unitPriceCents, location) " +
+                    "VALUES ('m1', 'c1', 'v1', 2, 'ACQUISTO', 0, 'u1', '', NULL, '1', 0, NULL, NULL)",
+            )
+        }
+        helper.runMigrationsAndValidate(DB, 6, true).use { db ->
+            db.query("SELECT delta, rackId, slotRow, slotCol FROM cellar_movements WHERE id = 'm1'").use { c ->
+                c.moveToFirst()
+                assertEquals(2, c.getInt(0))
+                assertEquals(true, c.isNull(1) && c.isNull(2) && c.isNull(3))
+            }
+            db.query("SELECT COUNT(*) FROM racks").use { c ->
+                c.moveToFirst()
+                assertEquals(0, c.getInt(0))
+            }
+        }
+    }
+
     private companion object {
         const val DB = "migration-test"
     }

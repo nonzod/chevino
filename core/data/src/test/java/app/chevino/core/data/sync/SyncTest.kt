@@ -8,6 +8,7 @@ import app.chevino.core.data.db.CellarMemberEntity
 import app.chevino.core.data.db.CellarMovementEntity
 import app.chevino.core.data.db.ChevinoDatabase
 import app.chevino.core.data.db.PhotoEntity
+import app.chevino.core.data.db.RackEntity
 import app.chevino.core.data.db.TastingEntity
 import app.chevino.core.data.db.UserEntity
 import app.chevino.core.data.db.VintageEntity
@@ -189,6 +190,45 @@ class SyncTest {
         bruno.dao.upsertMovements(listOf(CellarMovementEntity("m4", "shared", "v1", -1, MovementReason.BEVUTA, 0, "bbbb", updatedAt = bruno.now())))
         sync(anna, bruno)
         assertEquals(5 + 3 + 1, anna.db.cellarDao().bottlesForWine("w1", "aaaa"))
+    }
+
+    @Test
+    fun `i portabottiglie viaggiano con la cantina condivisa e le caselle si sincronizzano`() = runTest {
+        anna.init("Anna"); bruno.init("Bruno")
+        anna.wine("w1", "Gaja", "Barbaresco")
+        anna.vintage("v1", "w1", 2017)
+        anna.dao.upsertCellars(
+            listOf(
+                CellarEntity("personal", "Casa di Anna", false, "aaaa", anna.now()),
+                CellarEntity("shared", "Cantina di coppia", true, "aaaa", anna.now()),
+            ),
+        )
+        anna.dao.upsertMembers(
+            listOf(
+                CellarMemberEntity("shared:aaaa", "shared", "aaaa", anna.now()),
+                CellarMemberEntity("shared:bbbb", "shared", "bbbb", anna.now()),
+            ),
+        )
+        anna.dao.upsertRacks(
+            listOf(
+                RackEntity("r1", "shared", "Scaffale", 3, 4, createdBy = "aaaa", updatedAt = anna.now()),
+                RackEntity("rp", "personal", "Privato", 2, 2, createdBy = "aaaa", updatedAt = anna.now()),
+            ),
+        )
+        anna.dao.upsertMovements(
+            listOf(
+                CellarMovementEntity("m1", "shared", "v1", 1, MovementReason.ACQUISTO, 0, "aaaa", updatedAt = anna.now(), rackId = "r1", slotRow = 1, slotCol = 2),
+            ),
+        )
+        sync(anna, bruno)
+        assertEquals(listOf("r1"), bruno.dao.racks().map { it.id })
+        val m = bruno.dao.movements().single()
+        assertEquals(listOf("r1", 1, 2), listOf(m.rackId, m.slotRow, m.slotCol))
+
+        // Bruno allarga lo scaffale: la modifica torna ad Anna.
+        bruno.dao.upsertRacks(listOf(bruno.dao.racks().single().copy(cols = 6, updatedAt = bruno.now())))
+        sync(anna, bruno)
+        assertEquals(6, anna.dao.racks().first { it.id == "r1" }.cols)
     }
 
     @Test

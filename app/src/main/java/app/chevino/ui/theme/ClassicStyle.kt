@@ -54,6 +54,8 @@ val ClassicStyle: AppStyle by lazy {
         nightRaised = Color(0xFF2A1A20),
         error = Color(0xFFA3261F),
         bronze = Color(0xFFB9875C),
+        wood = Color(0xFFA27352),
+        woodDark = Color(0xFF6A452E),
         typeRosso = WineTypeColors(Color(0xFF7A1A30), Color(0xFF4A0C1C), on = Color(0xFFF7EFE3), accent = Color(0xFFD9B865)),
         typeBianco = WineTypeColors(Color(0xFFF3E7BE), Color(0xFFDCC37C), on = Color(0xFF3B2E10), accent = Color(0xFF7C5F17)),
         typeRosato = WineTypeColors(Color(0xFFF4CFC8), Color(0xFFD98F8B), on = Color(0xFF4A1A22), accent = Color(0xFF7A2E3A)),
@@ -185,6 +187,12 @@ private object ClassicGlyphs : GlyphPainter {
         Glyph.Upload -> ClassicIcon("M12 15V4M7.5 8.5L12 4l4.5 4.5M4 16.5V20h16v-3.5")
         Glyph.Pause -> ClassicIcon("M9 5v14M15 5v14")
         Glyph.Play -> ClassicIcon("M8 5l11 7-11 7z")
+        Glyph.Rack -> ClassicIcon(
+            "M5 3.5h14a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1 -1.5 1.5h-14a1.5 1.5 0 0 1 -1.5 -1.5v-14a1.5 1.5 0 0 1 1.5 -1.5z",
+            fill = "M6.6 8a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0z M10.6 8a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0z M14.6 8a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0z " +
+                "M6.6 12a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0z M10.6 12a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0z M14.6 12a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0z " +
+                "M6.6 16a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0z M10.6 16a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0z M14.6 16a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0z",
+        )
         Glyph.Grape -> ClassicIcon("M5.7 10a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0z M10.2 10a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0z M14.7 10a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0z M7.9 14.2a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0z M12.5 14.2a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0z M10.2 18.4a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0z M12.5 7.7V3.5M12.5 5c1.5-1.8 3.8-2 5.5-1.2-.8 1.8-3 2.6-5.5 1.2")
     }
 }

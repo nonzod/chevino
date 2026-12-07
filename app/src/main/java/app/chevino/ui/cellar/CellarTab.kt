@@ -17,7 +17,9 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -51,6 +53,11 @@ fun CellarTab(
     viewModel: CellarViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val takenMessage = stringResource(R.string.slot_taken)
+    LaunchedEffect(viewModel) {
+        viewModel.slotTaken.collect { android.widget.Toast.makeText(context, takenMessage, android.widget.Toast.LENGTH_SHORT).show() }
+    }
     if (state.loading) return
 
     Column(modifier.fillMaxSize()) {
@@ -74,6 +81,23 @@ fun CellarTab(
                     )
                 }
             }
+        }
+
+        if (state.hasRacks) {
+            Row(
+                Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AppChip(stringResource(R.string.cellar_view_grid), selected = state.showGrid, onClick = { viewModel.setGrid(true) }, small = true)
+                AppChip(stringResource(R.string.cellar_view_list), selected = !state.showGrid, onClick = { viewModel.setGrid(false) }, small = true)
+            }
+        }
+
+        val layout = state.layout
+        if (state.showGrid && layout != null) {
+            RacksView(layout, onOpenWine, viewModel)
+            return@Column
         }
 
         if (state.rows.isEmpty()) {

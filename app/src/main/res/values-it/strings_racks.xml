@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="racks_title">Portabottiglie</string>
+    <string name="racks_none">Nessun portabottiglie: le bottiglie si contano soltanto. Aggiungine uno per scegliere dove va ogni bottiglia.</string>
+    <string name="rack_add">Aggiungi portabottiglie</string>
+    <string name="rack_new">Nuovo portabottiglie</string>
+    <string name="rack_edit">Modifica portabottiglie</string>
+    <string name="rack_name">Nome del portabottiglie</string>
+    <string name="rack_default_name">Portabottiglie %1$d</string>
+    <string name="rack_rows">Righe</string>
+    <string name="rack_cols">Colonne</string>
+    <string name="rack_size">%1$d × %2$d</string>
+    <string name="rack_fill">%1$d su %2$d occupate</string>
+    <string name="rack_min_size">Non può diventare più piccolo delle bottiglie che contiene.</string>
+    <string name="rack_delete_title">Eliminare “%1$s”?</string>
+    <string name="rack_delete_body">Le sue bottiglie restano in cantina, senza posizione.</string>
+    <string name="rack_less">Meno</string>
+    <string name="rack_more">Più</string>
+    <string name="rack_description">%1$s, %2$d righe per %3$d colonne, %4$d bottiglie</string>
+    <string name="slot_label">R%1$d C%2$d</string>
+    <string name="slot_pick_title">Dove le metti?</string>
+    <string name="slot_pick_one_title">Scegli una casella libera</string>
+    <string name="slot_pick_help">Tocca le caselle libere. Le bottiglie che non collochi restano senza posizione.</string>
+    <string name="slot_pick_one_help">Tocca una casella libera.</string>
+    <string name="slot_picked">%1$d di %2$d collocate</string>
+    <string name="slot_full">Nessuna casella libera in questo portabottiglie.</string>
+    <string name="slot_next">Avanti: posizione</string>
+    <string name="slot_conflict">Due bottiglie nella stessa casella (aggiunte da due telefoni): spostane una.</string>
+    <string name="slot_open">Apri</string>
+    <string name="slot_move">Sposta</string>
+    <string name="slot_unplace">Togli dalla griglia</string>
+    <string name="slot_place">Colloca</string>
+    <string name="slot_taken">Quella casella è appena stata occupata: scegline un\'altra.</string>
+    <plurals name="unplaced_count">
+        <item quantity="one">%d bottiglia senza posizione</item>
+        <item quantity="other">%d bottiglie senza posizione</item>
+    </plurals>
+    <string name="unplaced_title">Senza posizione</string>
+    <string name="cellar_view_list">Lista</string>
+    <string name="cellar_view_grid">Portabottiglie</string>
+    <string name="cellar_grid_empty">Questa cantina non ha ancora portabottiglie: aggiungili in Gestisci cantine.</string>
+</resources>
