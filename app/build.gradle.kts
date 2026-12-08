@@ -15,6 +15,7 @@ val keystoreProperties = Properties().apply {
 }
 
 android {
+    testOptions { unitTests.isIncludeAndroidResources = true }
     // llama.cpp carica i moduli CPU (libggml-cpu-*.so) da nativeLibraryDir: vanno estratti dall'APK.
     packaging {
         jniLibs { useLegacyPackaging = true }
@@ -93,4 +94,6 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
 }
