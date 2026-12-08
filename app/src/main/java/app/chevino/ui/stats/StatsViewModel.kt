@@ -2,33 +2,38 @@ package app.chevino.ui.stats
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.chevino.core.data.stats.Stats
-import app.chevino.core.data.stats.StatsRepository
+import app.chevino.core.domain.StatsRepository
+import app.chevino.core.model.Stats
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.stateIn
+import java.time.LocalDate
 import javax.inject.Inject
 
+/** [stats] null = calcolo in corso per il filtro scelto. */
 data class StatsUiState(val onlyMine: Boolean = false, val stats: Stats? = null)
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class StatsViewModel @Inject constructor(private val repo: StatsRepository) : ViewModel() {
-    private val _state = MutableStateFlow(StatsUiState())
-    val state: StateFlow<StatsUiState> = _state.asStateFlow()
+    private val onlyMine = MutableStateFlow(false)
 
-    init { load() }
+    /** Cambiare filtro annulla il calcolo precedente: nessun risultato vecchio sovrascrive quello nuovo. */
+    val state: StateFlow<StatsUiState> = onlyMine
+        .flatMapLatest { mine ->
+            flow {
+                emit(StatsUiState(mine))
+                emit(StatsUiState(mine, repo.compute(mine, LocalDate.now())))
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StatsUiState())
 
     fun setOnlyMine(value: Boolean) {
-        _state.update { it.copy(onlyMine = value) }
-        load()
-    }
-
-    private fun load() = viewModelScope.launch {
-        val onlyMine = _state.value.onlyMine
-        val stats = repo.compute(onlyMine)
-        _state.update { if (it.onlyMine == onlyMine) it.copy(stats = stats) else it }
+        onlyMine.value = value
     }
 }

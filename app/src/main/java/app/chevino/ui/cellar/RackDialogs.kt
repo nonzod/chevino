@@ -25,10 +25,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.chevino.R
-import app.chevino.core.data.db.RackEntity
-import app.chevino.core.data.repo.CellarLayout
-import app.chevino.core.data.repo.CellarRepository
-import app.chevino.core.data.repo.Slot
+import app.chevino.core.model.Cellar
+import app.chevino.core.model.CellarId
+import app.chevino.core.model.CellarLayout
+import app.chevino.core.model.Rack
+import app.chevino.core.model.RackId
+import app.chevino.core.model.Slot
 import app.chevino.core.model.WineColor
 import app.chevino.ui.common.AppChip
 import app.chevino.ui.common.AppDialog
@@ -88,9 +90,10 @@ fun SlotPickerDialog(
     from: Slot? = null,
 ) {
     val racks = layout.racks
-    var rackId by rememberSaveable { mutableStateOf(racks.firstOrNull { layout.freeSlots(it.id) > 0 }?.id ?: racks.firstOrNull()?.id) }
+    // Si salva l'id come testo: una value class non entra nel Bundle dello stato salvato.
+    var rackKey by rememberSaveable { mutableStateOf((racks.firstOrNull { layout.freeSlots(it.id) > 0 } ?: racks.firstOrNull())?.id?.value) }
     var picked by remember { mutableStateOf(listOf<Slot>()) }
-    val rack = racks.firstOrNull { it.id == rackId } ?: racks.firstOrNull()
+    val rack = racks.firstOrNull { it.id.value == rackKey } ?: racks.firstOrNull()
     val one = count == 1
 
     AppDialog(
@@ -107,12 +110,12 @@ fun SlotPickerDialog(
         )
         if (racks.size > 1) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(racks, key = { it.id }) { r ->
+                items(racks, key = { it.id.value }) { r ->
                     val n = picked.count { it.rackId == r.id }
                     AppChip(
                         text = if (n > 0) "${r.name} · $n" else r.name,
                         selected = r.id == rack?.id,
-                        onClick = { rackId = r.id },
+                        onClick = { rackKey = r.id.value },
                         small = true,
                     )
                 }
@@ -154,8 +157,8 @@ fun SlotPickerDialog(
  */
 @Composable
 fun RackDialog(
-    cellarId: String,
-    rack: RackEntity?,
+    cellarId: CellarId,
+    rack: Rack?,
     layout: CellarLayout,
     defaultName: String,
     onConfirm: (name: String, rows: Int, cols: Int) -> Unit,
@@ -165,9 +168,9 @@ fun RackDialog(
     var rows by rememberSaveable { mutableStateOf(rack?.rows ?: 4) }
     var cols by rememberSaveable { mutableStateOf(rack?.cols ?: 6) }
     val (minRows, minCols) = if (rack != null) layout.minSize(rack.id) else 1 to 1
-    val preview = (rack ?: RackEntity("preview", cellarId, name, rows, cols, createdBy = "", updatedAt = ""))
+    val preview = (rack ?: Rack(RackId("preview"), cellarId, name, rows, cols))
         .copy(name = name, rows = rows, cols = cols)
-    val max = CellarRepository.MAX_RACK_SIDE
+    val max = Rack.MAX_SIDE
 
     AppDialog(
         title = stringResource(if (rack == null) R.string.rack_new else R.string.rack_edit),
@@ -179,7 +182,7 @@ fun RackDialog(
     ) {
         AppTextField(
             value = name,
-            onValueChange = { name = it.take(CellarRepository.MAX_NAME) },
+            onValueChange = { name = it.take(Cellar.MAX_NAME) },
             label = stringResource(R.string.rack_name),
             background = Tokens.Field,
             modifier = Modifier.fillMaxWidth(),

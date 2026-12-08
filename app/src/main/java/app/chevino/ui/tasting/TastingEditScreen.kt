@@ -43,7 +43,11 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chevino.R
-import app.chevino.core.data.repo.DescriptorRepository
+import app.chevino.core.model.CellarId
+import app.chevino.core.model.Descriptor
+import app.chevino.core.model.DescriptorId
+import app.chevino.core.model.VintageId
+import app.chevino.ui.common.CollectEvents
 import app.chevino.core.model.DescriptorKind
 import app.chevino.ui.common.CapsText
 import app.chevino.ui.common.ConfirmDialog
@@ -85,8 +89,13 @@ fun TastingEditScreen(
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val noBottles = stringResource(R.string.tasting_no_bottles)
-    LaunchedEffect(Unit) {
-        viewModel.events.collect { e -> if (e == TastingEvent.NoBottles) snackbar.showSnackbar(noBottles) }
+    val saveFailed = stringResource(R.string.tasting_save_failed)
+    CollectEvents(viewModel.events) { e ->
+        when (e) {
+            TastingEvent.NoBottles -> snackbar.showSnackbar(noBottles)
+            TastingEvent.SaveFailed -> snackbar.showSnackbar(saveFailed)
+            TastingEvent.Done -> onBack()
+        }
     }
 
     Scaffold(
@@ -103,7 +112,7 @@ fun TastingEditScreen(
                     if (!f.readOnly) {
                         AppButton(
                             text = stringResource(R.string.save),
-                            onClick = { viewModel.save(onBack) },
+                            onClick = viewModel::save,
                             enabled = f.loaded && !f.saving,
                             height = 44.dp,
                         )
@@ -185,7 +194,7 @@ fun TastingEditScreen(
     if (confirmDelete) {
         ConfirmDialog(
             title = stringResource(R.string.tasting_delete_title),
-            onConfirm = { viewModel.delete(onBack) },
+            onConfirm = viewModel::delete,
             onDismiss = { confirmDelete = false },
         )
     }
@@ -240,7 +249,7 @@ private fun FieldBox(
 }
 
 @Composable
-private fun VintageSelector(state: TastingEditUiState, viewModel: TastingEditViewModel, modifier: Modifier = Modifier) {
+private fun VintageSelector(state: TastingEditUiState, actions: TastingActions, modifier: Modifier = Modifier) {
     val f = state.form
     var expanded by remember { mutableStateOf(false) }
     var showYearDialog by rememberSaveable { mutableStateOf(false) }
@@ -264,7 +273,7 @@ private fun VintageSelector(state: TastingEditUiState, viewModel: TastingEditVie
         }
         AppDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             state.vintages.forEach { v ->
-                AppMenuItem(yearLabel(v.year), onClick = { viewModel.setVintage(v.id); expanded = false })
+                AppMenuItem(yearLabel(v.year), onClick = { actions.setVintage(v.id); expanded = false })
             }
             AppMenuItem(
                 stringResource(R.string.tasting_new_vintage),
@@ -274,13 +283,13 @@ private fun VintageSelector(state: TastingEditUiState, viewModel: TastingEditVie
         }
     }
     if (showYearDialog) {
-        YearDialog(onConfirm = viewModel::addVintage, onDismiss = { showYearDialog = false })
+        YearDialog(onConfirm = actions::addVintage, onDismiss = { showYearDialog = false })
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BottleSection(state: TastingEditUiState, viewModel: TastingEditViewModel) {
+private fun BottleSection(state: TastingEditUiState, actions: TastingActions) {
     val f = state.form
     val options = state.cellarOptions
     val selectedId = options.firstOrNull { it.cellar.id == f.bottleCellarId }?.cellar?.id ?: options.firstOrNull()?.cellar?.id
@@ -291,7 +300,7 @@ private fun BottleSection(state: TastingEditUiState, viewModel: TastingEditViewM
             AppSwitch(
                 checked = f.takeBottle && options.isNotEmpty(),
                 enabled = options.isNotEmpty(),
-                onCheckedChange = viewModel::setTakeBottle,
+                onCheckedChange = actions::setTakeBottle,
             )
         }
         if (options.isEmpty()) {
@@ -302,7 +311,7 @@ private fun BottleSection(state: TastingEditUiState, viewModel: TastingEditViewM
                     AppChip(
                         text = "${o.cellar.name} (${o.available})",
                         selected = o.cellar.id == selectedId,
-                        onClick = { viewModel.setBottleCellar(o.cellar.id) },
+                        onClick = { actions.setBottleCellar(o.cellar.id) },
                     )
                 }
             }
@@ -348,9 +357,9 @@ private fun DescriptorSection(
     title: String,
     kind: DescriptorKind,
     groups: List<DescriptorGroup>,
-    selected: Set<String>,
+    selected: Set<DescriptorId>,
     readOnly: Boolean,
-    onToggle: (String) -> Unit,
+    onToggle: (DescriptorId) -> Unit,
     onAddCustom: (DescriptorKind, String) -> Unit,
 ) {
     val italian = isItalian()
@@ -361,9 +370,8 @@ private fun DescriptorSection(
     val chosen = allItems.filter { it.id in selected }
     val customLabel = stringResource(R.string.tasting_custom_category)
     fun labelOf(g: DescriptorGroup) = when {
-        g.category.key == DescriptorRepository.CUSTOM -> customLabel
-        italian -> g.category.labelIt
-        else -> g.category.labelEn
+        g.category.isCustom -> customLabel
+        else -> g.category.label(italian)
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -372,7 +380,7 @@ private fun DescriptorSection(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 chosen.forEach { d ->
                     AppChip(
-                        text = if (italian) d.labelIt else d.labelEn,
+                        text = d.label(italian),
                         selected = true,
                         enabled = !readOnly,
                         onClick = { onToggle(d.id) },
@@ -424,7 +432,7 @@ private fun DescriptorSection(
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     g.items.forEach { d ->
                         AppChip(
-                            text = if (italian) d.labelIt else d.labelEn,
+                            text = d.label(italian),
                             selected = d.id in selected,
                             onClick = { onToggle(d.id) },
                         )

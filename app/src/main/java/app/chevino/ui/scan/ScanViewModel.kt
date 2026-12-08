@@ -4,26 +4,44 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.chevino.core.data.db.WineEntity
-import app.chevino.core.data.repo.WineDraft
-import app.chevino.core.data.repo.WineRepository
+import app.chevino.core.common.ApplicationScope
+import app.chevino.core.common.IoDispatcher
+import app.chevino.core.common.runCatchingCancellable
+import app.chevino.core.domain.PhotoRepository
+import app.chevino.core.domain.WineRepository
+import app.chevino.core.domain.usecase.SaveScannedWine
+import app.chevino.core.domain.usecase.ScanShot
 import app.chevino.core.llm.LabelFields
 import app.chevino.core.llm.ModelManager
 import app.chevino.core.llm.TrainingExamples
-import app.chevino.core.model.PhotoKind
+import app.chevino.core.model.Grapes
+import app.chevino.core.model.ImageSource
+import app.chevino.core.model.PhotoId
+import app.chevino.core.model.TextNorm
+import app.chevino.core.model.Vintage
+import app.chevino.core.model.Wine
 import app.chevino.core.model.WineColor
+import app.chevino.core.model.WineDraft
+import app.chevino.core.model.WineId
 import app.chevino.core.model.WineStyle
+import app.chevino.core.model.fold
 import app.chevino.core.recognition.LabelGuess
 import app.chevino.core.recognition.LabelParser
-import app.chevino.core.recognition.LabelRecognizer
 import app.chevino.core.recognition.RecognitionResult
+import app.chevino.core.recognition.WineLabelReader
+import app.chevino.ui.common.EventQueue
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
@@ -49,11 +67,13 @@ data class ScanUiState(
     val draft: WineDraft = WineDraft(),
     val year: String = "",
     val ocrTexts: List<String> = emptyList(),
+    /** Righe di testo lette sulle etichette, senza doppioni: si possono spostare nei campi. Calcolate una volta. */
+    val recognizedTexts: List<String> = emptyList(),
     val confidence: Float = 0f,
     val source: RecognitionResult.Source = RecognitionResult.Source.OCR,
-    val matches: List<WineEntity> = emptyList(),
+    val matches: List<Wine> = emptyList(),
     /** Vino esistente scelto tra i [matches]; null = vino nuovo. */
-    val selectedMatchId: String? = null,
+    val selectedMatchId: WineId? = null,
     val saving: Boolean = false,
     val showErrors: Boolean = false,
     /** Il modello AI è installato e attivo. */
@@ -62,18 +82,9 @@ data class ScanUiState(
     val aiMayRun: Boolean = false,
     val validation: Validation = Validation.Idle,
 ) {
-    /** Righe di testo lette sulle etichette, senza doppioni: si possono spostare nei campi. */
-    val recognizedTexts: List<String>
-        get() = ocrTexts.flatMap { it.lines() }
-            .map { it.trim().replace(Regex("\\s+"), " ") }
-            .filter { it.length in 2..60 && it.any(Char::isLetterOrDigit) }
-            .distinctBy { it.lowercase() }
-            .take(MAX_TEXTS)
-
     val lowConfidence: Boolean get() = confidence < LabelParser.LOW_CONFIDENCE
-    val yearValid: Boolean
-        get() = year.isEmpty() || year.toIntOrNull()?.let { it in WineRepository.MIN_YEAR..WineRepository.MAX_YEAR } == true
-    val selectedMatch: WineEntity? get() = matches.firstOrNull { it.id == selectedMatchId }
+    val yearValid: Boolean get() = Vintage.isValidInput(year)
+    val selectedMatch: Wine? get() = matches.firstOrNull { it.id == selectedMatchId }
 
     fun valueOf(field: DraftField): String = when (field) {
         DraftField.PRODUCER -> draft.producer
@@ -88,19 +99,50 @@ data class ScanUiState(
         DraftField.NOTES -> draft.notes
     }
 
-    private companion object {
-        const val MAX_TEXTS = 30
+    companion object {
+        private const val MAX_TEXTS = 30
+        private val TEXT_LENGTH = 2..60
+
+        fun textsFrom(ocrTexts: List<String>): List<String> = ocrTexts.flatMap { it.lines() }
+            .map(TextNorm::collapseSpaces)
+            .filter { it.length in TEXT_LENGTH && it.any(Char::isLetterOrDigit) }
+            .distinctBy { it.lowercase() }
+            .take(MAX_TEXTS)
     }
+}
+
+/** Azioni della scansione: i passi della schermata ricevono questo, non il ViewModel. */
+interface ScanActions {
+    fun newShotFile(): File
+    fun addShot(uri: Uri)
+    fun removeShot(index: Int)
+    fun retake()
+    fun analyze(forceAi: Boolean = false)
+    fun cancelAnalysis()
+    fun updateDraft(transform: (WineDraft) -> WineDraft)
+    fun swapProducerName()
+    fun moveText(text: String, target: DraftField)
+    fun validateWithAi()
+    fun cancelValidation()
+    fun toggleChange(field: DraftField)
+    fun applyChanges()
+    fun dismissChanges()
+    fun onYearChange(v: String)
+    fun selectMatch(id: WineId?)
 }
 
 @HiltViewModel
 class ScanViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val recognizer: LabelRecognizer,
+    private val recognizer: WineLabelReader,
     private val wines: WineRepository,
+    private val photos: PhotoRepository,
+    private val saveScannedWine: SaveScannedWine,
     private val training: TrainingExamples,
     private val models: ModelManager,
-) : ViewModel() {
+    @IoDispatcher private val io: CoroutineDispatcher,
+    @ApplicationScope private val appScope: CoroutineScope,
+) : ViewModel(), ScanActions {
     /** Prima lettura automatica (per gli esempi di addestramento) e se l'AI è stata usata. */
     private var firstReading: LabelGuess? = null
     private var firstSource: RecognitionResult.Source = RecognitionResult.Source.OCR
@@ -109,40 +151,47 @@ class ScanViewModel @Inject constructor(
     private val _state = MutableStateFlow(ScanUiState())
     val state: StateFlow<ScanUiState> = _state.asStateFlow()
 
+    private val savedQueue = EventQueue<WineId>()
+
+    /** Vino salvato: si apre la sua scheda. */
+    val saved: Flow<WineId> = savedQueue.events
+
     /** File temporaneo per il prossimo scatto. */
-    fun newShotFile(): File = File(context.cacheDir, "captures").apply { mkdirs() }
+    override fun newShotFile(): File = File(context.cacheDir, CAPTURES_DIR).apply { mkdirs() }
         .let { File.createTempFile("scan_", ".jpg", it) }
 
-    fun addShot(uri: Uri) = _state.update { it.copy(shots = (it.shots + uri).take(MAX_SHOTS)) }
+    override fun addShot(uri: Uri) = _state.update { it.copy(shots = (it.shots + uri).take(MAX_SHOTS)) }
 
-    fun removeShot(index: Int) = _state.update { s -> s.copy(shots = s.shots.filterIndexed { i, _ -> i != index }) }
+    override fun removeShot(index: Int) = _state.update { s -> s.copy(shots = s.shots.filterIndexed { i, _ -> i != index }) }
 
-    fun retake() {
-        deleteTempShots()
+    override fun retake() {
+        deleteTempShots(_state.value.shots)
         _state.value = ScanUiState()
     }
 
-    private var analysis: kotlinx.coroutines.Job? = null
+    private var analysis: Job? = null
 
     /** [forceAi]: richiesta esplicita di usare il modello AI anche se l'OCR ha trovato qualcosa. */
-    fun analyze(forceAi: Boolean = false) {
+    override fun analyze(forceAi: Boolean) {
         val shots = _state.value.shots
-        if (shots.isEmpty()) return
-        val ai = recognizer.aiAvailable()
-        _state.update { it.copy(step = ScanStep.Analyzing, aiAvailable = ai, aiMayRun = ai) }
+        if (shots.isEmpty() || _state.value.step == ScanStep.Analyzing) return
+        _state.update { it.copy(step = ScanStep.Analyzing) }
         analysis = viewModelScope.launch {
+            val ai = recognizer.aiAvailable()
+            _state.update { it.copy(aiAvailable = ai, aiMayRun = ai) }
             val result = recognizer.recognize(shots, forceAi = forceAi)
             firstReading = result.guess
             firstSource = result.source
             aiUsed = result.source == RecognitionResult.Source.AI
             val draft = result.guess.toDraft()
-            val matches = wines.findSimilar(draft).map { it.first }
+            val matches = wines.findSimilar(draft).map { it.wine }
             _state.update {
                 it.copy(
                     step = ScanStep.Review,
                     draft = draft,
                     year = result.guess.vintage?.toString().orEmpty(),
                     ocrTexts = result.ocrTexts,
+                    recognizedTexts = ScanUiState.textsFrom(result.ocrTexts),
                     confidence = result.guess.confidence,
                     source = result.source,
                     aiMayRun = false,
@@ -156,25 +205,25 @@ class ScanViewModel @Inject constructor(
     }
 
     /** Interrompe l'analisi (es. il modello AI ci mette troppo) e torna agli scatti. */
-    fun cancelAnalysis() {
+    override fun cancelAnalysis() {
         analysis?.cancel()
         _state.update { it.copy(step = ScanStep.Capture, aiMayRun = false) }
     }
 
-    private fun isStrongMatch(w: WineEntity, d: WineDraft): Boolean {
-        fun n(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
+    private fun isStrongMatch(w: Wine, d: WineDraft): Boolean {
+        fun n(s: String) = TextNorm.compactKey(s)
         return n(w.producer) == n(d.producer) && (n(w.name) == n(d.name) || d.name.isBlank())
     }
 
-    fun updateDraft(transform: (WineDraft) -> WineDraft) = _state.update { it.copy(draft = transform(it.draft)) }
+    override fun updateDraft(transform: (WineDraft) -> WineDraft) = _state.update { it.copy(draft = transform(it.draft)) }
 
-    fun swapProducerName() = updateDraft { it.copy(producer = it.name, name = it.producer) }
+    override fun swapProducerName() = updateDraft { it.copy(producer = it.name, name = it.producer) }
 
     /**
      * Mette [text] nel campo [target]. Se lo stesso testo era in un altro campo, lì viene tolto
      * (è uno spostamento). Vitigni e note si aggiungono a quanto già scritto.
      */
-    fun moveText(text: String, target: DraftField) = _state.update { s ->
+    override fun moveText(text: String, target: DraftField) = _state.update { s ->
         val t = text.trim()
         fun same(v: String) = v.trim().equals(t, ignoreCase = true)
         var d = s.draft
@@ -199,17 +248,17 @@ class ScanViewModel @Inject constructor(
         s.copy(draft = d, year = year)
     }
 
-    private var validationJob: kotlinx.coroutines.Job? = null
+    private var validationJob: Job? = null
 
     /** Fa controllare all'AI i campi attuali sulla foto; le correzioni restano da confermare. */
-    fun validateWithAi() {
+    override fun validateWithAi() {
         val s = _state.value
         if (s.validation == Validation.Running || s.shots.isEmpty()) return
         _state.update { it.copy(validation = Validation.Running) }
         val proposed = LabelGuess(
             producer = s.draft.producer, name = s.draft.name, denomination = s.draft.denomination,
             region = s.draft.region, country = s.draft.country, color = s.draft.color, style = s.draft.style,
-            vintage = s.year.toIntOrNull(), grapes = s.draft.grapes.split(',').map { it.trim() }.filter { it.isNotEmpty() },
+            vintage = s.year.toIntOrNull(), grapes = Grapes.split(s.draft.grapes),
         )
         validationJob = viewModelScope.launch {
             val checked = recognizer.validate(s.shots, proposed, s.ocrTexts)
@@ -221,17 +270,17 @@ class ScanViewModel @Inject constructor(
         }
     }
 
-    fun cancelValidation() {
+    override fun cancelValidation() {
         validationJob?.cancel()
         _state.update { it.copy(validation = Validation.Idle) }
     }
 
-    fun toggleChange(field: DraftField) = _state.update { s ->
+    override fun toggleChange(field: DraftField) = _state.update { s ->
         val v = s.validation as? Validation.Suggestions ?: return@update s
         s.copy(validation = v.copy(changes = v.changes.map { if (it.field == field) it.copy(accepted = !it.accepted) else it }))
     }
 
-    fun applyChanges() = _state.update { s ->
+    override fun applyChanges() = _state.update { s ->
         val v = s.validation as? Validation.Suggestions ?: return@update s
         aiUsed = true
         var d = s.draft
@@ -251,7 +300,7 @@ class ScanViewModel @Inject constructor(
         s.copy(draft = d, year = year, validation = Validation.Idle)
     }
 
-    fun dismissChanges() = _state.update { it.copy(validation = Validation.Idle) }
+    override fun dismissChanges() = _state.update { it.copy(validation = Validation.Idle) }
 
     /**
      * Differenze tra i campi attuali e quelli corretti dall'AI. Un campo svuotato conta solo se il suo
@@ -266,10 +315,10 @@ class ScanViewModel @Inject constructor(
             DraftField.COUNTRY to g.country,
             DraftField.COLOR to g.color?.name.orEmpty(),
             DraftField.STYLE to g.style?.name.orEmpty(),
-            DraftField.GRAPES to g.grapes.joinToString(", "),
+            DraftField.GRAPES to Grapes.join(g.grapes),
             DraftField.YEAR to g.vintage?.toString().orEmpty(),
         )
-        fun norm(v: String) = v.lowercase().filter(Char::isLetterOrDigit)
+        fun norm(v: String) = TextNorm.compactKey(v)
         val newValues = proposed.values.map(::norm).filter { it.isNotEmpty() }
         return proposed.mapNotNull { (field, new) ->
             val old = s.valueOf(field)
@@ -280,10 +329,11 @@ class ScanViewModel @Inject constructor(
             }
         }
     }
-    fun onYearChange(v: String) = _state.update { it.copy(year = v.filter(Char::isDigit).take(4)) }
-    fun selectMatch(id: String?) = _state.update { it.copy(selectedMatchId = id) }
 
-    fun save(onSaved: (String) -> Unit) {
+    override fun onYearChange(v: String) = _state.update { it.copy(year = v.filter(Char::isDigit).take(4)) }
+    override fun selectMatch(id: WineId?) = _state.update { it.copy(selectedMatchId = id) }
+
+    fun save() {
         val s = _state.value
         if (s.saving) return
         if ((s.selectedMatchId == null && !s.draft.isComplete) || !s.yearValid) {
@@ -292,60 +342,61 @@ class ScanViewModel @Inject constructor(
         }
         _state.update { it.copy(saving = true) }
         viewModelScope.launch {
-            val wineId = s.selectedMatchId ?: wines.saveWine(null, s.draft)
-            val vintageId = wines.addVintage(wineId, s.year.toIntOrNull())
-            var frontId: String? = null
-            s.shots.forEachIndexed { i, uri ->
-                runCatching {
-                    wines.addPhoto(
-                        wineId, vintageId,
-                        if (i == 0) PhotoKind.ETICHETTA else PhotoKind.RETRO,
-                        uri, s.ocrTexts.getOrNull(i),
-                    )
-                }.onSuccess { if (i == 0) frontId = it }
-            }
-            recordExample(s, frontId)
-            deleteTempShots()
-            onSaved(wineId)
+            // Vino, annata e foto in un'unica transazione: un errore non lascia vini a metà.
+            val shots = s.shots.mapIndexed { i, uri -> ScanShot(ImageSource(uri.toString()), s.ocrTexts.getOrNull(i)) }
+            saveScannedWine(s.selectedMatchId, s.draft, s.year.toIntOrNull(), shots).fold(
+                onFailure = { _state.update { it.copy(saving = false, showErrors = true) } },
+                onSuccess = { saved ->
+                    recordExample(s, saved.frontPhotoId)
+                    deleteTempShots(s.shots)
+                    savedQueue.send(saved.wineId)
+                },
+            )
         }
     }
 
     /** Salva foto + lettura automatica + campi confermati, per specializzare in futuro il modello. */
-    private suspend fun recordExample(s: ScanUiState, frontPhotoId: String?) {
+    private suspend fun recordExample(s: ScanUiState, frontPhotoId: PhotoId?) {
         val reading = firstReading ?: return
-        val photo = frontPhotoId?.let { wines.photoFile(it) } ?: return
+        val photo = frontPhotoId?.let { photos.file(it) } ?: return
         val match = s.selectedMatch
         val confirmed = if (match != null) {
             LabelFields(match.producer, match.name, match.denomination, match.region, match.country, match.color?.key.orEmpty(), match.style?.key.orEmpty(), s.year.toIntOrNull(),
-                match.grapes.split(',').map { it.trim() }.filter { it.isNotEmpty() })
+                match.grapeList)
         } else {
             val d = s.draft.normalized()
             LabelFields(d.producer, d.name, d.denomination, d.region, d.country, d.color?.key.orEmpty(), d.style?.key.orEmpty(), s.year.toIntOrNull(),
-                d.grapes.split(',').map { it.trim() }.filter { it.isNotEmpty() })
+                Grapes.split(d.grapes))
         }
         val recognized = LabelFields(reading.producer, reading.name, reading.denomination, reading.region, reading.country,
             reading.color?.key.orEmpty(), reading.style?.key.orEmpty(), reading.vintage, reading.grapes)
-        runCatching {
+        // Gli esempi sono un extra: un errore qui non deve fermare il salvataggio.
+        runCatchingCancellable {
             training.record(
                 photo = photo,
                 ocrText = s.ocrTexts.firstOrNull().orEmpty(),
-                source = if (aiUsed) "AI" else firstSource.name,
-                model = if (aiUsed) models.activeVariant()?.displayName else null,
+                source = if (aiUsed) RecognitionResult.Source.AI else firstSource,
+                model = if (aiUsed) withContext(io) { models.activeVariant()?.displayName } else null,
                 recognized = recognized,
                 confirmed = confirmed,
             )
         }
     }
 
-    private fun deleteTempShots() {
-        val captures = File(context.cacheDir, "captures").canonicalPath
-        _state.value.shots.forEach { uri ->
-            if (uri.scheme == "file") uri.path?.let { File(it) }?.takeIf { it.canonicalPath.startsWith(captures) }?.delete()
+    /** Cancella gli scatti temporanei (solo quelli nella cartella delle catture, mai le foto della galleria). */
+    private fun deleteTempShots(shots: List<Uri>) {
+        val captures = File(context.cacheDir, CAPTURES_DIR)
+        // Lavoro su disco: in un thread di fondo, e senza legarlo alla vita della schermata.
+        appScope.launch(io) {
+            val root = captures.canonicalPath
+            shots.forEach { uri ->
+                if (uri.scheme == "file") uri.path?.let(::File)?.takeIf { it.canonicalPath.startsWith(root) }?.delete()
+            }
         }
     }
 
     override fun onCleared() {
-        if (_state.value.step != ScanStep.Analyzing && !_state.value.saving) deleteTempShots()
+        if (_state.value.step != ScanStep.Analyzing && !_state.value.saving) deleteTempShots(_state.value.shots)
     }
 
     private fun LabelGuess.toDraft() = WineDraft(
@@ -357,11 +408,12 @@ class ScanViewModel @Inject constructor(
         color = color,
         // Se l'etichetta non dice nulla sulle bollicine, il vino si presume fermo.
         style = style ?: WineStyle.FERMO,
-        grapes = grapes.joinToString(", "),
+        grapes = Grapes.join(grapes),
     )
 
     companion object {
         const val MAX_SHOTS = 3
+        private const val CAPTURES_DIR = "captures"
         private val YEAR = Regex("(?<!\\d)(1[89]\\d{2}|20\\d{2})(?!\\d)")
     }
 }

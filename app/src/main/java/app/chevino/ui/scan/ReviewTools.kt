@@ -76,10 +76,10 @@ private fun displayValue(field: DraftField, value: String): String = when {
 
 /** Pulsante "Verifica con l'AI" e, dopo la verifica, le correzioni proposte da accettare campo per campo. */
 @Composable
-fun AiValidation(state: ScanUiState, viewModel: ScanViewModel) {
+fun AiValidation(state: ScanUiState, actions: ScanActions) {
     when (val v = state.validation) {
         Validation.Idle, Validation.Failed, Validation.Confirmed -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            AppButton(stringResource(R.string.scan_validate_ai), onClick = viewModel::validateWithAi, icon = Glyph.Sparkle, style = AppButtonStyle.Ghost)
+            AppButton(stringResource(R.string.scan_validate_ai), onClick = actions::validateWithAi, icon = Glyph.Sparkle, style = AppButtonStyle.Ghost)
             val note = when (v) {
                 Validation.Failed -> stringResource(R.string.scan_validate_failed)
                 Validation.Confirmed -> stringResource(R.string.scan_validate_confirmed)
@@ -94,7 +94,7 @@ fun AiValidation(state: ScanUiState, viewModel: ScanViewModel) {
         Validation.Running -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             BlocksSpinner()
             Text(stringResource(R.string.scan_validating), Modifier.weight(1f), style = Tokens.Body)
-            AppButton(stringResource(R.string.cancel), onClick = viewModel::cancelValidation, style = AppButtonStyle.Ghost, height = 44.dp)
+            AppButton(stringResource(R.string.cancel), onClick = actions::cancelValidation, style = AppButtonStyle.Ghost, height = 44.dp)
         }
         is Validation.Suggestions -> Column(
             Modifier.padding(end = 4.dp, bottom = 4.dp).fillMaxWidth()
@@ -108,7 +108,7 @@ fun AiValidation(state: ScanUiState, viewModel: ScanViewModel) {
             for (c in v.changes) {
                 AppDivider(color = Color(0xFFB9A27E))
                 Row(
-                    Modifier.fillMaxWidth().toggleable(c.accepted, role = Role.Checkbox) { viewModel.toggleChange(c.field) },
+                    Modifier.fillMaxWidth().toggleable(c.accepted, role = Role.Checkbox) { actions.toggleChange(c.field) },
                     verticalAlignment = Alignment.Top,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
@@ -125,9 +125,9 @@ fun AiValidation(state: ScanUiState, viewModel: ScanViewModel) {
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
-                AppButton(stringResource(R.string.scan_validate_ignore), onClick = viewModel::dismissChanges, style = AppButtonStyle.Ghost, height = 44.dp)
+                AppButton(stringResource(R.string.scan_validate_ignore), onClick = actions::dismissChanges, style = AppButtonStyle.Ghost, height = 44.dp)
                 AppButton(
-                    stringResource(R.string.scan_validate_apply), onClick = viewModel::applyChanges,
+                    stringResource(R.string.scan_validate_apply), onClick = actions::applyChanges,
                     enabled = v.changes.any { it.accepted }, height = 44.dp,
                 )
             }
@@ -162,7 +162,7 @@ private val moveTargets = listOf(
 /** Testi letti sull'etichetta: toccandone uno lo si mette nel campo scelto. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun RecognizedTexts(state: ScanUiState, viewModel: ScanViewModel) {
+fun RecognizedTexts(state: ScanUiState, actions: ScanActions) {
     val texts = state.recognizedTexts
     if (texts.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -175,7 +175,7 @@ fun RecognizedTexts(state: ScanUiState, viewModel: ScanViewModel) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             for (t in texts) TextChip(t, usedIn = DraftField.entries.firstOrNull { f -> state.valueOf(f).trim().equals(t, true) }) { target ->
-                viewModel.moveText(t, target)
+                actions.moveText(t, target)
             }
         }
     }

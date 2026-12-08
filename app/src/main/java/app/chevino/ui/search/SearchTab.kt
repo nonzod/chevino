@@ -41,7 +41,10 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chevino.R
-import app.chevino.core.data.search.SearchHit
+import app.chevino.core.common.Images
+import app.chevino.core.domain.SearchHit
+import app.chevino.core.model.WineId
+import app.chevino.ui.common.mediumDate
 import app.chevino.ui.common.CameraHint
 import app.chevino.ui.common.CameraPreview
 import app.chevino.ui.common.CapsText
@@ -56,14 +59,11 @@ import app.chevino.ui.common.ViewfinderCorners
 import app.chevino.ui.common.WithCameraPermission
 import app.chevino.ui.common.yearLabel
 import app.chevino.ui.theme.Tokens
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.concurrent.Executors
 
 @Composable
 fun SearchTab(
-    onOpenWine: (String) -> Unit,
+    onOpenWine: (WineId) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SearchViewModel = hiltViewModel(),
 ) {
@@ -89,7 +89,7 @@ fun SearchTab(
                 a.setAnalyzer(executor) { proxy ->
                     try {
                         if (viewModel.wantsFrame()) {
-                            viewModel.analyzeFrame(SearchViewModel.rotate(proxy.toBitmap(), proxy.imageInfo.rotationDegrees))
+                            viewModel.analyzeFrame(Images.rotate(proxy.toBitmap(), proxy.imageInfo.rotationDegrees))
                         }
                     } finally {
                         proxy.close()
@@ -151,7 +151,7 @@ fun SearchTab(
 /** Riga stelline + numero di bevute (o "Mai bevuto"). */
 @Composable
 private fun RatingLine(hit: SearchHit) {
-    val avg = hit.summary.avgHalves
+    val avg = hit.summary.average
     if (avg != null) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             RatingStars(avg, size = 12.dp, showNumber = false)
@@ -175,7 +175,7 @@ private fun HitCard(hit: SearchHit, expanded: Boolean, onClick: () -> Unit) {
         onClick = onClick,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PhotoThumb(hit.summary.coverSha, size = if (expanded) 64.dp else 44.dp, color = w.color)
+            PhotoThumb(hit.summary.cover, size = if (expanded) 64.dp else 44.dp, color = w.color)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 if (expanded) CapsText(stringResource(R.string.home_found), color = Tokens.AccentText)
                 Text(
@@ -193,12 +193,12 @@ private fun HitCard(hit: SearchHit, expanded: Boolean, onClick: () -> Unit) {
         if (expanded && hit.latestTastings.isNotEmpty()) {
             AppDivider()
             hit.latestTastings.forEach { t ->
-                val date = LocalDate.ofEpochDay(t.tasting.date).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+                val date = mediumDate(t.tasting.date)
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        RatingStars(t.tasting.ratingHalves.toDouble(), size = 12.dp, showNumber = false)
+                        RatingStars(t.tasting.rating.halves.toDouble(), size = 12.dp, showNumber = false)
                         CapsText(
-                            "${t.authorName ?: stringResource(R.string.author_unknown)} · ${yearLabel(t.vintageYear)} · $date",
+                            "${t.authorName ?: stringResource(R.string.author_unknown)} · ${yearLabel(t.year)} · $date",
                             maxLines = 1,
                         )
                     }

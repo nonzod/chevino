@@ -26,7 +26,8 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chevino.R
-import app.chevino.core.data.db.WineSummary
+import app.chevino.core.model.WineId
+import app.chevino.core.model.WineSummary
 import app.chevino.ui.common.CapsText
 import app.chevino.ui.common.AppDivider
 import app.chevino.ui.common.PhotoThumb
@@ -41,7 +42,7 @@ import app.chevino.ui.theme.Tokens
 
 @Composable
 fun WinesTab(
-    onOpenWine: (String) -> Unit,
+    onOpenWine: (WineId) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: WinesViewModel = hiltViewModel(),
 ) {
@@ -100,11 +101,11 @@ private fun WineRow(s: WineSummary, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        PhotoThumb(s.coverSha, size = 56.dp, color = w.color)
+        PhotoThumb(s.cover, size = 56.dp, color = w.color)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(title, style = Tokens.ItemTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subtitle.isNotEmpty()) Text(subtitle, style = Tokens.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val avg = s.avgHalves
+            val avg = s.average
             if (avg != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     RatingStars(avg, size = 12.dp, showNumber = false)

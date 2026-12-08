@@ -28,9 +28,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.chevino.R
-import app.chevino.core.data.db.SlotStockRow
-import app.chevino.core.data.repo.CellarLayout
-import app.chevino.core.data.repo.Slot
+import app.chevino.core.model.CellarLayout
+import app.chevino.core.model.Slot
+import app.chevino.core.model.SlotStock
+import app.chevino.core.model.VintageId
+import app.chevino.core.model.WineId
 import app.chevino.ui.common.AppDialog
 import app.chevino.ui.common.AppDivider
 import app.chevino.ui.common.AppTextButton
@@ -44,7 +46,7 @@ import app.chevino.ui.theme.Tokens
 
 /** Nome del vino e annata di una riga di giacenza. */
 @Composable
-private fun wineTitle(r: SlotStockRow): String = r.name.ifBlank { r.producer } + " · " + yearLabel(r.year)
+private fun wineTitle(r: SlotStock): String = r.name.ifBlank { r.producer } + " · " + yearLabel(r.year)
 
 /**
  * I portabottiglie di una cantina disegnati come griglie. Toccando una bottiglia compare la sua
@@ -52,10 +54,15 @@ private fun wineTitle(r: SlotStockRow): String = r.name.ifBlank { r.producer } +
  * riquadro in cima.
  */
 @Composable
-internal fun RacksView(layout: CellarLayout, onOpenWine: (String) -> Unit, viewModel: CellarViewModel) {
+internal fun RacksView(
+    layout: CellarLayout,
+    onOpenWine: (WineId) -> Unit,
+    onMove: (vintageId: VintageId, from: Slot, to: Slot?) -> Unit,
+    onPlace: (vintageId: VintageId, to: Slot) -> Unit,
+) {
     var focused by remember { mutableStateOf<Slot?>(null) }
-    var moving by remember { mutableStateOf<Pair<Slot, SlotStockRow>?>(null) }
-    var placing by remember { mutableStateOf<String?>(null) }
+    var moving by remember { mutableStateOf<Pair<Slot, SlotStock>?>(null) }
+    var placing by remember { mutableStateOf<VintageId?>(null) }
     var showUnplaced by rememberSaveable { mutableStateOf(false) }
 
     LazyColumn(
@@ -81,7 +88,7 @@ internal fun RacksView(layout: CellarLayout, onOpenWine: (String) -> Unit, viewM
                 }
             }
         }
-        items(layout.racks, key = { it.id }) { rack ->
+        items(layout.racks, key = { it.id.value }) { rack ->
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(rack.name, style = Tokens.Section.copy(fontSize = 19.sp), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -104,7 +111,7 @@ internal fun RacksView(layout: CellarLayout, onOpenWine: (String) -> Unit, viewM
                         onOpen = { onOpenWine(it.wineId) },
                         onMove = { moving = slot to it },
                         onUnplace = {
-                            viewModel.moveBottle(layout.cellarId, it.vintageId, slot, null)
+                            onMove(it.vintageId, slot, null)
                             focused = null
                         },
                     )
@@ -140,7 +147,7 @@ internal fun RacksView(layout: CellarLayout, onOpenWine: (String) -> Unit, viewM
             color = layout.vintageInfo[vintageId]?.color,
             confirmLabel = stringResource(R.string.slot_place),
             requireAll = true,
-            onConfirm = { picked -> picked.firstOrNull()?.let { viewModel.placeBottle(layout.cellarId, vintageId, it) } },
+            onConfirm = { picked -> picked.firstOrNull()?.let { onPlace(vintageId, it) } },
             onDismiss = { placing = null },
         )
     }
@@ -154,7 +161,7 @@ internal fun RacksView(layout: CellarLayout, onOpenWine: (String) -> Unit, viewM
             from = from,
             onConfirm = { picked ->
                 picked.firstOrNull()?.let {
-                    viewModel.moveBottle(layout.cellarId, row.vintageId, from, it)
+                    onMove(row.vintageId, from, it)
                     focused = it
                 }
             },
@@ -168,11 +175,11 @@ internal fun RacksView(layout: CellarLayout, onOpenWine: (String) -> Unit, viewM
 @Composable
 private fun SlotPanel(
     slot: Slot,
-    occupants: List<SlotStockRow>,
+    occupants: List<SlotStock>,
     conflict: Boolean,
-    onOpen: (SlotStockRow) -> Unit,
-    onMove: (SlotStockRow) -> Unit,
-    onUnplace: (SlotStockRow) -> Unit,
+    onOpen: (SlotStock) -> Unit,
+    onMove: (SlotStock) -> Unit,
+    onUnplace: (SlotStock) -> Unit,
 ) {
     Column(
         Modifier.fillMaxWidth().frame(Tokens.Surface).padding(12.dp),

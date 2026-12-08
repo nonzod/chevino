@@ -15,15 +15,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chevino.R
 import app.chevino.ui.common.AppButton
 import app.chevino.ui.common.AppTopBar
+import app.chevino.ui.common.CollectEvents
 import app.chevino.ui.theme.Tokens
 
 @Composable
 fun WineEditScreen(
     onBack: () -> Unit,
-    onSaved: (wineId: String, isNew: Boolean) -> Unit,
+    onSaved: (WineSaved) -> Unit,
     viewModel: WineEditViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    CollectEvents(viewModel.savedEvents, onSaved)
 
     Scaffold(
         containerColor = Tokens.Background,
@@ -35,7 +37,7 @@ fun WineEditScreen(
                 actions = {
                     AppButton(
                         stringResource(R.string.save),
-                        onClick = { viewModel.save { id -> onSaved(id, state.isNew) } },
+                        onClick = viewModel::save,
                         enabled = state.loaded && !state.saving,
                         height = 44.dp,
                     )

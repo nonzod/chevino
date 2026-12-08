@@ -30,9 +30,9 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chevino.R
-import app.chevino.core.data.db.RackEntity
-import app.chevino.core.data.db.UserEntity
-import app.chevino.core.data.repo.CellarRepository
+import app.chevino.core.model.Cellar
+import app.chevino.core.model.Rack
+import app.chevino.core.model.User
 import app.chevino.ui.common.CapsText
 import app.chevino.ui.common.ConfirmDialog
 import app.chevino.ui.common.AppButton
@@ -71,7 +71,7 @@ fun CellarsScreen(onBack: () -> Unit, viewModel: CellarsViewModel = hiltViewMode
             contentPadding = PaddingValues(start = 16.dp, end = 12.dp, top = padding.calculateTopPadding() + 20.dp, bottom = 112.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            items(state.cellars, key = { it.cellar.id }) { item ->
+            items(state.cellars, key = { it.cellar.id.value }) { item ->
                 CellarCard(item, state.friends, viewModel)
             }
             item {
@@ -94,7 +94,7 @@ fun CellarsScreen(onBack: () -> Unit, viewModel: CellarsViewModel = hiltViewMode
 }
 
 @Composable
-private fun CellarCard(item: CellarItem, friends: List<UserEntity>, viewModel: CellarsViewModel) {
+private fun CellarCard(item: CellarItem, friends: List<User>, actions: CellarsActions) {
     val c = item.cellar
     var renaming by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
@@ -126,7 +126,7 @@ private fun CellarCard(item: CellarItem, friends: List<UserEntity>, viewModel: C
             }
         }
         AppRule()
-        RacksSection(item, viewModel)
+        RacksSection(item, actions)
         if (c.shared) {
             AppRule()
             Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -145,7 +145,7 @@ private fun CellarCard(item: CellarItem, friends: List<UserEntity>, viewModel: C
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        AppCheckbox(checked, { viewModel.setMember(c.id, f.id, it) })
+                        AppCheckbox(checked, { actions.setMember(c.id, f.id, it) })
                         Text(f.displayName, style = Tokens.Body)
                     }
                 }
@@ -157,7 +157,7 @@ private fun CellarCard(item: CellarItem, friends: List<UserEntity>, viewModel: C
         NameDialog(
             title = stringResource(R.string.cellar_rename),
             initial = c.name,
-            onConfirm = { viewModel.rename(c.id, it) },
+            onConfirm = { actions.rename(c.id, it) },
             onDismiss = { renaming = false },
         )
     }
@@ -165,7 +165,7 @@ private fun CellarCard(item: CellarItem, friends: List<UserEntity>, viewModel: C
         ConfirmDialog(
             title = stringResource(R.string.cellar_delete_title, c.name),
             text = stringResource(R.string.cellar_delete_body),
-            onConfirm = { viewModel.delete(c.id) },
+            onConfirm = { actions.delete(c.id) },
             onDismiss = { deleting = false },
         )
     }
@@ -173,11 +173,11 @@ private fun CellarCard(item: CellarItem, friends: List<UserEntity>, viewModel: C
 
 /** Portabottiglie della cantina: uno per riga (nome, dimensioni, occupazione), più "Aggiungi". */
 @Composable
-private fun RacksSection(item: CellarItem, viewModel: CellarsViewModel) {
+private fun RacksSection(item: CellarItem, actions: CellarsActions) {
     val layout = item.layout
-    var editing by remember { mutableStateOf<RackEntity?>(null) }
+    var editing by remember { mutableStateOf<Rack?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
-    var deleting by remember { mutableStateOf<RackEntity?>(null) }
+    var deleting by remember { mutableStateOf<Rack?>(null) }
 
     Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -214,7 +214,7 @@ private fun RacksSection(item: CellarItem, viewModel: CellarsViewModel) {
             rack = null,
             layout = layout,
             defaultName = stringResource(R.string.rack_default_name, layout.racks.size + 1),
-            onConfirm = { name, rows, cols -> viewModel.createRack(item.cellar.id, name, rows, cols) },
+            onConfirm = { name, rows, cols -> actions.createRack(item.cellar.id, name, rows, cols) },
             onDismiss = { adding = false },
         )
     }
@@ -224,7 +224,7 @@ private fun RacksSection(item: CellarItem, viewModel: CellarsViewModel) {
             rack = r,
             layout = layout,
             defaultName = r.name,
-            onConfirm = { name, rows, cols -> viewModel.updateRack(r.id, name, rows, cols) },
+            onConfirm = { name, rows, cols -> actions.updateRack(r.id, name, rows, cols) },
             onDismiss = { editing = null },
         )
     }
@@ -232,7 +232,7 @@ private fun RacksSection(item: CellarItem, viewModel: CellarsViewModel) {
         ConfirmDialog(
             title = stringResource(R.string.rack_delete_title, r.name),
             text = stringResource(R.string.rack_delete_body),
-            onConfirm = { viewModel.deleteRack(r.id) },
+            onConfirm = { actions.deleteRack(r.id) },
             onDismiss = { deleting = null },
         )
     }
@@ -251,7 +251,7 @@ private fun NameDialog(title: String, initial: String, onConfirm: (String) -> Un
     ) {
         AppTextField(
             value = name,
-            onValueChange = { name = it.take(CellarRepository.MAX_NAME) },
+            onValueChange = { name = it.take(Cellar.MAX_NAME) },
             label = stringResource(R.string.cellar_name),
             modifier = Modifier.fillMaxWidth(),
         )

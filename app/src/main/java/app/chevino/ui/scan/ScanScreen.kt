@@ -60,7 +60,9 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chevino.R
-import app.chevino.core.data.db.WineEntity
+import app.chevino.core.model.Wine
+import app.chevino.core.model.WineId
+import app.chevino.ui.common.CollectEvents
 import app.chevino.core.recognition.RecognitionResult
 import app.chevino.ui.common.CameraHint
 import app.chevino.ui.common.CameraPreview
@@ -105,10 +107,11 @@ private val ShotDark = Color(0xFF120709)
 fun ScanScreen(
     onBack: () -> Unit,
     onManual: () -> Unit,
-    onSaved: (String) -> Unit,
+    onSaved: (WineId) -> Unit,
     viewModel: ScanViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    CollectEvents(viewModel.saved, onSaved)
 
     Scaffold(
         containerColor = if (state.step == ScanStep.Capture) Tokens.Night else Tokens.Background,
@@ -130,7 +133,7 @@ fun ScanScreen(
                                 .wrapContentHeight(Alignment.CenterVertically),
                         )
                         ScanStep.Review -> AppButton(
-                            stringResource(R.string.save), onClick = { viewModel.save(onSaved) },
+                            stringResource(R.string.save), onClick = viewModel::save,
                             enabled = !state.saving, height = 44.dp,
                         )
                         ScanStep.Analyzing -> Unit
@@ -149,7 +152,7 @@ fun ScanScreen(
 }
 
 @Composable
-private fun AnalyzingStep(state: ScanUiState, viewModel: ScanViewModel, modifier: Modifier) {
+private fun AnalyzingStep(state: ScanUiState, actions: ScanActions, modifier: Modifier) {
     // Barra a blocchi: il numero di blocchi pieni cresce e riparte, solo per far vedere che si lavora.
     var filled by remember { mutableIntStateOf(1) }
     LaunchedEffect(Unit) {
@@ -186,20 +189,20 @@ private fun AnalyzingStep(state: ScanUiState, viewModel: ScanViewModel, modifier
                     stringResource(R.string.scan_ai_wait),
                     style = Tokens.Body.copy(fontSize = 15.sp, lineHeight = 22.sp, color = Tokens.Muted, textAlign = TextAlign.Center),
                 )
-                AppButton(stringResource(R.string.cancel), onClick = viewModel::cancelAnalysis, style = AppButtonStyle.Ghost)
+                AppButton(stringResource(R.string.cancel), onClick = actions::cancelAnalysis, style = AppButtonStyle.Ghost)
             }
         }
     }
 }
 
 @Composable
-private fun CaptureStep(state: ScanUiState, viewModel: ScanViewModel, modifier: Modifier) {
+private fun CaptureStep(state: ScanUiState, actions: ScanActions, modifier: Modifier) {
     val context = LocalContext.current
     val imageCapture = remember {
         ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY).build()
     }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(ScanViewModel.MAX_SHOTS)) { uris ->
-        uris.forEach(viewModel::addShot)
+        uris.forEach(actions::addShot)
     }
     val canShoot = state.shots.size < ScanViewModel.MAX_SHOTS
 
@@ -218,7 +221,7 @@ private fun CaptureStep(state: ScanUiState, viewModel: ScanViewModel, modifier: 
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        state.shots.forEachIndexed { i, uri -> ShotThumb(uri, i, onRemove = { viewModel.removeShot(i) }) }
+                        state.shots.forEachIndexed { i, uri -> ShotThumb(uri, i, onRemove = { actions.removeShot(i) }) }
                         Box(
                             Modifier.size(64.dp).dashedFrame(Tokens.OnDark.copy(alpha = 0.4f), dash = 6.dp, gap = 4.dp),
                             contentAlignment = Alignment.Center,
@@ -244,13 +247,13 @@ private fun CaptureStep(state: ScanUiState, viewModel: ScanViewModel, modifier: 
                                 .clip(shotShape)
                                 .background(if (canShoot) Tokens.AccentOnDark else Tokens.AccentOnDark.copy(alpha = 0.4f))
                                 .clickable(enabled = canShoot, role = Role.Button, onClickLabel = shootLabel) {
-                                    val file = viewModel.newShotFile()
+                                    val file = actions.newShotFile()
                                     imageCapture.takePicture(
                                         ImageCapture.OutputFileOptions.Builder(file).build(),
                                         ContextCompat.getMainExecutor(context),
                                         object : ImageCapture.OnImageSavedCallback {
                                             override fun onImageSaved(output: ImageCapture.OutputFileResults) {
-                                                viewModel.addShot(Uri.fromFile(file))
+                                                actions.addShot(Uri.fromFile(file))
                                             }
                                             override fun onError(exception: ImageCaptureException) {
                                                 file.delete()
@@ -263,7 +266,7 @@ private fun CaptureStep(state: ScanUiState, viewModel: ScanViewModel, modifier: 
                             Box(Modifier.size(60.dp).clip(shotShape).background(Tokens.Background))
                         }
                         AppButton(
-                            stringResource(R.string.scan_done), onClick = viewModel::analyze,
+                            stringResource(R.string.scan_done), onClick = actions::analyze,
                             style = AppButtonStyle.Gold, enabled = state.shots.isNotEmpty(), shadow = 0.dp,
                         )
                     }
@@ -304,7 +307,7 @@ private fun ShotThumb(uri: Uri, index: Int, onRemove: () -> Unit) {
 }
 
 @Composable
-private fun ReviewStep(state: ScanUiState, viewModel: ScanViewModel, modifier: Modifier) {
+private fun ReviewStep(state: ScanUiState, actions: ScanActions, modifier: Modifier) {
     Column(
         modifier.imePadding().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 40.dp),
         verticalArrangement = Arrangement.spacedBy(22.dp),
@@ -320,7 +323,7 @@ private fun ReviewStep(state: ScanUiState, viewModel: ScanViewModel, modifier: M
             Text(
                 Tokens.label(stringResource(R.string.scan_retake)),
                 style = Tokens.Caps.copy(color = Tokens.Primary),
-                modifier = Modifier.clickable(role = Role.Button, onClick = viewModel::retake).heightIn(min = 44.dp).padding(horizontal = 4.dp).wrapContentHeight(Alignment.CenterVertically),
+                modifier = Modifier.clickable(role = Role.Button, onClick = actions::retake).heightIn(min = 44.dp).padding(horizontal = 4.dp).wrapContentHeight(Alignment.CenterVertically),
             )
         }
 
@@ -338,10 +341,10 @@ private fun ReviewStep(state: ScanUiState, viewModel: ScanViewModel, modifier: M
                 Text(stringResource(R.string.scan_matches), style = Tokens.Section)
                 AppCard(contentPadding = PaddingValues(0.dp), verticalArrangement = Arrangement.Top) {
                     state.matches.forEach { w ->
-                        MatchRow(w, selected = state.selectedMatchId == w.id) { viewModel.selectMatch(w.id) }
+                        MatchRow(w, selected = state.selectedMatchId == w.id) { actions.selectMatch(w.id) }
                         AppDivider()
                     }
-                    MatchRow(null, selected = state.selectedMatchId == null) { viewModel.selectMatch(null) }
+                    MatchRow(null, selected = state.selectedMatchId == null) { actions.selectMatch(null) }
                 }
             }
         }
@@ -351,33 +354,33 @@ private fun ReviewStep(state: ScanUiState, viewModel: ScanViewModel, modifier: M
             Text(stringResource(R.string.scan_add_to, match.name.ifBlank { match.producer }), style = Tokens.Body)
             AppTextField(
                 value = state.year,
-                onValueChange = viewModel::onYearChange,
+                onValueChange = actions::onYearChange,
                 label = stringResource(R.string.wine_first_vintage),
                 isError = state.showErrors && !state.yearValid,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth(),
             )
         } else {
-            if (state.aiAvailable) AiValidation(state, viewModel)
+            if (state.aiAvailable) AiValidation(state, actions)
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.scan_rd_wine_section), style = Tokens.Section)
                 WineForm(
                     draft = state.draft,
-                    onChange = viewModel::updateDraft,
+                    onChange = actions::updateDraft,
                     showErrors = state.showErrors,
                     year = state.year,
                     yearValid = state.yearValid,
-                    onYearChange = viewModel::onYearChange,
-                    onSwapProducerName = viewModel::swapProducerName,
+                    onYearChange = actions::onYearChange,
+                    onSwapProducerName = actions::swapProducerName,
                 )
             }
-            RecognizedTexts(state, viewModel)
+            RecognizedTexts(state, actions)
         }
     }
 }
 
 @Composable
-private fun MatchRow(wine: WineEntity?, selected: Boolean, onClick: () -> Unit) {
+private fun MatchRow(wine: Wine?, selected: Boolean, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton, onClick = onClick).heightIn(min = 56.dp).padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,

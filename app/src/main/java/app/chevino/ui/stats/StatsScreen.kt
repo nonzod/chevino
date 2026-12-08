@@ -40,8 +40,9 @@ import androidx.compose.foundation.selection.selectable
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chevino.R
-import app.chevino.core.data.stats.DescriptorCount
-import app.chevino.core.data.stats.Stats
+import app.chevino.core.model.DescriptorCount
+import app.chevino.core.model.Stats
+import app.chevino.core.model.WineId
 import app.chevino.core.model.WineColor
 import app.chevino.ui.common.CapsText
 import app.chevino.ui.common.AppDivider
@@ -58,7 +59,7 @@ import java.util.Locale
 import kotlinx.coroutines.delay
 
 @Composable
-fun StatsScreen(onBack: () -> Unit, onOpenWine: (String) -> Unit, viewModel: StatsViewModel = hiltViewModel()) {
+fun StatsScreen(onBack: () -> Unit, onOpenWine: (WineId) -> Unit, viewModel: StatsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Scaffold(
         containerColor = Tokens.Background,
@@ -86,7 +87,7 @@ fun StatsScreen(onBack: () -> Unit, onOpenWine: (String) -> Unit, viewModel: Sta
                 Tile(stringResource(R.string.stats_tastings), stats.tastings.toString(), Modifier.weight(1f))
                 Tile(
                     stringResource(R.string.stats_avg),
-                    stats.avgHalves?.let { "${formatStars(it / 2)}\u2605" } ?: "\u2013",
+                    stats.average?.let { "${formatStars(it.stars)}\u2605" } ?: "\u2013",
                     Modifier.weight(1f),
                     dark = true,
                 )
@@ -109,11 +110,11 @@ fun StatsScreen(onBack: () -> Unit, onOpenWine: (String) -> Unit, viewModel: Sta
                             Text(t.wine.name.ifBlank { t.wine.producer }, style = Tokens.ItemTitle.copy(fontSize = 17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             if (t.wine.name.isNotBlank()) Text(t.wine.producer, style = Tokens.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        Text("${formatStars(t.avgHalves / 2)} \u2605", style = Tokens.ItemTitle.copy(fontSize = 18.sp, color = Tokens.Primary))
+                        Text("${formatStars(t.average.stars)} \u2605", style = Tokens.ItemTitle.copy(fontSize = 18.sp, color = Tokens.Primary))
                     }
                 }
             }
-            if (stats.byType.isNotEmpty()) Section(stringResource(R.string.stats_by_type)) { TypeBars(stats.byType) }
+            if (stats.byColor.isNotEmpty()) Section(stringResource(R.string.stats_by_type)) { TypeBars(stats.byColor) }
             if (stats.topOdors.isNotEmpty()) Section(stringResource(R.string.stats_odors)) { DescriptorBars(stats.topOdors) }
             if (stats.topFlavors.isNotEmpty()) Section(stringResource(R.string.stats_flavors)) { DescriptorBars(stats.topFlavors) }
             if (!state.onlyMine && stats.authors.size > 1) Section(stringResource(R.string.stats_authors)) {
@@ -122,12 +123,12 @@ fun StatsScreen(onBack: () -> Unit, onOpenWine: (String) -> Unit, viewModel: Sta
                     HBar(
                         label = a.user?.displayName ?: stringResource(R.string.author_unknown),
                         value = a.tastings, max = max,
-                        trailing = "${a.tastings} \u00b7 ${formatStars(a.avgHalves / 2)} \u2605",
+                        trailing = "${a.tastings} \u00b7 ${formatStars(a.average.stars)} \u2605",
                     )
                 }
             }
             if (stats.bottles > 0) Section(stringResource(R.string.stats_cellar, stats.bottles)) {
-                TypeBars(stats.bottlesByType)
+                TypeBars(stats.bottlesByColor)
                 if (stats.bottlesByRegion.isNotEmpty()) {
                     Spacer(Modifier.height(12.dp))
                     val max = stats.bottlesByRegion.maxOf { it.second }
@@ -220,7 +221,7 @@ private fun TypeBars(counts: Map<WineColor?, Int>) {
 private fun DescriptorBars(items: List<DescriptorCount>) {
     val italian = isItalian()
     val max = items.maxOf { it.count }
-    for (d in items) HBar(if (italian) d.descriptor.labelIt else d.descriptor.labelEn, d.count, max)
+    for (d in items) HBar(d.descriptor.label(italian), d.count, max)
 }
 
 @Composable

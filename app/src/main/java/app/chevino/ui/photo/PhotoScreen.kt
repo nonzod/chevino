@@ -34,7 +34,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.chevino.R
-import app.chevino.core.data.photo.PhotoStore
+import app.chevino.core.model.PhotoHash
+import app.chevino.ui.common.LocalPhotoFiles
 import app.chevino.ui.common.GlyphIcon
 import app.chevino.ui.common.Glyph
 import app.chevino.ui.common.frame
@@ -43,8 +44,8 @@ import coil3.compose.AsyncImage
 
 /** Foto a schermo intero: pizzica per ingrandire, doppio tocco per tornare alla dimensione normale. */
 @Composable
-fun PhotoScreen(sha256: String, onBack: () -> Unit) {
-    val context = LocalContext.current
+fun PhotoScreen(hash: PhotoHash, onBack: () -> Unit) {
+    val files = LocalPhotoFiles.current
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     val transform = rememberTransformableState { zoom, pan, _ ->
@@ -53,7 +54,7 @@ fun PhotoScreen(sha256: String, onBack: () -> Unit) {
     }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         AsyncImage(
-            model = PhotoStore.file(context, sha256),
+            model = files.file(hash),
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier

@@ -2,8 +2,8 @@ package app.chevino.ui.wines
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.chevino.core.data.db.WineSummary
-import app.chevino.core.data.repo.WineRepository
+import app.chevino.core.domain.WineRepository
+import app.chevino.core.model.WineSummary
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -30,11 +30,15 @@ class WinesViewModel @Inject constructor(repo: WineRepository) : ViewModel() {
     val query: StateFlow<String> = _query.asStateFlow()
 
     val state: StateFlow<WinesUiState> = _query
-        .debounce { if (it.isEmpty()) 0 else 200 }
+        .debounce { if (it.isEmpty()) 0 else SEARCH_DEBOUNCE_MS }
         .flatMapLatest { q -> repo.observeSummaries(q).map { WinesUiState(false, it, q.isNotBlank()) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WinesUiState())
 
     fun onQueryChange(value: String) {
         _query.value = value
+    }
+
+    private companion object {
+        const val SEARCH_DEBOUNCE_MS = 200L
     }
 }

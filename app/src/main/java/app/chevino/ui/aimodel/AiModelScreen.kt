@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chevino.R
+import app.chevino.core.llm.DownloadError
 import app.chevino.core.llm.ModelState
 import app.chevino.core.llm.VlmModel
 import app.chevino.core.llm.VlmVariant
@@ -141,7 +142,7 @@ fun AiModelScreen(onBack: () -> Unit, viewModel: AiModelViewModel = hiltViewMode
                     when (val m = vs.state) {
                         ModelState.NotInstalled, is ModelState.Failed -> {
                             if (m is ModelState.Failed) {
-                                Notice(false, stringResource(if (m.reason == "checksum") R.string.ai_err_checksum else R.string.ai_err_download))
+                                Notice(false, stringResource(if (m.reason == DownloadError.Checksum) R.string.ai_err_checksum else R.string.ai_err_download))
                             }
                             if (device != null && !device.enoughRam(v)) {
                                 Notice(false, stringResource(R.string.ai_low_ram, size(device.ramBytes)), warning = true)

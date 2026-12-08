@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.chevino.R
 import app.chevino.core.model.Rating
+import app.chevino.core.model.RatingAverage
 import app.chevino.ui.theme.Tokens
 import java.text.NumberFormat
 
@@ -39,6 +40,15 @@ private fun Star(filledHalves: Int, size: Dp, fill: Color = Tokens.Accent, track
     val glyphs = Tokens.glyphs
     Canvas(Modifier.size(size)) { with(glyphs) { star(filledHalves, fill, track) } }
 }
+
+/** Stelline di una media. */
+@Composable
+fun RatingStars(
+    average: RatingAverage,
+    modifier: Modifier = Modifier,
+    size: Dp = 12.dp,
+    showNumber: Boolean = true,
+) = RatingStars(average.halves, modifier, size, showNumber)
 
 /**
  * Stelline in sola lettura. [halves] può essere una media non arrotondata: si arrotonda al mezzo punto.

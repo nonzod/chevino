@@ -19,7 +19,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.chevino.R
-import app.chevino.core.data.repo.WineDraft
+import app.chevino.core.model.WineDraft
 import app.chevino.core.model.WineColor
 import app.chevino.core.model.WineStyle
 import app.chevino.ui.common.CapsText

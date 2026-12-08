@@ -34,7 +34,9 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chevino.R
-import app.chevino.core.data.db.StockRow
+import app.chevino.core.model.StockItem
+import app.chevino.core.model.WineId
+import app.chevino.ui.common.CollectEvents
 import app.chevino.ui.common.CapsText
 import app.chevino.ui.common.AppDivider
 import app.chevino.ui.common.PhotoThumb
@@ -48,16 +50,14 @@ import app.chevino.ui.theme.Tokens
 
 @Composable
 fun CellarTab(
-    onOpenWine: (String) -> Unit,
+    onOpenWine: (WineId) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CellarViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val takenMessage = stringResource(R.string.slot_taken)
-    LaunchedEffect(viewModel) {
-        viewModel.slotTaken.collect { android.widget.Toast.makeText(context, takenMessage, android.widget.Toast.LENGTH_SHORT).show() }
-    }
+    CollectEvents(viewModel.slotTaken) { android.widget.Toast.makeText(context, takenMessage, android.widget.Toast.LENGTH_SHORT).show() }
     if (state.loading) return
 
     Column(modifier.fillMaxSize()) {
@@ -73,7 +73,7 @@ fun CellarTab(
                         onClick = { viewModel.select(null) },
                     )
                 }
-                items(state.cellars, key = { it.id }) { c ->
+                items(state.cellars, key = { it.id.value }) { c ->
                     AppChip(
                         text = c.name,
                         selected = state.selectedCellarId == c.id,
@@ -96,7 +96,12 @@ fun CellarTab(
 
         val layout = state.layout
         if (state.showGrid && layout != null) {
-            RacksView(layout, onOpenWine, viewModel)
+            RacksView(
+                layout,
+                onOpenWine,
+                onMove = { vintageId, from, to -> viewModel.moveBottle(layout.cellarId, vintageId, from, to) },
+                onPlace = { vintageId, to -> viewModel.placeBottle(layout.cellarId, vintageId, to) },
+            )
             return@Column
         }
 
@@ -108,8 +113,8 @@ fun CellarTab(
         TotalPanel(state.totalBottles, cellars = state.rows.map { it.cellarId }.distinct().size, wines = state.rows.map { it.wine.id }.distinct().size)
         val showCellar = state.selectedCellarId == null && state.cellars.size > 1
         LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
-            items(state.rows, key = { it.cellarId + it.vintageId }) { row ->
-                StockItem(row, cellarName = if (showCellar) state.cellarNames[row.cellarId] else null, onClick = { onOpenWine(row.wine.id) })
+            items(state.rows, key = { it.cellarId.value + it.vintageId.value }) { row ->
+                StockRow(row, cellarName = if (showCellar) state.cellarNames[row.cellarId] else null, onClick = { onOpenWine(row.wine.id) })
                 AppDivider()
             }
         }
@@ -148,7 +153,7 @@ private fun TotalPanel(bottles: Int, cellars: Int, wines: Int) {
 }
 
 @Composable
-private fun StockItem(row: StockRow, cellarName: String?, onClick: () -> Unit) {
+private fun StockRow(row: StockItem, cellarName: String?, onClick: () -> Unit) {
     val w = row.wine
     val subtitle = listOfNotNull(
         w.producer.takeIf { w.name.isNotBlank() && it.isNotBlank() },
@@ -160,7 +165,7 @@ private fun StockItem(row: StockRow, cellarName: String?, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        PhotoThumb(row.coverSha, size = 56.dp, color = w.color)
+        PhotoThumb(row.cover, size = 56.dp, color = w.color)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
                 buildAnnotatedString {

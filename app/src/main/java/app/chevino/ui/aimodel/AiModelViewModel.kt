@@ -9,7 +9,10 @@ import app.chevino.core.llm.TrainingExamples
 import app.chevino.core.llm.TrainingStats
 import app.chevino.core.llm.VariantStatus
 import app.chevino.core.llm.VlmVariant
+import app.chevino.core.common.runCatchingCancellable
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -39,7 +42,7 @@ class AiModelViewModel @Inject constructor(
         manager.variants, manager.enabled, training.enabled, training.stats, exported,
     ) { variants, enabled, collect, stats, exp ->
         AiModelUiState(variants, enabled, manager.deviceCheck(), collect, stats, exp)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AiModelUiState(device = manager.deviceCheck()))
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AiModelUiState())
 
     init {
         viewModelScope.launch { training.refresh() }
@@ -53,8 +56,12 @@ class AiModelViewModel @Inject constructor(
     fun setCollect(value: Boolean) = training.setEnabled(value)
 
     fun export(uri: Uri) = viewModelScope.launch {
-        exported.value = runCatching { training.export(uri) }.getOrDefault(-1)
+        exported.value = runCatchingCancellable { training.export(uri) }.getOrDefault(EXPORT_FAILED)
     }
 
     fun clearExamples() = viewModelScope.launch { training.clear() }
+
+    companion object {
+        const val EXPORT_FAILED = -1
+    }
 }

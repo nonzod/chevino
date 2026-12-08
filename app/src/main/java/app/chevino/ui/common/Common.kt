@@ -26,7 +26,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import app.chevino.R
-import app.chevino.core.data.repo.WineRepository
+import app.chevino.core.model.Vintage
 import app.chevino.core.model.WineColor
 import app.chevino.core.model.WineStyle
 import java.io.File
@@ -88,7 +88,7 @@ fun YearDialog(onConfirm: (Int?) -> Unit, onDismiss: () -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
     var nv by rememberSaveable { mutableStateOf(false) }
     val year = text.toIntOrNull()
-    val valid = nv || (year != null && year in WineRepository.MIN_YEAR..WineRepository.MAX_YEAR)
+    val valid = nv || (year != null && year in Vintage.MIN_YEAR..Vintage.MAX_YEAR)
     val showError = !nv && text.length == 4 && !valid
     AppDialog(
         title = stringResource(R.string.vintage_add),

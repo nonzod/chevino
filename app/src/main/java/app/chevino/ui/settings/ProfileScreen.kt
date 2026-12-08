@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chevino.R
+import app.chevino.ui.common.CollectEvents
 import app.chevino.ui.common.CapsText
 import app.chevino.ui.common.Ornament
 import app.chevino.ui.common.AppButton
@@ -47,9 +48,7 @@ fun ProfileScreen(
     val snackbar = remember { SnackbarHostState() }
     val savedMessage = stringResource(R.string.profile_saved)
 
-    LaunchedEffect(Unit) {
-        viewModel.saved.collect { snackbar.showSnackbar(savedMessage) }
-    }
+    CollectEvents(viewModel.savedEvents) { snackbar.showSnackbar(savedMessage) }
 
     Scaffold(
         containerColor = Tokens.Background,

@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chevino.R
+import app.chevino.ui.common.CollectEvents
 import app.chevino.ui.common.CapsText
 import app.chevino.ui.common.Ornament
 import app.chevino.ui.common.AppButton
@@ -51,6 +52,7 @@ fun OnboardingScreen(
     viewModel: OnboardingViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    CollectEvents(viewModel.doneEvents) { onDone() }
 
     Column(
         Modifier
@@ -104,12 +106,12 @@ fun OnboardingScreen(
                     capitalization = KeyboardCapitalization.Words,
                     imeAction = ImeAction.Done,
                 ),
-                keyboardActions = KeyboardActions(onDone = { viewModel.submit(onDone) }),
+                keyboardActions = KeyboardActions(onDone = { viewModel.submit() }),
                 modifier = Modifier.fillMaxWidth(),
             )
             AppButton(
                 text = stringResource(R.string.onboarding_continue),
-                onClick = { viewModel.submit(onDone) },
+                onClick = viewModel::submit,
                 enabled = state.canContinue,
                 height = 52.dp,
                 shadow = 4.dp,

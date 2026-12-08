@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chevino.R
-import app.chevino.core.data.backup.BackupRepository
+import app.chevino.core.model.BackupError
 import app.chevino.ui.common.AppButton
 import app.chevino.ui.common.AppButtonStyle
 import app.chevino.ui.common.AppCard
@@ -51,7 +51,7 @@ import kotlinx.coroutines.delay
 fun BackupScreen(onBack: () -> Unit, viewModel: BackupViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(BackupRepository.MIME)) { uri ->
+    val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(BACKUP_MIME)) { uri ->
         uri?.let(viewModel::export)
     }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -75,7 +75,7 @@ fun BackupScreen(onBack: () -> Unit, viewModel: BackupViewModel = hiltViewModel(
                 Text(stringResource(R.string.backup_restore_help), style = Tokens.BodySmall.copy(fontSize = 15.sp, lineHeight = 22.sp))
                 AppButton(
                     stringResource(R.string.backup_restore),
-                    { open.launch(arrayOf(BackupRepository.MIME, "application/octet-stream", "application/x-zip-compressed")) },
+                    { open.launch(arrayOf(BACKUP_MIME, "application/octet-stream", "application/x-zip-compressed")) },
                     icon = Glyph.Upload,
                     style = AppButtonStyle.Ghost,
                     enabled = !working,
@@ -104,7 +104,14 @@ fun BackupScreen(onBack: () -> Unit, viewModel: BackupViewModel = hiltViewModel(
                 )
                 is BackupUiState.Error -> Outcome(
                     ok = false,
-                    text = stringResource(if (s.invalidFile) R.string.backup_err_invalid else R.string.backup_err_generic),
+                    text = stringResource(
+                        when (s.error) {
+                            BackupError.NotABackup, BackupError.Corrupted -> R.string.backup_err_invalid
+                            BackupError.NewerVersion -> R.string.backup_err_newer
+                            BackupError.CannotOpen -> R.string.backup_err_open
+                            BackupError.Io -> R.string.backup_err_generic
+                        },
+                    ),
                 )
             }
         }
@@ -135,3 +142,5 @@ private fun BackupCard(icon: Glyph, title: String, dark: Boolean, content: @Comp
 private fun Outcome(ok: Boolean, text: String) {
     StatusNote(ok, text, Modifier.fillMaxWidth().frame(Tokens.SurfaceAlt).padding(horizontal = 16.dp, vertical = 14.dp))
 }
+
+private const val BACKUP_MIME = "application/zip"

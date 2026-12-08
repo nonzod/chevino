@@ -60,6 +60,8 @@ kotlin {
 
 dependencies {
     implementation(project(":core:model"))
+    implementation(project(":core:domain"))
+    implementation(project(":core:common"))
     implementation(project(":core:data"))
     implementation(project(":core:recognition"))
     implementation(project(":core:sync"))
@@ -89,4 +91,6 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.turbine)
 }

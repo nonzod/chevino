@@ -2,12 +2,14 @@ package app.chevino.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.chevino.core.data.identity.IdentityRepository
-import app.chevino.core.data.repo.UserRepository
+import app.chevino.core.domain.IdentityRepository
+import app.chevino.core.domain.usecase.Rename
+import app.chevino.core.model.DisplayName
+import app.chevino.core.model.onSuccess
+import app.chevino.ui.common.EventQueue
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -18,21 +20,22 @@ data class ProfileUiState(
     val userId: String = "",
     val savedName: String = "",
     val name: String = "",
+    val saving: Boolean = false,
 ) {
     val canSave: Boolean
-        get() = IdentityRepository.normalizeName(name).let { it.isNotEmpty() && it != savedName }
+        get() = !saving && DisplayName.normalize(name).let { it.isNotEmpty() && it != savedName }
 }
 
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
-    private val identity: IdentityRepository,
-    private val users: UserRepository,
+    identity: IdentityRepository,
+    private val rename: Rename,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ProfileUiState())
     val state: StateFlow<ProfileUiState> = _state.asStateFlow()
 
-    private val _saved = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    val saved: SharedFlow<Unit> = _saved
+    private val saved = EventQueue<Unit>()
+    val savedEvents: Flow<Unit> = saved.events
 
     init {
         viewModelScope.launch {
@@ -43,17 +46,19 @@ class ProfileViewModel @Inject constructor(
     }
 
     fun onNameChange(value: String) {
-        _state.update { it.copy(name = value.take(IdentityRepository.MAX_NAME_LENGTH)) }
+        _state.update { it.copy(name = value.take(DisplayName.MAX_LENGTH)) }
     }
 
     fun save() {
         if (!_state.value.canSave) return
+        val normalized = DisplayName.normalize(_state.value.name)
+        _state.update { it.copy(saving = true) }
         viewModelScope.launch {
-            identity.rename(_state.value.name)
-            users.syncSelf()
-            val normalized = IdentityRepository.normalizeName(_state.value.name)
-            _state.update { it.copy(savedName = normalized, name = normalized) }
-            _saved.tryEmit(Unit)
+            rename(normalized).onSuccess {
+                _state.update { it.copy(savedName = normalized, name = normalized) }
+                saved.send(Unit)
+            }
+            _state.update { it.copy(saving = false) }
         }
     }
 }

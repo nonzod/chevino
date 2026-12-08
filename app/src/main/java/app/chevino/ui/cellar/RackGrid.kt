@@ -33,9 +33,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.chevino.R
-import app.chevino.core.data.db.RackEntity
-import app.chevino.core.data.repo.CellarLayout
-import app.chevino.core.data.repo.Slot
+import app.chevino.core.model.CellarLayout
+import app.chevino.core.model.Rack
+import app.chevino.core.model.Slot
 import app.chevino.core.model.WineColor
 import app.chevino.ui.theme.Tokens
 import kotlin.math.floor
@@ -60,7 +60,7 @@ private enum class SlotKind { Empty, Free, Bottle, Selected, Conflict }
  */
 @Composable
 fun RackGrid(
-    rack: RackEntity,
+    rack: Rack,
     layout: CellarLayout,
     modifier: Modifier = Modifier,
     selected: Set<Slot> = emptySet(),
@@ -169,7 +169,7 @@ private fun snap(cell: Dp, blocky: Boolean): Dp =
     if (!blocky) cell else (floor(cell.value / 4f) * 4f).coerceAtLeast(24f).dp
 
 /** Numeri di colonna sopra e di riga a sinistra (da 1). */
-private fun DrawScope.drawLabels(measurer: TextMeasurer, style: TextStyle, rack: RackEntity, g: Float, p: Float, c: Float) {
+private fun DrawScope.drawLabels(measurer: TextMeasurer, style: TextStyle, rack: Rack, g: Float, p: Float, c: Float) {
     // Con caselle strette si scrive un numero sì e uno no.
     val step = if (c < 30.dp.toPx() && maxOf(rack.rows, rack.cols) >= 10) 2 else 1
     for (col in 0 until rack.cols) {

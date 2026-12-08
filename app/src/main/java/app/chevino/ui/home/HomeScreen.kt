@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chevino.R
+import app.chevino.core.model.WineId
 import app.chevino.ui.cellar.CellarTab
 import app.chevino.ui.common.CapsText
 import app.chevino.ui.common.AppDivider
@@ -63,7 +64,7 @@ fun HomeScreen(
     onOpenStats: () -> Unit,
     onOpenBackup: () -> Unit,
     onOpenAiModel: () -> Unit,
-    onOpenWine: (String) -> Unit,
+    onOpenWine: (WineId) -> Unit,
     onAddWine: () -> Unit,
     onManageCellars: () -> Unit,
 ) {

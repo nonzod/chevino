@@ -5,58 +5,70 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
-import app.chevino.core.data.ChangeClock
-import app.chevino.core.data.db.CellarEntity
-import app.chevino.core.data.db.DescriptorEntity
-import app.chevino.core.data.db.PhotoEntity
-import app.chevino.core.data.db.TastingWithContext
-import app.chevino.core.data.db.VintageEntity
-import app.chevino.core.data.db.WineEntity
-import app.chevino.core.data.repo.CellarLayout
-import app.chevino.core.data.repo.CellarRepository
-import app.chevino.core.data.repo.Slot
-import app.chevino.core.data.repo.SlotTakenException
-import app.chevino.core.data.repo.DescriptorRepository
-import app.chevino.core.data.repo.TastingRepository
-import app.chevino.core.data.repo.WineRepository
+import app.chevino.core.domain.CellarRepository
+import app.chevino.core.domain.DescriptorRepository
+import app.chevino.core.domain.IdentityRepository
+import app.chevino.core.domain.PhotoRepository
+import app.chevino.core.domain.TastingRepository
+import app.chevino.core.domain.WineRepository
+import app.chevino.core.domain.usecase.AddPhoto
+import app.chevino.core.model.Cellar
+import app.chevino.core.model.CellarError
+import app.chevino.core.model.CellarId
+import app.chevino.core.model.CellarLayout
+import app.chevino.core.model.Descriptor
+import app.chevino.core.model.DescriptorId
+import app.chevino.core.model.ImageSource
 import app.chevino.core.model.MovementReason
+import app.chevino.core.model.Photo
+import app.chevino.core.model.PhotoId
 import app.chevino.core.model.PhotoKind
+import app.chevino.core.model.Price
+import app.chevino.core.model.RatingAverage
+import app.chevino.core.model.Slot
+import app.chevino.core.model.TastingEntry
+import app.chevino.core.model.UserId
+import app.chevino.core.model.Vintage
+import app.chevino.core.model.VintageId
+import app.chevino.core.model.Wine
+import app.chevino.core.model.WineId
+import app.chevino.core.model.onFailure
 import app.chevino.navigation.WineDetailRoute
+import app.chevino.ui.common.EventQueue
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class VintageUi(
-    val vintage: VintageEntity,
-    val photos: List<PhotoEntity>,
-    val tastings: List<TastingWithContext>,
-    val avgHalves: Double?,
+    val vintage: Vintage,
+    val photos: List<Photo>,
+    val tastings: List<TastingEntry>,
+    val average: RatingAverage?,
     /** Bottiglie per cantina (solo quelle con giacenza positiva). */
-    val bottles: Map<String, Int> = emptyMap(),
+    val bottles: Map<CellarId, Int> = emptyMap(),
 ) {
-    val totalBottles: Int get() = bottles.values.sum()
+    val totalBottles: Int = bottles.values.sum()
 }
 
 data class WineDetailUiState(
     val loading: Boolean = true,
-    val wine: WineEntity? = null,
+    val wine: Wine? = null,
     val vintages: List<VintageUi> = emptyList(),
     /** Foto legate al vino ma non a un'annata. */
-    val winePhotos: List<PhotoEntity> = emptyList(),
-    val avgHalves: Double? = null,
+    val winePhotos: List<Photo> = emptyList(),
+    val average: RatingAverage? = null,
     val tastingCount: Int = 0,
-    val descriptors: Map<String, DescriptorEntity> = emptyMap(),
-    val selfId: String = "",
-    val cellars: List<CellarEntity> = emptyList(),
+    val descriptors: Map<DescriptorId, Descriptor> = emptyMap(),
+    val selfId: UserId? = null,
+    val cellars: List<Cellar> = emptyList(),
     /** Disposizione nei portabottiglie, per cantina. */
-    val layouts: Map<String, CellarLayout> = emptyMap(),
+    val layouts: Map<CellarId, CellarLayout> = emptyMap(),
 )
 
 sealed interface WineDetailEvent {
@@ -68,34 +80,36 @@ sealed interface WineDetailEvent {
 class WineDetailViewModel @Inject constructor(
     savedState: SavedStateHandle,
     private val wines: WineRepository,
+    private val photos: PhotoRepository,
+    private val addPhotoUseCase: AddPhoto,
     tastings: TastingRepository,
     descriptors: DescriptorRepository,
     private val cellarRepo: CellarRepository,
-    clock: ChangeClock,
+    identity: IdentityRepository,
 ) : ViewModel() {
-    val wineId = savedState.toRoute<WineDetailRoute>().wineId
+    val wineId = WineId(savedState.toRoute<WineDetailRoute>().wineId)
 
-    private val _events = MutableSharedFlow<WineDetailEvent>(extraBufferCapacity = 4)
-    val events: SharedFlow<WineDetailEvent> = _events
+    private val eventQueue = EventQueue<WineDetailEvent>()
+    val events: Flow<WineDetailEvent> = eventQueue.events
 
     private val baseFlow = combine(
         wines.observeWine(wineId),
         wines.observeVintages(wineId),
-        wines.observePhotos(wineId),
+        photos.observeForWine(wineId),
         tastings.observeForWine(wineId),
         descriptors.observeAll(),
-    ) { wine, vintages, photos, tastingList, descriptorList ->
+    ) { wine, vintages, photoList, tastingList, descriptorList ->
         val byVintage = tastingList.groupBy { it.tasting.vintageId }
-        val photosByVintage = photos.groupBy { it.vintageId }
+        val photosByVintage = photoList.groupBy { it.vintageId }
         WineDetailUiState(
             loading = false,
-            wine = wine?.takeUnless { it.deleted },
+            wine = wine,
             vintages = vintages.map { v ->
                 val ts = byVintage[v.id].orEmpty()
-                VintageUi(v, photosByVintage[v.id].orEmpty(), ts, ts.map { it.tasting.ratingHalves }.averageOrNull())
+                VintageUi(v, photosByVintage[v.id].orEmpty(), ts, RatingAverage.of(ts.map { it.tasting.rating }))
             },
             winePhotos = photosByVintage[null].orEmpty(),
-            avgHalves = tastingList.map { it.tasting.ratingHalves }.averageOrNull(),
+            average = RatingAverage.of(tastingList.map { it.tasting.rating }),
             tastingCount = tastingList.size,
             descriptors = descriptorList.associateBy { it.id },
         )
@@ -106,7 +120,7 @@ class WineDetailViewModel @Inject constructor(
         cellarRepo.observeStockForWine(wineId),
         cellarRepo.observeCellars(),
         cellarRepo.observeLayouts(),
-        flow { emit(clock.selfId()) },
+        identity.identity.map { it?.userId?.let(::UserId) },
     ) { s, stock, cellars, layouts, self ->
         val byVintage = stock.filter { it.quantity > 0 }.groupBy { it.vintageId }
             .mapValues { (_, rows) -> rows.associate { it.cellarId to it.quantity } }
@@ -118,35 +132,29 @@ class WineDetailViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WineDetailUiState())
 
-    /**
-     * Carica [quantity] bottiglie: una in ciascuna casella di [slots], le altre senza posizione.
-     * [unitPriceCents] è il prezzo di ciascuna, se indicato.
-     */
-    fun addBottles(cellarId: String, vintageId: String, quantity: Int, unitPriceCents: Long?, slots: List<Slot> = emptyList()) =
+    /** Carica [quantity] bottiglie: una in ciascuna casella di [slots], le altre senza posizione. */
+    fun addBottles(cellarId: CellarId, vintageId: VintageId, quantity: Int, price: Price?, slots: List<Slot> = emptyList()) =
         viewModelScope.launch {
-            runCatching {
-                cellarRepo.addBottles(cellarId, vintageId, slots, quantity - slots.size, MovementReason.ACQUISTO, unitPriceCents)
-            }.onFailure { if (it is SlotTakenException) _events.tryEmit(WineDetailEvent.SlotTaken) }
+            cellarRepo.addBottles(cellarId, vintageId, slots, quantity - slots.size, MovementReason.ACQUISTO, price)
+                .onFailure { if (it == CellarError.SlotTaken) eventQueue.send(WineDetailEvent.SlotTaken) }
         }
 
     /** Toglie una bottiglia; se era in un portabottiglie la casella si libera da sola. */
-    fun removeBottle(cellarId: String, vintageId: String) = viewModelScope.launch {
-        runCatching { cellarRepo.removeOne(cellarId, vintageId, MovementReason.ALTRO) }
+    fun removeBottle(cellarId: CellarId, vintageId: VintageId) = viewModelScope.launch {
+        cellarRepo.removeOne(cellarId, vintageId, MovementReason.ALTRO)
     }
 
     fun addVintage(year: Int?) = viewModelScope.launch { wines.addVintage(wineId, year) }
 
-    fun deleteVintage(id: String) = viewModelScope.launch { wines.deleteVintage(id) }
+    fun deleteVintage(id: VintageId) = viewModelScope.launch { wines.deleteVintage(id) }
 
-    fun addPhoto(vintageId: String?, uri: Uri, kind: PhotoKind = PhotoKind.BOTTIGLIA) = viewModelScope.launch {
-        runCatching { wines.addPhoto(wineId, vintageId, kind, uri) }
-            .onFailure { _events.tryEmit(WineDetailEvent.PhotoError) }
+    fun addPhoto(vintageId: VintageId?, uri: Uri, kind: PhotoKind = PhotoKind.BOTTIGLIA) = viewModelScope.launch {
+        addPhotoUseCase(wineId, vintageId, kind, ImageSource(uri.toString()))
+            .onFailure { eventQueue.send(WineDetailEvent.PhotoError) }
     }
 
-    fun deletePhoto(id: String) = viewModelScope.launch { wines.deletePhoto(id) }
+    fun deletePhoto(id: PhotoId) = viewModelScope.launch { photos.delete(id) }
 
     /** La schermata si chiude da sola quando il vino risulta eliminato nello stato. */
     fun deleteWine() = viewModelScope.launch { wines.deleteWine(wineId) }
-
-    private fun List<Int>.averageOrNull(): Double? = if (isEmpty()) null else average()
 }

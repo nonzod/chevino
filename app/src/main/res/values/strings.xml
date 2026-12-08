@@ -142,7 +142,8 @@
     <string name="bottles_add_confirm">Add</string>
     <string name="tasting_from_cellar">Bottle taken from the cellar</string>
     <string name="tasting_from_cellar_none">No bottles of this vintage in your cellars.</string>
-    <string name="tasting_no_bottles">There are no bottles left in that cellar.</string>
+    <string name="tasting_no_bottles">There are no bottles left in that cellar, so nothing was saved. Save again to record the tasting without a bottle.</string>
+    <string name="tasting_save_failed">The tasting could not be saved. Try again.</string>
     <string name="cellar_choose">Cellar</string>
     <string name="camera_permission">Chevino needs the camera to read wine labels. Photos stay on this phone.</string>
     <string name="camera_allow">Allow camera</string>
@@ -194,6 +195,8 @@
     <string name="sync_err_timeout">The other phone stopped responding.</string>
     <string name="sync_err_protocol">The two apps are not compatible: update Chevino on both phones.</string>
     <string name="sync_err_nearby">Bluetooth or Wi-Fi are not available. Check they are on and try again.</string>
+    <string name="sync_err_newer">The other phone has a newer version of Chevino: update the app on this phone.</string>
+    <string name="sync_err_storage">The received data could not be saved. Check the free space and try again.</string>
     <string name="sync_err_safe">No data was lost: what arrived is saved, the rest will come next time.</string>
     <plurals name="sync_new_wines"><item quantity="one">%d wine updated</item><item quantity="other">%d wines updated</item></plurals>
     <plurals name="sync_new_tastings"><item quantity="one">%d tasting updated</item><item quantity="other">%d tastings updated</item></plurals>
@@ -232,6 +235,8 @@
     <string name="backup_restored">Restore complete: %1$d wines, %2$d tastings and %3$d photos added or updated.</string>
     <string name="backup_identity_restored">This phone now uses the identity of %1$s from the backup.</string>
     <string name="backup_err_invalid">This file is not a Chevino backup, or it is damaged.</string>
+    <string name="backup_err_newer">This backup was made with a newer version of Chevino. Update the app and try again.</string>
+    <string name="backup_err_open">The file cannot be opened. Choose another location.</string>
     <string name="backup_err_generic">Something went wrong. Try again, or choose another location.</string>
     <string name="scan_low_confidence_no_ai">The label was only partly readable: please check the fields. For hard labels, you can install the AI model from More → Label recognition model.</string>
     <string name="scan_ai_wait">If the label is hard to read, the AI model may take up to a minute.</string>

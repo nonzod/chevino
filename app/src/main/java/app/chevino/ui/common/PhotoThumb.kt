@@ -10,10 +10,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.chevino.core.data.photo.PhotoStore
+import app.chevino.core.model.PhotoHash
 import app.chevino.core.model.WineColor
 import app.chevino.ui.theme.Tokens
 import coil3.compose.AsyncImage
@@ -25,31 +24,31 @@ import coil3.compose.AsyncImage
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PhotoThumb(
-    sha256: String?,
+    hash: PhotoHash?,
     modifier: Modifier = Modifier,
     size: Dp = 56.dp,
     color: WineColor? = null,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
 ) {
-    val context = LocalContext.current
+    val files = LocalPhotoFiles.current
     val tc = wineColors(color)
     var m = modifier.size(size)
-    m = if (sha256 == null && tc.isGradient) {
+    m = if (hash == null && tc.isGradient) {
         m.frame(tc.top, border = Color.Transparent).background(tc.brush)
     } else {
         m.frame(tc.top)
     }
-    if (sha256 == null) m = m.texture(Color.White.copy(alpha = 0.18f), step = 4.dp)
+    if (hash == null) m = m.texture(Color.White.copy(alpha = 0.18f), step = 4.dp)
     if (onClick != null || onLongClick != null) {
         m = m.combinedClickable(onClick = { onClick?.invoke() }, onLongClick = onLongClick)
     }
     Box(m, contentAlignment = Alignment.Center) {
-        if (sha256 == null) {
+        if (hash == null) {
             GlyphIcon(Glyph.Bottle, null, size = if (size >= 64.dp) 36.dp else 24.dp, tint = tc.on)
         } else {
             AsyncImage(
-                model = PhotoStore.file(context, sha256),
+                model = files.file(hash),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.size(size - 4.dp),

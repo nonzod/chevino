@@ -45,10 +45,10 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chevino.R
-import app.chevino.core.data.db.WineEntity
-import app.chevino.core.data.sync.DuplicatePair
+import app.chevino.core.model.DuplicatePair
+import app.chevino.core.model.Wine
 import app.chevino.core.sync.SyncPermissions
-import app.chevino.core.sync.SyncState
+import app.chevino.core.domain.SyncState
 import app.chevino.ui.common.CapsText
 import app.chevino.ui.common.AppButton
 import app.chevino.ui.common.AppButtonStyle
@@ -105,7 +105,7 @@ fun SyncScreen(onBack: () -> Unit, viewModel: SyncViewModel = hiltViewModel()) {
                         Text(stringResource(R.string.dup_help), style = Tokens.Secondary.copy(fontSize = 14.sp, lineHeight = 21.sp))
                     }
                 }
-                items(duplicates, key = { it.keep.id + it.drop.id }) { pair ->
+                items(duplicates, key = { it.keep.id.value + it.drop.id.value }) { pair ->
                     DuplicateCard(pair, onMerge = { viewModel.merge(pair) }, onDismiss = { viewModel.dismiss(pair) })
                 }
             }
@@ -278,6 +278,8 @@ private fun FailedCard(s: SyncState.Failed, onAgain: () -> Unit) {
         SyncState.Reason.Timeout -> stringResource(R.string.sync_err_timeout)
         SyncState.Reason.Protocol -> stringResource(R.string.sync_err_protocol)
         SyncState.Reason.Nearby -> stringResource(R.string.sync_err_nearby)
+        SyncState.Reason.PeerNewer -> stringResource(R.string.sync_err_newer)
+        SyncState.Reason.Storage -> stringResource(R.string.sync_err_storage)
     }
     AppCard(Modifier.fillMaxWidth(), shadowColor = Tokens.Error, contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -314,4 +316,4 @@ private fun GoldDashes(modifier: Modifier) {
     if (Tokens.shapes.blocky) Ornament(modifier) else AppRule(modifier, color = Tokens.Accent)
 }
 
-private fun wineLine(w: WineEntity) = listOf(w.producer, w.name, w.denomination).filter { it.isNotBlank() }.joinToString(" · ")
+private fun wineLine(w: Wine) = listOf(w.producer, w.name, w.denomination).filter { it.isNotBlank() }.joinToString(" · ")
