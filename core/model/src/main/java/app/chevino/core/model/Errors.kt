@@ -38,6 +38,9 @@ sealed interface WineError : DomainError {
 
     data class InvalidYear(val year: Int) : WineError
 
+    /** Il vino ha già un'annata con questo anno ([year] null = senza annata). */
+    data class VintageExists(val year: Int?) : WineError
+
     data object NotFound : WineError
 
     /** La foto non si legge (file assente o formato non supportato). */

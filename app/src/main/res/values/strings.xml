@@ -290,4 +290,24 @@
     <string name="ai_examples_clear_confirm">Delete all collected examples?</string>
     <string name="ai_examples_exported">Exported %1$d examples.</string>
     <string name="ai_examples_export_failed">Export failed.</string>
+    <!-- Modifica vino: annate e rilettura dell'etichetta -->
+    <string name="wine_vintages">Vintages</string>
+    <string name="wine_vintages_help">Fix the year if it was read wrong. Leave it empty for a non-vintage wine. Photos, tastings and bottles stay with the vintage.</string>
+    <string name="vintage_repeated">Two vintages have the same year.</string>
+    <string name="vintage_exists">This wine already has a vintage with this year.</string>
+    <string name="reread_title">Read the label again</string>
+    <string name="reread_help_ai">The on-device AI model reads the photos already saved again and fills in the fields. Nothing is saved until you tap Save.</string>
+    <string name="reread_help_no_ai">The photos already saved are read again with text recognition, which only fills in empty fields. For a better reading install the AI model from More → Label recognition model.</string>
+    <string name="reread_ai">Read again with the AI</string>
+    <string name="reread_text">Read again</string>
+    <string name="reread_running_ai">The AI model is reading the label: it can take up to a minute.</string>
+    <string name="reread_running">Reading the label…</string>
+    <plurals name="reread_done">
+        <item quantity="one">%1$d field updated from the label: check it and save.</item>
+        <item quantity="other">%1$d fields updated from the label: check them and save.</item>
+    </plurals>
+    <string name="reread_nothing_new">The reading found nothing different from what is already there.</string>
+    <string name="reread_failed">Could not read the label from the saved photos.</string>
+    <string name="reread_undo">Undo</string>
+    <string name="reread_again">Read again</string>
 </resources>

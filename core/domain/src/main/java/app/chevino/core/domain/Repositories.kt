@@ -108,6 +108,12 @@ interface WineRepository {
     suspend fun addVintage(wineId: WineId, year: Int?): Outcome<WineError, VintageId>
 
     suspend fun deleteVintage(id: VintageId)
+
+    /**
+     * Cambia l'anno di un'annata (null = senza annata). Foto, bevute e bottiglie restano legate a
+     * lei. [WineError.VintageExists] se lo stesso vino ha già un'annata con quell'anno.
+     */
+    suspend fun setVintageYear(id: VintageId, year: Int?): Outcome<WineError, Unit>
 }
 
 /** Una foto già copiata nell'archivio e analizzata, pronta da collegare a un vino. */

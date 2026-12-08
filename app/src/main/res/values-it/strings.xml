@@ -288,4 +288,24 @@
     <string name="ai_examples_clear_confirm">Eliminare tutti gli esempi raccolti?</string>
     <string name="ai_examples_exported">Esportati %1$d esempi.</string>
     <string name="ai_examples_export_failed">Esportazione non riuscita.</string>
+    <!-- Modifica vino: annate e rilettura dell'etichetta -->
+    <string name="wine_vintages">Annate</string>
+    <string name="wine_vintages_help">Correggi l\'anno se è stato letto male. Lascialo vuoto per un vino senza annata. Foto, bevute e bottiglie restano legate all\'annata.</string>
+    <string name="vintage_repeated">Due annate hanno lo stesso anno.</string>
+    <string name="vintage_exists">Questo vino ha già un\'annata con questo anno.</string>
+    <string name="reread_title">Rileggi l\'etichetta</string>
+    <string name="reread_help_ai">Il modello AI sul telefono rilegge le foto già salvate e compila i campi. Non si salva nulla finché non tocchi Salva.</string>
+    <string name="reread_help_no_ai">Le foto già salvate vengono rilette con il riconoscimento del testo, che completa solo i campi vuoti. Per una lettura migliore installa il modello AI da Altro → Modello di riconoscimento etichette.</string>
+    <string name="reread_ai">Rileggi con l\'AI</string>
+    <string name="reread_text">Rileggi</string>
+    <string name="reread_running_ai">Il modello AI sta leggendo l\'etichetta: può impiegare fino a un minuto.</string>
+    <string name="reread_running">Lettura dell\'etichetta…</string>
+    <plurals name="reread_done">
+        <item quantity="one">%1$d campo aggiornato dall\'etichetta: controllalo e salva.</item>
+        <item quantity="other">%1$d campi aggiornati dall\'etichetta: controllali e salva.</item>
+    </plurals>
+    <string name="reread_nothing_new">La lettura non ha trovato nulla di diverso da quello che c\'è già.</string>
+    <string name="reread_failed">Non è stato possibile leggere l\'etichetta dalle foto salvate.</string>
+    <string name="reread_undo">Annulla</string>
+    <string name="reread_again">Rileggi</string>
 </resources>

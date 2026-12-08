@@ -110,6 +110,21 @@ class WineRepositoryImpl @Inject constructor(
         dao.upsertVintage(v.copy(deleted = true, updatedAt = clock.next()))
     }
 
+    override suspend fun setVintageYear(id: VintageId, year: Int?): Outcome<WineError, Unit> {
+        if (year != null && year !in Vintage.YEARS) return WineError.InvalidYear(year).asFailure()
+        return db.withTransaction {
+            val v = dao.getVintage(id.value)?.takeIf { !it.deleted } ?: return@withTransaction WineError.NotFound.asFailure()
+            when {
+                v.year == year -> Outcome.success()
+                dao.findVintage(v.wineId, year) != null -> WineError.VintageExists(year).asFailure()
+                else -> {
+                    dao.upsertVintage(v.copy(year = year, updatedAt = clock.next()))
+                    Outcome.success()
+                }
+            }
+        }
+    }
+
     private companion object {
         const val MIN_TOKEN = 3
         const val DENOMINATION_BONUS = 0.1

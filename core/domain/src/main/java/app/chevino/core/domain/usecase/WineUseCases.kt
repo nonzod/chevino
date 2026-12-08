@@ -21,10 +21,20 @@ class SaveWine @Inject constructor(
     private val wines: WineRepository,
     private val tx: TransactionRunner,
 ) {
-    suspend operator fun invoke(id: WineId?, draft: WineDraft, firstYear: Int? = null): Outcome<DomainError, WineId> =
+    /**
+     * [firstYear]: per un vino nuovo, l'anno della prima annata. [years]: per un vino esistente, i
+     * nuovi anni delle sue annate. Vino e annate cambiano insieme o per niente.
+     */
+    suspend operator fun invoke(
+        id: WineId?,
+        draft: WineDraft,
+        firstYear: Int? = null,
+        years: Map<VintageId, Int?> = emptyMap(),
+    ): Outcome<DomainError, WineId> =
         tx.atomically {
             val wineId = wines.saveWine(id, draft).orAbort()
             if (id == null && firstYear != null) wines.addVintage(wineId, firstYear).orAbort()
+            if (id != null) years.forEach { (vintageId, year) -> wines.setVintageYear(vintageId, year).orAbort() }
             wineId
         }
 }
