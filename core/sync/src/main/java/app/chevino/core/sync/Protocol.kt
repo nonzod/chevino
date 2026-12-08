@@ -12,9 +12,9 @@ sealed interface SyncMessage {
     @Serializable @SerialName("hello")
     data class Hello(val userId: String, val name: String, val protocol: Int = PROTOCOL_VERSION) : SyncMessage
 
-    /** Annuncia un file in arrivo: [kind] "bundle" o "photo". */
+    /** Annuncia un file in arrivo. [kind] null = tipo sconosciuto (app più recente): il file si ignora. */
     @Serializable @SerialName("file")
-    data class FileMeta(val payloadId: Long, val kind: String, val sha256: String? = null) : SyncMessage
+    data class FileMeta(val payloadId: Long, val kind: FileKind? = null, val sha256: String? = null) : SyncMessage
 
     /** Foto che mancano a chi scrive. Arriva a blocchi: [last] chiude l'elenco. */
     @Serializable @SerialName("need")
@@ -30,11 +30,18 @@ sealed interface SyncMessage {
     @Serializable @SerialName("error")
     data class Error(val reason: String) : SyncMessage
 
+    /** Nomi sul filo invariati rispetto alle versioni precedenti ("bundle", "photo"). */
+    @Serializable
+    enum class FileKind {
+        @SerialName("bundle") BUNDLE,
+        @SerialName("photo") PHOTO,
+    }
+
     companion object {
         const val PROTOCOL_VERSION = 1
         /** Hash per messaggio: 300 × ~70 byte resta sotto il limite di 32 KB dei payload BYTES. */
         const val SHAS_PER_MESSAGE = 300
-        val json = Json { ignoreUnknownKeys = true; classDiscriminator = "t" }
+        val json = Json { ignoreUnknownKeys = true; coerceInputValues = true; classDiscriminator = "t" }
 
         fun encode(m: SyncMessage): ByteArray = json.encodeToString(serializer(), m).toByteArray()
         fun decode(bytes: ByteArray): SyncMessage = json.decodeFromString(serializer(), bytes.decodeToString())

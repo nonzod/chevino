@@ -1,18 +1,16 @@
 package app.chevino.core.llm
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Matrix
 import android.net.Uri
 import android.util.Log
-import androidx.exifinterface.media.ExifInterface
+import app.chevino.core.common.IoDispatcher
+import app.chevino.core.common.Images
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.resume
@@ -27,48 +25,44 @@ import kotlin.coroutines.resumeWithException
 class VlmEngine @Inject constructor(
     @ApplicationContext private val context: Context,
     private val models: ModelManager,
+    @IoDispatcher private val io: CoroutineDispatcher,
 ) {
     private val executor = Executors.newSingleThreadExecutor { r -> Thread(r, "chevino-vlm").apply { priority = Thread.NORM_PRIORITY } }
 
+    /** Bloccante: controlla i file del modello e carica le librerie native. */
     fun isReady(): Boolean = models.isInstalled() && LlmNative.ensureInit(context)
 
     /** Chiede al modello [question] sull'immagine [photo]. Cancellare la coroutine interrompe la generazione. */
     suspend fun ask(photo: Uri, question: String, system: String): String? {
-        val rgb = decode(photo) ?: return null
+        val rgb = withContext(io) { decode(photo) } ?: return null
         Log.i(TAG, "foto ${rgb.width}x${rgb.height}, avvio il modello")
         val prompt = "<|im_start|>system\n$system<|im_end|>\n<|im_start|>user\n${LlmNative.marker}$question<|im_end|>\n<|im_start|>assistant\n"
         return suspendCancellableCoroutine { cont -> run(cont, rgb, prompt) }
     }
 
     private fun run(cont: CancellableContinuation<String?>, image: Rgb, prompt: String) {
-        val handle = AtomicLong(0)
-        val cancelled = AtomicBoolean(false)
-        cont.invokeOnCancellation {
-            cancelled.set(true)
-            handle.get().takeIf { it != 0L }?.let(LlmNative::nativeCancel)
-        }
+        val job = NativeJob()
+        cont.invokeOnCancellation { job.cancel() }
         executor.execute {
-            if (cancelled.get()) return@execute
+            if (job.cancelled) return@execute
             val start = System.currentTimeMillis()
             try {
                 check(LlmNative.ensureInit(context)) { "librerie native non disponibili" }
                 val variant = checkNotNull(models.activeVariant()) { "nessun modello installato" }
                 Log.i(TAG, "modello ${variant.displayName}")
-                val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)
+                val threads = Runtime.getRuntime().availableProcessors().coerceIn(MIN_THREADS, MAX_THREADS)
                 val h = LlmNative.nativeLoad(
                     models.modelFile(variant).path, models.projectorFile(variant).path,
                     threads, VlmModel.CONTEXT, VlmModel.IMAGE_MAX_TOKENS,
                 )
                 check(h != 0L) { "modello non caricato" }
-                handle.set(h)
+                if (!job.attach(h)) return@execute
                 try {
-                    if (cancelled.get()) return@execute
                     val out = LlmNative.nativeGenerate(h, image.bytes, image.width, image.height, prompt, VlmModel.MAX_OUTPUT_TOKENS)
                     Log.i(TAG, "risposta in ${System.currentTimeMillis() - start} ms")
                     if (cont.isActive) cont.resume(out?.decodeToString())
                 } finally {
-                    handle.set(0)
-                    LlmNative.nativeFree(h)
+                    job.release()
                 }
             } catch (t: Throwable) {
                 Log.e(TAG, "errore del modello", t)
@@ -77,30 +71,46 @@ class VlmEngine @Inject constructor(
         }
     }
 
+    /**
+     * Handle nativo condiviso tra il thread del modello e chi cancella. Cancellazione e liberazione
+     * avvengono sotto lo stesso lock: nativeCancel non può mai arrivare su un handle già liberato.
+     */
+    private class NativeJob {
+        private var handle = 0L
+        @Volatile var cancelled = false
+            private set
+
+        /** Registra il modello caricato; se nel frattempo è arrivata la cancellazione lo libera subito. */
+        @Synchronized
+        fun attach(h: Long): Boolean {
+            if (cancelled) {
+                LlmNative.nativeFree(h)
+                return false
+            }
+            handle = h
+            return true
+        }
+
+        @Synchronized
+        fun cancel() {
+            cancelled = true
+            if (handle != 0L) LlmNative.nativeCancel(handle)
+        }
+
+        @Synchronized
+        fun release() {
+            val h = handle
+            handle = 0L
+            if (h != 0L) LlmNative.nativeFree(h)
+        }
+    }
+
     private class Rgb(val bytes: ByteArray, val width: Int, val height: Int)
 
-    /** Legge la foto ruotata secondo l'EXIF e ridotta: il modello la ridimensiona comunque. */
+    /** Legge la foto raddrizzata secondo l'EXIF e ridotta: il modello la ridimensiona comunque. */
     private fun decode(uri: Uri): Rgb? {
-        val resolver = context.contentResolver
-        // Con inJustDecodeBounds decodeStream restituisce sempre null: contano solo outWidth/outHeight.
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        val stream = resolver.openInputStream(uri) ?: run { Log.w(TAG, "foto non apribile: $uri"); return null }
-        stream.use { BitmapFactory.decodeStream(it, null, bounds) }
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) { Log.w(TAG, "foto non leggibile: $uri"); return null }
-        var sample = 1
-        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_SIDE) sample *= 2
-        val bmp = resolver.openInputStream(uri)?.use {
-            BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = Bitmap.Config.ARGB_8888 })
-        } ?: run { Log.w(TAG, "decodifica fallita: $uri"); return null }
-        val rotation = runCatching {
-            resolver.openInputStream(uri)?.use { ExifInterface(it).rotationDegrees } ?: 0
-        }.getOrDefault(0)
-        val scale = MAX_SIDE.toFloat() / maxOf(bmp.width, bmp.height)
-        val m = Matrix().apply {
-            if (scale < 1f) postScale(scale, scale)
-            if (rotation != 0) postRotate(rotation.toFloat())
-        }
-        val img = if (m.isIdentity) bmp else Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true).also { if (it !== bmp) bmp.recycle() }
+        val img = Images.decode(MAX_SIDE) { context.contentResolver.openInputStream(uri) }
+            ?: run { Log.w(TAG, "foto non leggibile: $uri"); return null }
         val w = img.width
         val h = img.height
         val px = IntArray(w * h).also { img.getPixels(it, 0, w, 0, 0, w, h) }
@@ -118,5 +128,7 @@ class VlmEngine @Inject constructor(
     private companion object {
         const val TAG = "ChevinoVlm"
         const val MAX_SIDE = 1024
+        const val MIN_THREADS = 2
+        const val MAX_THREADS = 4
     }
 }

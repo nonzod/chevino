@@ -2,6 +2,8 @@ package app.chevino.core.llm
 
 import android.content.Context
 import android.net.Uri
+import app.chevino.core.common.runCatchingCancellable
+import app.chevino.core.recognition.RecognitionResult
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -85,7 +87,7 @@ class TrainingExamples @Inject constructor(@ApplicationContext private val conte
     suspend fun record(
         photo: File,
         ocrText: String,
-        source: String,
+        source: RecognitionResult.Source,
         model: String?,
         recognized: LabelFields,
         confirmed: LabelFields,
@@ -95,7 +97,7 @@ class TrainingExamples @Inject constructor(@ApplicationContext private val conte
             val id = UUID.randomUUID().toString()
             val name = "$id.jpg"
             photo.copyTo(File(photosDir, name), overwrite = true)
-            val example = TrainingExample(id, System.currentTimeMillis(), "photos/$name", ocrText.take(4000), source, model, recognized, confirmed)
+            val example = TrainingExample(id, System.currentTimeMillis(), "photos/$name", ocrText.take(MAX_OCR_CHARS), source.name, model, recognized, confirmed)
             file.appendText(json.encodeToString(TrainingExample.serializer(), example) + "\n")
             _stats.value = compute()
         }
@@ -105,7 +107,7 @@ class TrainingExamples @Inject constructor(@ApplicationContext private val conte
     suspend fun export(target: Uri): Int = withContext(Dispatchers.IO) {
         mutex.withLock {
             val examples = read()
-            val out = context.contentResolver.openOutputStream(target, "wt") ?: error("cannot open")
+            val out = context.contentResolver.openOutputStream(target, "wt") ?: throw java.io.IOException("cannot open $target")
             ZipOutputStream(out).use { zip ->
                 zip.putNextEntry(ZipEntry("README.txt"))
                 zip.write(README.toByteArray())
@@ -135,12 +137,13 @@ class TrainingExamples @Inject constructor(@ApplicationContext private val conte
 
     private fun read(): List<TrainingExample> =
         if (!file.exists()) emptyList()
-        else file.readLines().mapNotNull { l -> runCatching { json.decodeFromString(TrainingExample.serializer(), l) }.getOrNull() }
+        else file.readLines().mapNotNull { l -> runCatchingCancellable { json.decodeFromString(TrainingExample.serializer(), l) }.getOrNull() }
 
     private fun compute(): TrainingStats = read().let { l -> TrainingStats(l.size, l.count { it.corrected }) }
 
     companion object {
         private const val FILE = "examples.jsonl"
+        private const val MAX_OCR_CHARS = 4000
         private const val KEY_ENABLED = "collect_examples"
         private val README = """
             Chevino - esempi di etichette per l'addestramento

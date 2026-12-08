@@ -3,7 +3,12 @@ package app.chevino.core.recognition
 import android.content.Context
 import android.net.Uri
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
+import android.util.Log
+import app.chevino.core.common.DefaultDispatcher
+import app.chevino.core.common.IoDispatcher
+import app.chevino.core.common.runCatchingCancellable
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import java.time.Year
 import javax.inject.Inject
@@ -28,7 +33,10 @@ class LabelRecognizer @Inject constructor(
     @ApplicationContext private val context: Context,
     private val ocr: OcrEngine,
     private val aiFallback: LabelAiFallback,
-) {
+    @DefaultDispatcher private val compute: CoroutineDispatcher,
+    @IoDispatcher private val io: CoroutineDispatcher,
+) : WineLabelReader {
+    /** Dizionario letto dagli asset alla prima richiesta: usarlo fuori dal main ([recognize] lo fa). */
     val dictionary: WineDictionary by lazy {
         WineDictionary.fromJson(asset("denominations.json"), asset("grapes.json"))
     }
@@ -38,27 +46,27 @@ class LabelRecognizer @Inject constructor(
 
     fun parse(page: OcrPage): LabelGuess = parser.parse(page)
 
-    /** true se il modello AI è installato e attivo. */
-    fun aiAvailable(): Boolean = aiFallback.isAvailable()
+    /** true se il modello AI è installato e attivo. Legge file e librerie native: mai sul main. */
+    override suspend fun aiAvailable(): Boolean = withContext(io) { aiFallback.isAvailable() }
 
-    /**
-     * [photos]: la prima è il fronte (etichetta principale), le altre retro/dettagli.
-     * [forceAi]: usa il modello AI anche se l'OCR sembra aver funzionato (richiesta esplicita).
-     */
-    suspend fun recognize(photos: List<Uri>, allowAi: Boolean = true, forceAi: Boolean = false): RecognitionResult = withContext(Dispatchers.Default) {
-        val pages = photos.map { runCatching { ocr.read(it) }.getOrDefault(OcrPage(emptyList())) }
+    override suspend fun recognize(photos: List<Uri>, allowAi: Boolean, forceAi: Boolean): RecognitionResult = withContext(compute) {
+        val pages = photos.map { uri ->
+            runCatchingCancellable { ocr.read(uri) }
+                .onFailure { Log.w(TAG, "OCR fallito: $uri", it) }
+                .getOrDefault(OcrPage(emptyList()))
+        }
         val guess = pages.map(parser::parse).reduceOrNull { acc, g -> acc.mergedWith(g) } ?: LabelGuess()
         val texts = pages.map { it.text }
 
         val weak = guess.confidence < LabelParser.LOW_CONFIDENCE
-        if (allowAi && (weak || forceAi) && photos.isNotEmpty() && aiFallback.isAvailable()) {
+        if (allowAi && (weak || forceAi) && photos.isNotEmpty() && aiAvailable()) {
             val ai = try {
                 aiFallback.recognize(photos.first(), texts.firstOrNull().orEmpty())?.let(::normalizeAi)
                     ?.completedWith(guess)?.withDenominationFrom(guess)
-            } catch (e: kotlinx.coroutines.CancellationException) {
+            } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                android.util.Log.w("ChevinoAI", "riconoscimento AI fallito", e)
+                Log.w(TAG, "riconoscimento AI fallito", e)
                 null
             }
             if (ai != null && !ai.isEmpty) {
@@ -73,8 +81,8 @@ class LabelRecognizer @Inject constructor(
      * Chiede al modello AI di controllare una lettura già fatta (OCR o correzioni dell'utente)
      * e di correggerne i campi, soprattutto produttore e nome scambiati. null se non disponibile o fallito.
      */
-    suspend fun validate(photos: List<Uri>, proposed: LabelGuess, ocrTexts: List<String>): LabelGuess? = withContext(Dispatchers.Default) {
-        if (photos.isEmpty() || !aiFallback.isAvailable()) return@withContext null
+    override suspend fun validate(photos: List<Uri>, proposed: LabelGuess, ocrTexts: List<String>): LabelGuess? = withContext(compute) {
+        if (photos.isEmpty() || !aiAvailable()) return@withContext null
         try {
             aiFallback.validate(photos.first(), proposed, ocrTexts.firstOrNull().orEmpty())?.let(::normalizeAi)
                 ?.completedWith(proposed)
@@ -82,10 +90,10 @@ class LabelRecognizer @Inject constructor(
                     val ocr = ocrTexts.firstOrNull()?.let { parse(OcrPage(it.lines().map { l -> OcrLine(l, 1f) })) } ?: LabelGuess()
                     g.completedWith(ocr).withDenominationFrom(ocr)
                 }
-        } catch (e: kotlinx.coroutines.CancellationException) {
+        } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            android.util.Log.w("ChevinoAI", "verifica AI fallita", e)
+            Log.w(TAG, "verifica AI fallita", e)
             null
         }
     }
@@ -136,6 +144,7 @@ class LabelRecognizer @Inject constructor(
     }
 
     internal companion object {
+        private const val TAG = "ChevinoAI"
         private val CLASS_SUFFIX = Regex("\\b(DOCG|DOCa|DOC|IGT|IGP|DOP|AOC|AOP|DO|AVA)\\b")
 
         private val bareLegalForm = Regex(
@@ -170,8 +179,23 @@ class LabelRecognizer @Inject constructor(
     }
 }
 
-/** Riconoscimento con un modello AI locale (milestone 7). */
+/** Lettura delle etichette: contratto usato dalla UI (sostituibile nei test). */
+interface WineLabelReader {
+    suspend fun aiAvailable(): Boolean
+
+    /**
+     * [photos]: la prima è il fronte (etichetta principale), le altre retro/dettagli.
+     * [forceAi]: usa il modello AI anche se l'OCR sembra aver funzionato (richiesta esplicita).
+     */
+    suspend fun recognize(photos: List<Uri>, allowAi: Boolean = true, forceAi: Boolean = false): RecognitionResult
+
+    /** Fa controllare al modello AI una lettura già fatta. null se non disponibile o fallito. */
+    suspend fun validate(photos: List<Uri>, proposed: LabelGuess, ocrTexts: List<String>): LabelGuess?
+}
+
+/** Riconoscimento con un modello AI locale. */
 interface LabelAiFallback {
+    /** Bloccante (file e librerie native): chiamarlo fuori dal main. */
     fun isAvailable(): Boolean
     suspend fun recognize(photo: Uri, ocrText: String): LabelGuess?
 

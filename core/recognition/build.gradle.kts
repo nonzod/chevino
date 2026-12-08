@@ -23,6 +23,7 @@ kotlin {
 
 dependencies {
     api(project(":core:model"))
+    implementation(project(":core:common"))
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.hilt.android)
@@ -31,4 +32,5 @@ dependencies {
     implementation(libs.mediapipe.tasks.vision)
 
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

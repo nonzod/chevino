@@ -21,7 +21,9 @@ kotlin {
 }
 
 dependencies {
-    api(project(":core:data"))
+    api(project(":core:domain"))
+    implementation(project(":core:data"))
+    implementation(project(":core:common"))
     implementation(libs.play.services.nearby)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)

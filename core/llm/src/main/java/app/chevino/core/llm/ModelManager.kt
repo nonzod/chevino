@@ -12,9 +12,13 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -23,7 +27,20 @@ sealed interface ModelState {
     data object NotInstalled : ModelState
     data class Downloading(val bytes: Long, val total: Long, val waitingForNetwork: Boolean) : ModelState
     data object Installed : ModelState
-    data class Failed(val reason: String?) : ModelState
+    data class Failed(val reason: DownloadError) : ModelState
+}
+
+/** Perché lo scaricamento del modello si è fermato. Le chiavi sono quelle scritte dal worker. */
+enum class DownloadError(internal val key: String) {
+    Checksum("checksum"),
+    Network("network"),
+    Storage("storage"),
+    Unknown("unknown"),
+    ;
+
+    companion object {
+        fun fromKey(key: String?): DownloadError = entries.firstOrNull { it.key == key } ?: if (key == null) Unknown else Network
+    }
 }
 
 data class DeviceCheck(val supported: Boolean, val ramBytes: Long, val freeBytes: Long) {
@@ -41,7 +58,7 @@ class ModelManager @Inject constructor(@ApplicationContext private val context: 
     private val _enabled = MutableStateFlow(prefs.getBoolean(KEY_ENABLED, true))
 
     /** L'utente può tenere il modello ma non usarlo in automatico. */
-    val enabled: Flow<Boolean> = _enabled
+    val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
 
     /** Stato di ogni variante; [VariantStatus.active] = quella usata per il riconoscimento. */
     val variants: Flow<List<VariantStatus>> = combine(
@@ -51,7 +68,7 @@ class ModelManager @Inject constructor(@ApplicationContext private val context: 
             val active = activeVariant()
             VlmModel.variants.mapIndexed { i, v -> VariantStatus(v, stateOf(v, all[i].firstOrNull()), v == active) }
         }
-    }
+    }.flowOn(Dispatchers.IO) // controlla i file su disco
 
     private fun stateOf(v: VlmVariant, info: WorkInfo?): ModelState = when {
         isInstalled(context, v) -> ModelState.Installed
@@ -62,7 +79,7 @@ class ModelManager @Inject constructor(@ApplicationContext private val context: 
                 total = v.totalBytes,
                 waitingForNetwork = info.state != WorkInfo.State.RUNNING,
             )
-        info.state == WorkInfo.State.FAILED -> ModelState.Failed(info.outputData.getString(ModelDownloadWorker.KEY_ERROR))
+        info.state == WorkInfo.State.FAILED -> ModelState.Failed(DownloadError.fromKey(info.outputData.getString(ModelDownloadWorker.KEY_ERROR)))
         else -> ModelState.NotInstalled
     }
 
@@ -78,6 +95,7 @@ class ModelManager @Inject constructor(@ApplicationContext private val context: 
     }
 
     /** La variante in uso: quella scelta se installata, altrimenti la prima installata. */
+    /** Bloccante (controlla i file). */
     fun activeVariant(): VlmVariant? {
         val chosen = VlmModel.byId(prefs.getString(KEY_ACTIVE, null))
         if (chosen != null && isInstalled(context, chosen)) return chosen

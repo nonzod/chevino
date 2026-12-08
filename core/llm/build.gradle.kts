@@ -38,7 +38,8 @@ kotlin {
 }
 
 dependencies {
-    implementation(project(":core:recognition"))
+    api(project(":core:recognition"))
+    implementation(project(":core:common"))
     implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.exifinterface)
     implementation(libs.kotlinx.serialization.json)

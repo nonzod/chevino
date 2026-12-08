@@ -5,7 +5,10 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.util.Log
 import androidx.core.app.NotificationCompat
+import app.chevino.core.common.Hashing
+import app.chevino.core.common.runCatchingCancellable
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
@@ -18,15 +21,13 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
-import java.security.MessageDigest
 
 /** Scarica il modello file per file, riprendendo da dove si era fermato e verificando lo sha256. */
 class ModelDownloadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        val v = VlmModel.byId(inputData.getString(KEY_VARIANT)) ?: return@withContext Result.failure(workDataOf(KEY_ERROR to "variant"))
-        variant = v
-        runCatching { setForeground(foregroundInfo(0)) }
+        val v = VlmModel.byId(inputData.getString(KEY_VARIANT)) ?: return@withContext failure(DownloadError.Unknown)
+        runCatchingCancellable { setForeground(foregroundInfo(v, 0)) }
         val dir = ModelManager.dir(applicationContext, v)
         var done = v.files.filter { ModelManager.isVerified(applicationContext, v, it) }.sumOf { it.size }
         try {
@@ -36,9 +37,9 @@ class ModelDownloadWorker(context: Context, params: WorkerParameters) : Coroutin
                 val part = File(dir, f.name + ".part")
                 if (target.exists()) target.delete()
                 fetch(v, f, part, base = done)
-                if (sha256(part) != f.sha256) {
+                if (Hashing.sha256(part) != f.sha256) {
                     part.delete()
-                    return@withContext Result.failure(workDataOf(KEY_ERROR to "checksum"))
+                    return@withContext failure(DownloadError.Checksum)
                 }
                 if (!part.renameTo(target)) throw IOException("rename")
                 File(dir, f.name + ".ok").writeText(f.sha256)
@@ -47,11 +48,15 @@ class ModelDownloadWorker(context: Context, params: WorkerParameters) : Coroutin
             Result.success()
         } catch (e: IOException) {
             // Rete caduta: si riprova più tardi, il file parziale resta.
-            if (runAttemptCount < MAX_ATTEMPTS) Result.retry() else Result.failure(workDataOf(KEY_ERROR to (e.message ?: "network")))
+            Log.w(TAG, "scaricamento interrotto", e)
+            if (runAttemptCount < MAX_ATTEMPTS) Result.retry() else failure(DownloadError.Network)
+        } catch (e: SecurityException) {
+            Log.e(TAG, "scaricamento non permesso", e)
+            failure(DownloadError.Storage)
         }
     }
 
-    private var variant: VlmVariant = VlmModel.QWEN3_VL_2B
+    private fun failure(error: DownloadError) = Result.failure(workDataOf(KEY_ERROR to error.key))
 
     private suspend fun fetch(v: VlmVariant, f: ModelFile, part: File, base: Long) {
         var offset = part.takeIf(File::exists)?.length() ?: 0L
@@ -77,6 +82,15 @@ class ModelDownloadWorker(context: Context, params: WorkerParameters) : Coroutin
             }
             break
         }
+        try {
+            download(v, f, conn, part, offset, base)
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private suspend fun download(v: VlmVariant, f: ModelFile, conn: HttpURLConnection, part: File, start: Long, base: Long) {
+        var offset = start
         val code = conn.responseCode
         if (code == HttpURLConnection.HTTP_OK && offset > 0) { offset = 0 } // il server ignora il Range
         else if (code != HttpURLConnection.HTTP_PARTIAL && code != HttpURLConnection.HTTP_OK) throw IOException("HTTP $code")
@@ -92,32 +106,18 @@ class ModelDownloadWorker(context: Context, params: WorkerParameters) : Coroutin
                     if (n < 0) break
                     out.write(buf, 0, n)
                     written += n
-                    if (written - lastReport > 4 * 1024 * 1024) {
+                    if (written - lastReport > PROGRESS_STEP) {
                         lastReport = written
                         setProgress(workDataOf(KEY_BYTES to base + written))
-                        runCatching { setForeground(foregroundInfo(base + written)) }
+                        runCatchingCancellable { setForeground(foregroundInfo(v, base + written)) }
                     }
                 }
                 if (written != f.size) throw IOException("incomplete")
             }
         }
-        conn.disconnect()
     }
 
-    private fun sha256(file: File): String {
-        val md = MessageDigest.getInstance("SHA-256")
-        file.inputStream().use { input ->
-            val buf = ByteArray(1024 * 1024)
-            while (true) {
-                val n = input.read(buf)
-                if (n < 0) break
-                md.update(buf, 0, n)
-            }
-        }
-        return md.digest().joinToString("") { "%02x".format(it) }
-    }
-
-    private fun foregroundInfo(bytes: Long): ForegroundInfo {
+    private fun foregroundInfo(variant: VlmVariant, bytes: Long): ForegroundInfo {
         val nm = applicationContext.getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) == null) {
             nm.createNotificationChannel(
@@ -144,5 +144,7 @@ class ModelDownloadWorker(context: Context, params: WorkerParameters) : Coroutin
         private const val CHANNEL = "ai-model"
         private const val NOTIFICATION_ID = 7001
         private const val MAX_ATTEMPTS = 8
+        private const val PROGRESS_STEP = 4L * 1024 * 1024
+        private const val TAG = "ChevinoModel"
     }
 }
