@@ -1,19 +1,17 @@
 package app.chevino.core.data.sync
 
-import androidx.room.Room
-import androidx.test.core.app.ApplicationProvider
-import app.chevino.core.data.ChangeClock
 import app.chevino.core.data.db.CellarEntity
 import app.chevino.core.data.db.CellarMemberEntity
 import app.chevino.core.data.db.CellarMovementEntity
-import app.chevino.core.data.db.ChevinoDatabase
 import app.chevino.core.data.db.PhotoEntity
 import app.chevino.core.data.db.RackEntity
 import app.chevino.core.data.db.TastingEntity
 import app.chevino.core.data.db.UserEntity
 import app.chevino.core.data.db.VintageEntity
 import app.chevino.core.data.db.WineEntity
-import app.chevino.core.model.Identity
+import app.chevino.core.data.sync.wire.WineRecord
+import app.chevino.core.data.sync.wire.toRecord
+import app.chevino.core.data.testing.TestPhone
 import app.chevino.core.model.MovementReason
 import app.chevino.core.model.PhotoKind
 import app.chevino.core.model.WineColor
@@ -28,16 +26,15 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Un "telefono" finto: database in memoria, orologio e motore di merge. */
+/** Un "telefono" finto: database in memoria, orologio e motore di merge veri. */
 private class Phone(val userId: String, name: String) {
-    val db: ChevinoDatabase = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), ChevinoDatabase::class.java)
-        .allowMainThreadQueries().build()
-    val clock = ChangeClock { Identity(userId, "dev$userId", name) }
-    val merge = MergeEngine(db, db.syncDao(), clock)
-    val duplicates = Duplicates(db, db.syncDao(), clock)
-    val dao = db.syncDao()
+    private val phone = TestPhone(userId, name)
+    val db = phone.db
+    val merge = phone.merge
+    val duplicates = phone.duplicates
+    val dao = phone.dao
 
-    suspend fun now() = clock.next()
+    suspend fun now() = phone.now()
 
     suspend fun init(name: String) = dao.upsertUsers(listOf(UserEntity(userId, name, true, now())))
 
@@ -55,14 +52,18 @@ private class Phone(val userId: String, name: String) {
         dao.wines().sortedBy { it.id },
         dao.vintages().sortedBy { it.id },
         dao.tastings().sortedBy { it.id },
-        dao.photos().map { it.copy(embedding = null) }.sortedBy { it.id }.map { listOf(it.id, it.wineId, it.vintageId, it.sha256, it.updatedAt, it.deleted) },
+        dao.photos().sortedBy { it.id }.map { listOf(it.id, it.wineId, it.vintageId, it.sha256, it.updatedAt, it.deleted) },
     )
 
-    fun close() = db.close()
+    fun close() = phone.close()
 }
 
 @RunWith(RobolectricTestRunner::class)
 class SyncTest {
+    private companion object {
+        val SHA = "a".repeat(64)
+    }
+
     private val anna = Phone("aaaa", "Anna")
     private val bruno = Phone("bbbb", "Bruno")
 
@@ -236,7 +237,7 @@ class SyncTest {
         anna.init("Anna"); bruno.init("Bruno")
         val forged = SyncBundle(
             fromUserId = "bbbb", createdAt = 0,
-            cellars = listOf(CellarEntity("x", "Privata di Bruno", false, "bbbb", bruno.now())),
+            cellars = listOf(CellarEntity("x", "Privata di Bruno", false, "bbbb", bruno.now()).toRecord()),
         )
         anna.merge.apply(forged)
         assertTrue(anna.dao.cellars().isEmpty())
@@ -252,12 +253,12 @@ class SyncTest {
         bruno.vintage("vb16", "w-bruno", 2016)
         bruno.vintage("vb18", "w-bruno", 2018)
         bruno.tasting("tb", "vb16", 8)
-        bruno.dao.upsertPhotos(listOf(PhotoEntity("p1", "w-bruno", "vb16", PhotoKind.ETICHETTA, "sha", 1, 1, createdBy = "bbbb", updatedAt = bruno.now())))
+        bruno.dao.upsertPhotos(listOf(PhotoEntity("p1", "w-bruno", "vb16", PhotoKind.ETICHETTA, SHA, 1, 1, createdBy = "bbbb", updatedAt = bruno.now())))
         sync(anna, bruno)
 
         val pairs = anna.duplicates.find()
         assertEquals(1, pairs.size)
-        assertEquals("w-anna", pairs.single().keep.id) // id minore
+        assertEquals("w-anna", pairs.single().keep.id.value) // id minore
         anna.duplicates.merge(pairs.single())
         sync(anna, bruno)
 
@@ -270,6 +271,41 @@ class SyncTest {
         assertEquals("w-anna", bruno.dao.vintagesById(listOf("vb18")).single().wineId)
         assertEquals("va16", bruno.dao.photosById(listOf("p1")).single().vintageId)
         assertEquals(anna.snapshot(), bruno.snapshot())
+    }
+
+    @Test
+    fun `ciò che arriva per un doppione già unito passa al vino rimasto`() = runTest {
+        anna.init("Anna"); bruno.init("Bruno")
+        anna.wine("w-anna", "Bartolo Mascarello", "Barolo", "Barolo DOCG")
+        anna.vintage("va16", "w-anna", 2016)
+        bruno.wine("w-bruno", "Bartolo Mascarello", "Barolo", "Barolo DOCG")
+        bruno.vintage("vb16", "w-bruno", 2016)
+        sync(anna, bruno)
+        anna.duplicates.merge(anna.duplicates.find().single())
+
+        // Bruno, prima di ricevere l'unione, aggiunge una bevuta e un'annata al suo doppione.
+        bruno.tasting("tb", "vb16", 8)
+        bruno.vintage("vb20", "w-bruno", 2020)
+        sync(anna, bruno)
+
+        assertEquals("va16", anna.dao.tastingsById(listOf("tb")).single().vintageId)
+        assertEquals("w-anna", anna.dao.vintagesById(listOf("vb20")).single().wineId)
+        sync(anna, bruno)
+        assertEquals(anna.snapshot(), bruno.snapshot())
+    }
+
+    @Test
+    fun `i record non validi vengono scartati`() = runTest {
+        anna.init("Anna")
+        val forged = SyncBundle(
+            fromUserId = "bbbb", createdAt = 0,
+            tastings = listOf(TastingEntity("t1", "v1", "bbbb", 0, 99, updatedAt = "1").toRecord()),
+            racks = listOf(RackEntity("r1", "c1", "Enorme", 500, 2, createdBy = "bbbb", updatedAt = "1").toRecord()),
+            members = listOf(CellarMemberEntity("c1:aaaa", "c1", "bbbb", "1").toRecord()),
+        )
+        val stats = anna.merge.apply(forged)
+        assertEquals(3, stats.rejected)
+        assertTrue(anna.dao.tastings().isEmpty())
     }
 
     @Test
@@ -304,7 +340,7 @@ class LegacyBundleTest {
 
     @Test
     fun `formato 2 scrive la versione e rilegge colore e tipologia`() {
-        val wine = WineEntity("w1", "Bellavista", "", color = WineColor.ROSATO, style = WineStyle.SPUMANTE, createdBy = "u1", updatedAt = "1")
+        val wine = WineRecord("w1", "Bellavista", "", color = WineColor.ROSATO, style = WineStyle.SPUMANTE, createdBy = "u1", updatedAt = "1")
         val bundle = SyncBundle(fromUserId = "u1", createdAt = 0, wines = listOf(wine))
         val text = SyncBundle.json.encodeToString(SyncBundle.serializer(), bundle)
         assertTrue(text, text.contains("\"formatVersion\":2"))

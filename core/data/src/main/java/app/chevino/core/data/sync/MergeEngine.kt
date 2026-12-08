@@ -1,14 +1,19 @@
 package app.chevino.core.data.sync
 
+import android.util.Log
 import androidx.room.withTransaction
 import app.chevino.core.data.ChangeClock
-import app.chevino.core.data.db.CellarEntity
 import app.chevino.core.data.db.ChevinoDatabase
-import app.chevino.core.data.db.RackEntity
 import app.chevino.core.data.db.SyncDao
-import app.chevino.core.data.db.TastingEntity
-import app.chevino.core.data.db.UserEntity
+import app.chevino.core.data.sync.wire.CellarRecord
+import app.chevino.core.data.sync.wire.RackRecord
+import app.chevino.core.data.sync.wire.TastingRecord
+import app.chevino.core.data.sync.wire.UserRecord
+import app.chevino.core.data.sync.wire.WireRecord
+import app.chevino.core.data.sync.wire.toEntity
+import app.chevino.core.data.sync.wire.toRecord
 import app.chevino.core.model.Hlc
+import app.chevino.core.model.MergeStats
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -22,27 +27,30 @@ object MergeRules {
         localUpdatedAt == null || incomingUpdatedAt > localUpdatedAt
 
     /** Una bevuta non cambia mai autore: versioni con autore diverso vengono scartate. */
-    fun acceptTasting(local: TastingEntity?, incoming: TastingEntity): Boolean =
-        (local == null || local.authorId == incoming.authorId) && newer(local?.updatedAt, incoming.updatedAt)
+    fun acceptTasting(localAuthorId: String?, incoming: TastingRecord): Boolean =
+        localAuthorId == null || localAuthorId == incoming.authorId
 
     /** La propria riga utente la scrive solo questo telefono. */
-    fun acceptUser(local: UserEntity?, incoming: UserEntity, selfId: String): Boolean =
-        incoming.id != selfId && newer(local?.updatedAt, incoming.updatedAt)
+    fun acceptUser(incoming: UserRecord, selfId: String): Boolean = incoming.id != selfId
 
     /** Cantine personali altrui non entrano mai; le proprie sì (ripristino da backup). */
-    fun acceptCellar(local: CellarEntity?, incoming: CellarEntity, selfId: String): Boolean =
-        (incoming.shared || incoming.createdBy == selfId) && newer(local?.updatedAt, incoming.updatedAt)
+    fun acceptCellar(incoming: CellarRecord, selfId: String): Boolean = incoming.shared || incoming.createdBy == selfId
 
     /** Un portabottiglie non cambia mai cantina: versioni con cantina diversa vengono scartate. */
-    fun acceptRack(local: RackEntity?, incoming: RackEntity): Boolean =
-        (local == null || local.cellarId == incoming.cellarId) && newer(local?.updatedAt, incoming.updatedAt)
+    fun acceptRack(localCellarId: String?, incoming: RackRecord): Boolean =
+        localCellarId == null || localCellarId == incoming.cellarId
 }
 
+/**
+ * Esporta i dati per un amico (o per un backup) e applica quelli ricevuti, con le regole di [MergeRules].
+ * Lavora sul formato del sync ([SyncBundle]), indipendente dallo schema del database.
+ */
 @Singleton
 class MergeEngine @Inject constructor(
     private val db: ChevinoDatabase,
     private val dao: SyncDao,
     private val clock: ChangeClock,
+    private val repair: MergedWineRepair,
 ) {
     /**
      * Esporta i dati. [peerUserId] = l'amico a cui vanno: delle cantine riceve solo quelle condivise
@@ -64,112 +72,107 @@ class MergeEngine @Inject constructor(
             SyncBundle(
                 fromUserId = self,
                 createdAt = System.currentTimeMillis(),
-                users = dao.users().map { it.copy(lastSyncAt = null) },
-                wines = dao.wines(),
-                vintages = dao.vintages(),
-                photos = dao.photos().map { it.copy(embedding = null) },
-                tastings = dao.tastings(),
-                descriptors = dao.customDescriptors(),
-                cellars = cellars,
-                members = members.filter { it.cellarId in cellarIds },
-                movements = dao.movements().filter { it.cellarId in activeFor },
-                racks = dao.racks().filter { it.cellarId in activeFor },
+                users = dao.users().map { it.toRecord() },
+                wines = dao.wines().map { it.toRecord() },
+                vintages = dao.vintages().map { it.toRecord() },
+                photos = dao.photos().map { it.toRecord() },
+                tastings = dao.tastings().map { it.toRecord() },
+                descriptors = dao.customDescriptors().map { it.toRecord() },
+                cellars = cellars.map { it.toRecord() },
+                members = members.filter { it.cellarId in cellarIds }.map { it.toRecord() },
+                movements = dao.movements().filter { it.cellarId in activeFor }.map { it.toRecord() },
+                racks = dao.racks().filter { it.cellarId in activeFor }.map { it.toRecord() },
             )
         }
     }
 
-    /** Applica un pacchetto ricevuto. Idempotente: applicarlo due volte non cambia nulla. */
-    suspend fun apply(bundle: SyncBundle): MergeStats {
-        val self = clock.selfId()
+    /**
+     * Applica un pacchetto ricevuto, in una transazione. Idempotente: applicarlo due volte non cambia
+     * nulla. I record non validi vengono scartati ([MergeStats.rejected]). [selfId]: l'utente per cui
+     * si applicano le regole (diverso da quello attuale solo quando un ripristino adotta un'identità).
+     */
+    suspend fun apply(bundle: SyncBundle, selfId: String? = null): MergeStats =
+        db.withTransaction { applyInTransaction(bundle, selfId ?: clock.selfId()) }
+
+    /** Come [apply], da usare dentro una transazione già aperta. */
+    suspend fun applyInTransaction(input: SyncBundle, self: String): MergeStats {
+        val (bundle, rejected) = BundleValidator.clean(input)
+        if (rejected > 0) Log.w(TAG, "scartati $rejected record non validi")
         // L'orologio locale deve superare tutto ciò che ha visto, così le prossime modifiche vincono.
-        bundle.maxHlc()?.let { runCatching { clock.receive(Hlc.decode(it)) } }
+        bundle.allRecords.mapNotNull { Hlc.decodeOrNull(it.updatedAt) }.maxOrNull()?.let { clock.receive(it) }
 
-        return db.withTransaction {
-            val users = bundle.users.filterNewer(chunked(bundle.users.ids(), dao::usersById).byId()) { l, i ->
-                MergeRules.acceptUser(l, i, self)
-            }.map { it.copy(isSelf = false, lastSyncAt = null) }
-            dao.upsertUsers(preserveLastSync(users))
+        val localUsers = chunked(bundle.users.ids(), dao::usersById).associateBy { it.id }
+        val users = bundle.users.filter { MergeRules.acceptUser(it, self) && newer(localUsers[it.id]?.updatedAt, it) }
+        dao.upsertUsers(users.map { it.toEntity(lastSyncAt = localUsers[it.id]?.lastSyncAt) })
 
-            val wines = bundle.wines.filterNewer(chunked(bundle.wines.ids(), dao::winesById).byId()) { l, i -> MergeRules.newer(l?.updatedAt, i.updatedAt) }
-            dao.upsertWines(wines)
+        val wines = bundle.wines.newerThan(chunked(bundle.wines.ids(), dao::winesById).associate { it.id to it.updatedAt })
+        dao.upsertWines(wines.map { it.toEntity() })
 
-            val vintages = bundle.vintages.filterNewer(chunked(bundle.vintages.ids(), dao::vintagesById).byId()) { l, i -> MergeRules.newer(l?.updatedAt, i.updatedAt) }
-            dao.upsertVintages(vintages)
+        val vintages = bundle.vintages.newerThan(chunked(bundle.vintages.ids(), dao::vintagesById).associate { it.id to it.updatedAt })
+        dao.upsertVintages(vintages.map { it.toEntity() })
 
-            val photos = bundle.photos.filterNewer(chunked(bundle.photos.ids(), dao::photosById).byId()) { l, i -> MergeRules.newer(l?.updatedAt, i.updatedAt) }
-            val keptEmbeddings = chunked(photos.map { it.id }, dao::embeddings).associate { it.id to it.embedding }
-            dao.upsertPhotos(photos.map { it.copy(embedding = keptEmbeddings[it.id]) })
+        val photos = bundle.photos.newerThan(chunked(bundle.photos.ids(), dao::photosById).associate { it.id to it.updatedAt })
+        val keptEmbeddings = chunked(photos.map { it.id }, dao::embeddings).associate { it.id to it.embedding }
+        dao.upsertPhotos(photos.map { it.toEntity(embedding = keptEmbeddings[it.id]) })
 
-            val tastings = bundle.tastings.filterNewer(chunked(bundle.tastings.ids(), dao::tastingsById).byId()) { l, i -> MergeRules.acceptTasting(l, i) }
-            dao.upsertTastings(tastings)
-
-            val descriptors = bundle.descriptors.filter { !it.predefined }
-                .filterNewer(chunked(bundle.descriptors.ids(), dao::descriptorsById).byId()) { l, i -> MergeRules.newer(l?.updatedAt, i.updatedAt) }
-            dao.upsertDescriptors(descriptors)
-
-            val cellars = bundle.cellars.filterNewer(chunked(bundle.cellars.ids(), dao::cellarsById).byId()) { l, i -> MergeRules.acceptCellar(l, i, self) }
-            dao.upsertCellars(cellars)
-
-            // Membri e movimenti solo per cantine che esistono qui (accettate ora o già presenti).
-            val knownCellars = chunked(
-                (bundle.members.map { it.cellarId } + bundle.movements.map { it.cellarId } + bundle.racks.map { it.cellarId }).distinct(),
-                dao::cellarsById,
-            )
-                .map { it.id }.toSet()
-            val members = bundle.members.filter { it.cellarId in knownCellars }
-                .filterNewer(chunked(bundle.members.ids(), dao::membersById).byId()) { l, i -> MergeRules.newer(l?.updatedAt, i.updatedAt) }
-            dao.upsertMembers(members)
-
-            val movements = bundle.movements.filter { it.cellarId in knownCellars }
-                .filterNewer(chunked(bundle.movements.ids(), dao::movementsById).byId()) { l, i -> MergeRules.newer(l?.updatedAt, i.updatedAt) }
-            dao.upsertMovements(movements)
-
-            val racks = bundle.racks.filter { it.cellarId in knownCellars }
-                .filterNewer(chunked(bundle.racks.ids(), dao::racksById).byId()) { l, i -> MergeRules.acceptRack(l, i) }
-            dao.upsertRacks(racks)
-
-            MergeStats(
-                wines = wines.size, vintages = vintages.size, tastings = tastings.size, photos = photos.size,
-                cellars = cellars.size, movements = movements.size, racks = racks.size,
-                other = users.size + descriptors.size + members.size,
-            )
+        val localTastings = chunked(bundle.tastings.ids(), dao::tastingsById).associateBy { it.id }
+        val tastings = bundle.tastings.filter {
+            val local = localTastings[it.id]
+            MergeRules.acceptTasting(local?.authorId, it) && newer(local?.updatedAt, it)
         }
+        dao.upsertTastings(tastings.map { it.toEntity() })
+
+        val descriptors = bundle.descriptors.filter { !it.predefined }
+            .newerThan(chunked(bundle.descriptors.ids(), dao::descriptorsById).associate { it.id to it.updatedAt })
+        dao.upsertDescriptors(descriptors.map { it.toEntity() })
+
+        val cellars = bundle.cellars.filter { MergeRules.acceptCellar(it, self) }
+            .newerThan(chunked(bundle.cellars.ids(), dao::cellarsById).associate { it.id to it.updatedAt })
+        dao.upsertCellars(cellars.map { it.toEntity() })
+
+        // Membri, movimenti e portabottiglie solo per cantine che esistono qui (accettate ora o già presenti).
+        val knownCellars = chunked(
+            (bundle.members.map { it.cellarId } + bundle.movements.map { it.cellarId } + bundle.racks.map { it.cellarId }).distinct(),
+            dao::cellarsById,
+        ).map { it.id }.toSet()
+
+        val members = bundle.members.filter { it.cellarId in knownCellars }
+            .newerThan(chunked(bundle.members.ids(), dao::membersById).associate { it.id to it.updatedAt })
+        dao.upsertMembers(members.map { it.toEntity() })
+
+        val movements = bundle.movements.filter { it.cellarId in knownCellars }
+            .newerThan(chunked(bundle.movements.ids(), dao::movementsById).associate { it.id to it.updatedAt })
+        dao.upsertMovements(movements.map { it.toEntity() })
+
+        val localRacks = chunked(bundle.racks.ids(), dao::racksById).associateBy { it.id }
+        val racks = bundle.racks.filter {
+            val local = localRacks[it.id]
+            it.cellarId in knownCellars && MergeRules.acceptRack(local?.cellarId, it) && newer(local?.updatedAt, it)
+        }
+        dao.upsertRacks(racks.map { it.toEntity() })
+
+        // Quello che l'amico aveva aggiunto a vini che qui risultano uniti ad altri.
+        repair.run()
+
+        return MergeStats(
+            wines = wines.size, vintages = vintages.size, tastings = tastings.size, photos = photos.size,
+            cellars = cellars.size, movements = movements.size, racks = racks.size,
+            other = users.size + descriptors.size + members.size, rejected = rejected,
+        )
     }
 
-    private suspend fun preserveLastSync(users: List<UserEntity>): List<UserEntity> {
-        val local = chunked(users.map { it.id }, dao::usersById).associate { it.id to it.lastSyncAt }
-        return users.map { it.copy(lastSyncAt = local[it.id]) }
+    private companion object {
+        const val TAG = "ChevinoMerge"
     }
-
-    private fun SyncBundle.maxHlc(): String? = sequenceOf(
-        users.map { it.updatedAt }, wines.map { it.updatedAt }, vintages.map { it.updatedAt },
-        photos.map { it.updatedAt }, tastings.map { it.updatedAt }, descriptors.map { it.updatedAt },
-        cellars.map { it.updatedAt }, members.map { it.updatedAt }, movements.map { it.updatedAt },
-        racks.map { it.updatedAt },
-    ).flatten().filter { it.count { c -> c == '-' } >= 2 }.maxOrNull()
 }
 
+private fun newer(localUpdatedAt: String?, incoming: WireRecord) = MergeRules.newer(localUpdatedAt, incoming.updatedAt)
 
-private inline fun <T> List<T>.filterNewer(local: Map<String, T>, accept: (T?, T) -> Boolean): List<T> where T : Any =
-    filter { accept(local[idOf(it)], it) }
+private fun <R : WireRecord> List<R>.newerThan(localUpdatedAt: Map<String, String>): List<R> =
+    filter { newer(localUpdatedAt[it.id], it) }
+
+private fun List<WireRecord>.ids(): List<String> = map { it.id }.distinct()
 
 /** SQLite accetta al massimo 999 parametri: le query IN si fanno a blocchi. */
 private suspend fun <T> chunked(ids: List<String>, fetch: suspend (List<String>) -> List<T>): List<T> =
     ids.chunked(500).flatMap { fetch(it) }
-
-private fun <T : Any> List<T>.ids(): List<String> = map(::idOf).distinct()
-private fun <T : Any> List<T>.byId(): Map<String, T> = associateBy(::idOf)
-
-private fun idOf(item: Any): String = when (item) {
-    is UserEntity -> item.id
-    is app.chevino.core.data.db.WineEntity -> item.id
-    is app.chevino.core.data.db.VintageEntity -> item.id
-    is app.chevino.core.data.db.PhotoEntity -> item.id
-    is TastingEntity -> item.id
-    is app.chevino.core.data.db.DescriptorEntity -> item.id
-    is CellarEntity -> item.id
-    is app.chevino.core.data.db.CellarMemberEntity -> item.id
-    is app.chevino.core.data.db.CellarMovementEntity -> item.id
-    is app.chevino.core.data.db.RackEntity -> item.id
-    else -> error("Tipo non sincronizzabile: ${item::class}")
-}

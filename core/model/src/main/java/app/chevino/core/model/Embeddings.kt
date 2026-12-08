@@ -1,14 +1,9 @@
-package app.chevino.core.data.search
+package app.chevino.core.model
 
-import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/** Calcola l'impronta visiva di una foto salvata (implementata con il modello di core:recognition). */
-fun interface PhotoEmbedder {
-    fun embed(file: File): FloatArray?
-}
-
+/** Impronte visive (vettori normalizzati) e loro codifica compatta per il database. */
 object Embeddings {
     fun toBytes(v: FloatArray): ByteArray =
         ByteBuffer.allocate(v.size * 4).order(ByteOrder.LITTLE_ENDIAN).apply { asFloatBuffer().put(v) }.array()

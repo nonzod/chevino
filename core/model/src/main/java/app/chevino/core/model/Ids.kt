@@ -21,3 +21,29 @@ object Ids {
 
     fun isValid(id: String): Boolean = id.length == 32 && id.all { it in '0'..'9' || it in 'a'..'f' }
 }
+
+/*
+ * Identificativi tipizzati: a costo zero in esecuzione (value class), impediscono di passare l'id di
+ * un'annata dove serve quello di una cantina. Il formato resta la stringa salvata nel database e
+ * scambiata nel sync: nessuna validazione qui, i dati in arrivo si controllano al confine (merge).
+ */
+
+@JvmInline value class UserId(val value: String) { override fun toString() = value }
+@JvmInline value class WineId(val value: String) { override fun toString() = value }
+@JvmInline value class VintageId(val value: String) { override fun toString() = value }
+@JvmInline value class PhotoId(val value: String) { override fun toString() = value }
+@JvmInline value class TastingId(val value: String) { override fun toString() = value }
+@JvmInline value class DescriptorId(val value: String) { override fun toString() = value }
+@JvmInline value class CellarId(val value: String) { override fun toString() = value }
+@JvmInline value class RackId(val value: String) { override fun toString() = value }
+
+/** Hash SHA-256 (64 caratteri esadecimali) del file di una foto: nome su disco e chiave del sync. */
+@JvmInline
+value class PhotoHash(val hex: String) {
+    override fun toString() = hex
+
+    companion object {
+        private val FORMAT = Regex("[0-9a-f]{64}")
+        fun isValid(hex: String): Boolean = FORMAT.matches(hex)
+    }
+}

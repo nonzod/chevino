@@ -17,8 +17,6 @@ data class StockRow(
     val coverSha: String?,
 )
 
-data class CellarStock(val cellarId: String, val quantity: Int)
-
 data class VintageCellarStock(val vintageId: String, val cellarId: String, val quantity: Int)
 
 /**
@@ -56,12 +54,14 @@ private const val SLOT_GROUP = " GROUP BY m.cellarId, m.vintageId, m.rackId, m.s
 private const val VISIBLE = """(c.shared = 0 OR EXISTS (SELECT 1 FROM cellar_members cm
     WHERE cm.cellarId = c.id AND cm.userId = :selfId AND cm.deleted = 0))"""
 
+private const val VISIBLE_CELLARS = "SELECT * FROM cellars c WHERE c.deleted = 0 AND $VISIBLE ORDER BY c.shared, c.name COLLATE NOCASE"
+
 @Dao
 interface CellarDao {
-    @Query("SELECT * FROM cellars c WHERE c.deleted = 0 AND $VISIBLE ORDER BY c.shared, c.name COLLATE NOCASE")
+    @Query(VISIBLE_CELLARS)
     fun observeCellars(selfId: String): Flow<List<CellarEntity>>
 
-    @Query("SELECT * FROM cellars c WHERE c.deleted = 0 AND $VISIBLE ORDER BY c.shared, c.name COLLATE NOCASE")
+    @Query(VISIBLE_CELLARS)
     suspend fun cellars(selfId: String): List<CellarEntity>
 
     @Query("SELECT * FROM cellars WHERE id = :id") suspend fun get(id: String): CellarEntity?

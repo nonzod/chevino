@@ -3,63 +3,65 @@ package app.chevino.core.data.repo
 import app.chevino.core.data.ChangeClock
 import app.chevino.core.data.db.TastingDao
 import app.chevino.core.data.db.TastingEntity
-import app.chevino.core.data.db.TastingWithContext
+import app.chevino.core.data.db.toDomain
+import app.chevino.core.domain.TastingRepository
 import app.chevino.core.model.Ids
-import app.chevino.core.model.Rating
+import app.chevino.core.model.Outcome
+import app.chevino.core.model.Tasting
+import app.chevino.core.model.TastingDraft
+import app.chevino.core.model.TastingEntry
+import app.chevino.core.model.TastingError
+import app.chevino.core.model.TastingId
+import app.chevino.core.model.WineId
+import app.chevino.core.model.asFailure
+import app.chevino.core.model.asSuccess
 import kotlinx.coroutines.flow.Flow
-import java.time.LocalDate
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
-data class TastingDraft(
-    val vintageId: String,
-    val date: LocalDate = LocalDate.now(),
-    val rating: Rating = Rating(6),
-    val review: String = "",
-    val place: String = "",
-    val descriptorIds: Set<String> = emptySet(),
-)
-
-class NotAuthorException : IllegalStateException("Solo l'autore può modificare questa bevuta")
-
 @Singleton
-class TastingRepository @Inject constructor(
+class TastingRepositoryImpl @Inject constructor(
     private val dao: TastingDao,
     private val clock: ChangeClock,
-    private val cellars: CellarRepository,
-) {
-    fun observeForWine(wineId: String): Flow<List<TastingWithContext>> = dao.observeForWine(wineId)
+) : TastingRepository {
+    override fun observeForWine(wineId: WineId): Flow<List<TastingEntry>> =
+        dao.observeForWine(wineId.value).map { list -> list.map { it.toDomain() } }
 
-    suspend fun get(id: String): TastingEntity? = dao.get(id)
+    override suspend fun get(id: TastingId): Tasting? = dao.get(id.value)?.takeIf { !it.deleted }?.toDomain()
 
-    suspend fun canEdit(tasting: TastingEntity): Boolean = tasting.authorId == clock.selfId()
+    override suspend fun isMine(tasting: Tasting): Boolean = tasting.authorId.value == clock.selfId()
 
-    /** Crea (id null) o modifica una bevuta. Le bevute di altri autori non sono modificabili. */
-    suspend fun save(id: String?, draft: TastingDraft): String {
+    override fun newId(): TastingId = TastingId(Ids.newId())
+
+    /**
+     * Salvare due volte con lo stesso [newId] aggiorna la stessa bevuta invece di crearne due:
+     * un nuovo tentativo dopo un errore non produce doppioni.
+     */
+    override suspend fun save(id: TastingId?, draft: TastingDraft, newId: TastingId?): Outcome<TastingError, TastingId> {
         val self = clock.selfId()
-        val now = clock.next()
-        val existing = id?.let { dao.get(it) }
-        if (existing != null && existing.authorId != self) throw NotAuthorException()
+        val targetId = (id ?: newId)?.value
+        val existing = targetId?.let { dao.get(it) }
+        if (existing != null && existing.authorId != self) return TastingError.NotAuthor.asFailure()
         val t = TastingEntity(
-            id = existing?.id ?: Ids.newId(),
-            vintageId = draft.vintageId,
+            id = targetId ?: Ids.newId(),
+            vintageId = draft.vintageId.value,
             authorId = self,
             date = draft.date.toEpochDay(),
             ratingHalves = draft.rating.halves,
             review = draft.review.trim(),
             place = draft.place.trim(),
-            descriptorIds = draft.descriptorIds.sorted(),
-            updatedAt = now,
+            descriptorIds = draft.descriptorIds.map { it.value }.sorted(),
+            updatedAt = clock.next(),
         )
         dao.upsert(t)
-        return t.id
+        return TastingId(t.id).asSuccess()
     }
 
-    suspend fun delete(id: String) {
-        val t = dao.get(id) ?: return
-        if (t.authorId != clock.selfId()) throw NotAuthorException()
-        // La bottiglia eventualmente tolta per questa bevuta torna in cantina.
-        cellars.setTastingBottle(t.id, t.vintageId, null, LocalDate.ofEpochDay(t.date))
+    override suspend fun delete(id: TastingId): Outcome<TastingError, Tasting> {
+        val t = dao.get(id.value)?.takeIf { !it.deleted } ?: return TastingError.NotFound.asFailure()
+        if (t.authorId != clock.selfId()) return TastingError.NotAuthor.asFailure()
         dao.upsert(t.copy(deleted = true, updatedAt = clock.next()))
+        return t.toDomain().asSuccess()
     }
 }

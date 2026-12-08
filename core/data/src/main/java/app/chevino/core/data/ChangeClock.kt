@@ -1,6 +1,6 @@
 package app.chevino.core.data
 
-import app.chevino.core.data.identity.IdentityRepository
+import app.chevino.core.domain.IdentityRepository
 import app.chevino.core.model.Hlc
 import app.chevino.core.model.Identity
 import app.chevino.core.model.HlcClock
@@ -16,10 +16,8 @@ class ChangeClock(private val currentIdentity: suspend () -> Identity?) {
 
     suspend fun next(): String = clock().now().encode()
 
-    /** Allinea l'orologio a un timestamp ricevuto da un altro telefono. */
-    suspend fun receive(remote: Hlc) {
-        clock().receive(remote)
-    }
+    /** Allinea l'orologio a un timestamp ricevuto da un altro telefono (ignorato se troppo nel futuro). */
+    suspend fun receive(remote: Hlc): Boolean = clock().receive(remote)
 
     /** userId dell'utente di questo telefono. Disponibile solo dopo l'onboarding. */
     suspend fun selfId(): String = checkNotNull(currentIdentity()) { "Onboarding non completato" }.userId

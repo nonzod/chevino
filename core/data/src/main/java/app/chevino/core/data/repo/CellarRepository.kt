@@ -7,200 +7,222 @@ import app.chevino.core.data.db.CellarEntity
 import app.chevino.core.data.db.CellarMemberEntity
 import app.chevino.core.data.db.CellarMovementEntity
 import app.chevino.core.data.db.ChevinoDatabase
-import app.chevino.core.data.db.MemberWithName
 import app.chevino.core.data.db.RackEntity
-import app.chevino.core.data.db.StockRow
-import app.chevino.core.data.db.VintageCellarStock
+import app.chevino.core.data.db.toDomain
+import app.chevino.core.domain.CellarRepository
+import app.chevino.core.domain.IdentityRepository
+import app.chevino.core.model.Bottles
+import app.chevino.core.model.Cellar
+import app.chevino.core.model.CellarError
+import app.chevino.core.model.CellarId
+import app.chevino.core.model.CellarLayout
+import app.chevino.core.model.CellarMember
 import app.chevino.core.model.Ids
 import app.chevino.core.model.MovementReason
+import app.chevino.core.model.Outcome
+import app.chevino.core.model.Price
+import app.chevino.core.model.Rack
+import app.chevino.core.model.RackId
+import app.chevino.core.model.Slot
+import app.chevino.core.model.StockItem
+import app.chevino.core.model.TastingBottle
+import app.chevino.core.model.TastingId
+import app.chevino.core.model.TextNorm
+import app.chevino.core.model.UserId
+import app.chevino.core.model.VintageId
+import app.chevino.core.model.VintageStock
+import app.chevino.core.model.WineId
+import app.chevino.core.model.asFailure
+import app.chevino.core.model.asSuccess
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
 
-class NotEnoughBottlesException : IllegalStateException("Nessuna bottiglia da togliere in questa cantina")
+/** Annulla la transazione in corso con un errore di dominio. */
+private class CellarAbort(val error: CellarError) : Exception(null, null, false, false)
 
-/** La casella scelta non esiste o è già occupata (magari da un altro telefono, dopo un sync). */
-class SlotTakenException : IllegalStateException("Casella occupata o inesistente")
-
-/** Il portabottiglie non può diventare più piccolo delle bottiglie che contiene. */
-class RackTooSmallException : IllegalStateException("Ci sono bottiglie fuori dalle nuove dimensioni")
-
+@OptIn(ExperimentalCoroutinesApi::class)
 @Singleton
-class CellarRepository @Inject constructor(
+class CellarRepositoryImpl @Inject constructor(
     private val db: ChevinoDatabase,
     private val dao: CellarDao,
     private val clock: ChangeClock,
-) {
-    fun observeCellars(): Flow<List<CellarEntity>> = flow { emitAll(dao.observeCellars(clock.selfId())) }
-    fun observeStock(): Flow<List<StockRow>> = flow { emitAll(dao.observeStock(clock.selfId())) }
-    fun observeStockForWine(wineId: String): Flow<List<VintageCellarStock>> =
-        flow { emitAll(dao.observeStockForWine(wineId, clock.selfId())) }
-    fun observeAllMembers(): Flow<List<MemberWithName>> = dao.observeAllMembers()
-    fun observeRacks(): Flow<List<RackEntity>> = flow { emitAll(dao.observeRacks(clock.selfId())) }
+    private val identity: IdentityRepository,
+) : CellarRepository {
 
-    /** Disposizione delle bottiglie nei portabottiglie, per cantina. */
-    fun observeLayouts(): Flow<Map<String, CellarLayout>> = flow {
-        val self = clock.selfId()
-        emitAll(combine(dao.observeRacks(self), dao.observeSlotStock(self)) { racks, rows -> CellarLayout.all(racks, rows) })
+    /** Flusso che dipende dall'utente: si riaggancia quando l'identità cambia (es. dopo un ripristino). */
+    private fun <T> forSelf(query: (String) -> Flow<T>): Flow<T> =
+        identity.identity.map { it?.userId.orEmpty() }.distinctUntilChanged().flatMapLatest(query)
+
+    override fun observeCellars(): Flow<List<Cellar>> =
+        forSelf(dao::observeCellars).map { list -> list.map { it.toDomain() } }
+
+    override fun observeStock(): Flow<List<StockItem>> =
+        forSelf(dao::observeStock).map { list -> list.map { it.toDomain() } }
+
+    override fun observeStockForWine(wineId: WineId): Flow<List<VintageStock>> =
+        forSelf { dao.observeStockForWine(wineId.value, it) }.map { list -> list.map { it.toDomain() } }
+
+    override fun observeMembers(): Flow<List<CellarMember>> =
+        dao.observeAllMembers().map { list -> list.map { it.toDomain() } }
+
+    override fun observeLayouts(): Flow<Map<CellarId, CellarLayout>> = forSelf { self ->
+        combine(dao.observeRacks(self), dao.observeSlotStock(self)) { racks, rows ->
+            CellarLayout.all(racks.map { it.toDomain() }, rows.map { it.toDomain() })
+        }
     }
 
-    suspend fun layout(cellarId: String): CellarLayout = CellarLayout(cellarId, dao.racksFor(cellarId), dao.slotStock(cellarId))
+    private suspend fun layout(cellarId: String): CellarLayout = CellarLayout(
+        CellarId(cellarId), dao.racksFor(cellarId).map { it.toDomain() }, dao.slotStock(cellarId).map { it.toDomain() },
+    )
 
-    /** Crea la cantina personale al primo avvio, se l'utente non ne ha nessuna. */
-    suspend fun ensureDefaultCellar(defaultName: String) {
-        if (dao.cellars(clock.selfId()).any { !it.shared }) return
-        createCellar(defaultName, shared = false)
+    override suspend fun ensureDefaultCellar(defaultName: String) {
+        db.withTransaction {
+            if (dao.cellars(clock.selfId()).none { !it.shared }) createCellar(defaultName, shared = false)
+        }
     }
 
-    suspend fun createCellar(name: String, shared: Boolean): String {
-        val clean = name.trim().take(MAX_NAME)
-        require(clean.isNotEmpty())
+    override suspend fun createCellar(name: String, shared: Boolean): Outcome<CellarError, CellarId> {
+        val clean = cleanName(name) ?: return CellarError.InvalidName.asFailure()
         val self = clock.selfId()
         val id = Ids.newId()
         db.withTransaction {
             dao.upsert(CellarEntity(id, clean, shared, self, clock.next()))
             dao.upsertMember(CellarMemberEntity(CellarMemberEntity.idFor(id, self), id, self, clock.next()))
         }
-        return id
+        return CellarId(id).asSuccess()
     }
 
-    suspend fun rename(id: String, name: String) {
-        val clean = name.trim().take(MAX_NAME)
-        require(clean.isNotEmpty())
-        val c = dao.get(id) ?: return
-        dao.upsert(c.copy(name = clean, updatedAt = clock.next()))
+    override suspend fun rename(id: CellarId, name: String): Outcome<CellarError, Unit> {
+        val clean = cleanName(name) ?: return CellarError.InvalidName.asFailure()
+        val c = dao.get(id.value) ?: return CellarError.NotFound.asFailure()
+        if (c.name != clean) dao.upsert(c.copy(name = clean, updatedAt = clock.next()))
+        return Outcome.success()
     }
 
-    suspend fun delete(id: String) {
-        val c = dao.get(id) ?: return
+    override suspend fun delete(id: CellarId) {
+        val c = dao.get(id.value) ?: return
         dao.upsert(c.copy(deleted = true, updatedAt = clock.next()))
     }
 
-    suspend fun setMember(cellarId: String, userId: String, member: Boolean) {
-        val id = CellarMemberEntity.idFor(cellarId, userId)
+    override suspend fun setMember(cellarId: CellarId, userId: UserId, member: Boolean) {
+        val id = CellarMemberEntity.idFor(cellarId.value, userId.value)
         val existing = dao.getMember(id)
         if (existing != null && existing.deleted == !member) return
-        dao.upsertMember(CellarMemberEntity(id, cellarId, userId, clock.next(), deleted = !member))
+        dao.upsertMember(CellarMemberEntity(id, cellarId.value, userId.value, clock.next(), deleted = !member))
     }
 
-    suspend fun movementForTasting(tastingId: String): CellarMovementEntity? = dao.movementForTasting(tastingId)
+    override suspend fun tastingBottle(tastingId: TastingId): TastingBottle? =
+        dao.movementForTasting(tastingId.value)?.let { TastingBottle(CellarId(it.cellarId), VintageId(it.vintageId)) }
 
-    /**
-     * Allinea il movimento "bottiglia bevuta" di una bevuta: [cellarId] null = nessuna bottiglia tolta.
-     * Se la cantina cambia, il vecchio movimento viene annullato e ne nasce uno nuovo.
-     */
-    suspend fun setTastingBottle(tastingId: String, vintageId: String, cellarId: String?, date: LocalDate) {
-        db.withTransaction {
-            val current = dao.movementForTasting(tastingId)
-            if (current != null && current.cellarId == cellarId && current.vintageId == vintageId) {
-                if (current.date != date.toEpochDay()) {
-                    dao.upsertMovement(current.copy(date = date.toEpochDay(), updatedAt = clock.next()))
-                }
-                return@withTransaction
+    override suspend fun setTastingBottle(
+        tastingId: TastingId,
+        vintageId: VintageId,
+        cellarId: CellarId?,
+        date: LocalDate,
+    ): Outcome<CellarError, Unit> = atomic {
+        val current = dao.movementForTasting(tastingId.value)
+        if (current != null && current.cellarId == cellarId?.value && current.vintageId == vintageId.value) {
+            if (current.date != date.toEpochDay()) {
+                dao.upsertMovement(current.copy(date = date.toEpochDay(), updatedAt = clock.next()))
             }
-            current?.let { dao.upsertMovement(it.copy(deleted = true, updatedAt = clock.next())) }
-            if (cellarId != null) removeOne(cellarId, vintageId, MovementReason.BEVUTA, date, tastingId = tastingId)
+            return@atomic
         }
+        current?.let { dao.upsertMovement(it.copy(deleted = true, updatedAt = clock.next())) }
+        if (cellarId != null) takeOne(cellarId.value, vintageId.value, MovementReason.BEVUTA, date, tastingId = tastingId.value)
     }
 
     // --- Portabottiglie ---
 
-    suspend fun createRack(cellarId: String, name: String, rows: Int, cols: Int): String {
-        val clean = name.trim().take(MAX_NAME)
-        require(clean.isNotEmpty() && rows in 1..MAX_RACK_SIDE && cols in 1..MAX_RACK_SIDE)
+    override suspend fun createRack(cellarId: CellarId, name: String, rows: Int, cols: Int): Outcome<CellarError, RackId> {
+        val clean = cleanName(name) ?: return CellarError.InvalidName.asFailure()
+        if (rows !in Rack.SIDES || cols !in Rack.SIDES) return CellarError.InvalidSize.asFailure()
         val id = Ids.newId()
         db.withTransaction {
-            val position = (dao.racksFor(cellarId).maxOfOrNull { it.position } ?: -1) + 1
-            dao.upsertRack(RackEntity(id, cellarId, clean, rows, cols, position, clock.selfId(), clock.next()))
+            val position = (dao.racksFor(cellarId.value).maxOfOrNull { it.position } ?: -1) + 1
+            dao.upsertRack(RackEntity(id, cellarId.value, clean, rows, cols, position, clock.selfId(), clock.next()))
         }
-        return id
+        return RackId(id).asSuccess()
     }
 
-    /** Rinomina e ridimensiona. Non si può restringere oltre le bottiglie collocate: [RackTooSmallException]. */
-    suspend fun updateRack(id: String, name: String, rows: Int, cols: Int) {
-        val clean = name.trim().take(MAX_NAME)
-        require(clean.isNotEmpty() && rows in 1..MAX_RACK_SIDE && cols in 1..MAX_RACK_SIDE)
-        db.withTransaction {
-            val r = dao.getRack(id) ?: return@withTransaction
+    override suspend fun updateRack(id: RackId, name: String, rows: Int, cols: Int): Outcome<CellarError, Unit> {
+        val clean = cleanName(name) ?: return CellarError.InvalidName.asFailure()
+        if (rows !in Rack.SIDES || cols !in Rack.SIDES) return CellarError.InvalidSize.asFailure()
+        return atomic {
+            val r = dao.getRack(id.value) ?: fail(CellarError.NotFound)
             val (minRows, minCols) = layout(r.cellarId).minSize(id)
-            if (rows < minRows || cols < minCols) throw RackTooSmallException()
-            if (r.name == clean && r.rows == rows && r.cols == cols) return@withTransaction
-            dao.upsertRack(r.copy(name = clean, rows = rows, cols = cols, updatedAt = clock.next()))
+            if (rows < minRows || cols < minCols) fail(CellarError.RackTooSmall)
+            if (r.name != clean || r.rows != rows || r.cols != cols) {
+                dao.upsertRack(r.copy(name = clean, rows = rows, cols = cols, updatedAt = clock.next()))
+            }
         }
     }
 
-    /** Le bottiglie che conteneva restano in cantina, senza posizione. */
-    suspend fun deleteRack(id: String) {
-        val r = dao.getRack(id) ?: return
+    override suspend fun deleteRack(id: RackId) {
+        val r = dao.getRack(id.value) ?: return
         dao.upsertRack(r.copy(deleted = true, updatedAt = clock.next()))
     }
 
-    /**
-     * Carica bottiglie: una per ciascuna casella di [slots] (devono essere libere e distinte) più
-     * [unplaced] senza posizione. Tutto in una transazione: se una casella è occupata non si carica nulla.
-     */
-    suspend fun addBottles(
-        cellarId: String,
-        vintageId: String,
+    override suspend fun addBottles(
+        cellarId: CellarId,
+        vintageId: VintageId,
         slots: List<Slot>,
         unplaced: Int,
-        reason: MovementReason = MovementReason.ACQUISTO,
-        unitPriceCents: Long? = null,
-        date: LocalDate = LocalDate.now(),
-    ) {
-        require(unplaced >= 0 && slots.size + unplaced in 1..MAX_ADD)
-        require(slots.toSet().size == slots.size)
-        require(unitPriceCents == null || unitPriceCents >= 0)
-        db.withTransaction {
-            val layout = layout(cellarId)
-            if (slots.any { !layout.isFree(it) }) throw SlotTakenException()
-            for (s in slots) {
-                insert(cellarId, vintageId, +1, reason, date, slot = s, unitPriceCents = unitPriceCents)
-            }
-            if (unplaced > 0) insert(cellarId, vintageId, unplaced, reason, date, unitPriceCents = unitPriceCents)
+        reason: MovementReason,
+        price: Price?,
+        date: LocalDate,
+    ): Outcome<CellarError, Unit> {
+        if (unplaced < 0 || slots.size + unplaced !in 1..Bottles.MAX_ADD || slots.toSet().size != slots.size) {
+            return CellarError.InvalidSize.asFailure()
+        }
+        return atomic {
+            val layout = layout(cellarId.value)
+            if (slots.any { !layout.isFree(it) }) fail(CellarError.SlotTaken)
+            for (s in slots) insert(cellarId.value, vintageId.value, +1, reason, date, slot = s, price = price)
+            if (unplaced > 0) insert(cellarId.value, vintageId.value, unplaced, reason, date, price = price)
+        }
+    }
+
+    override suspend fun removeOne(
+        cellarId: CellarId,
+        vintageId: VintageId,
+        reason: MovementReason,
+        date: LocalDate,
+    ): Outcome<CellarError, Unit> = atomic { takeOne(cellarId.value, vintageId.value, reason, date) }
+
+    override suspend fun placeBottle(cellarId: CellarId, vintageId: VintageId, to: Slot): Outcome<CellarError, Unit> = atomic {
+        val layout = layout(cellarId.value)
+        if ((layout.unplaced[vintageId] ?: 0) < 1) fail(CellarError.NotEnoughBottles)
+        if (!layout.isFree(to)) fail(CellarError.SlotTaken)
+        relocate(cellarId.value, vintageId.value, from = null, to = to)
+    }
+
+    override suspend fun moveBottle(cellarId: CellarId, vintageId: VintageId, from: Slot, to: Slot?): Outcome<CellarError, Unit> {
+        if (from == to) return Outcome.success()
+        return atomic {
+            val layout = layout(cellarId.value)
+            if (layout.occupants[from].orEmpty().none { it.vintageId == vintageId }) fail(CellarError.NotEnoughBottles)
+            if (to != null && !layout.isFree(to)) fail(CellarError.SlotTaken)
+            relocate(cellarId.value, vintageId.value, from, to)
         }
     }
 
     /**
-     * Toglie una bottiglia di un'annata, scegliendo da sola quale: prima una senza posizione, poi
-     * quella collocata più di recente (la sua casella si libera). Restituisce l'id del movimento.
+     * Toglie una bottiglia scegliendo da sola quale: prima una senza posizione, poi quella collocata
+     * più di recente (la sua casella si libera). Da chiamare dentro [atomic].
      */
-    suspend fun removeOne(
-        cellarId: String,
-        vintageId: String,
-        reason: MovementReason,
-        date: LocalDate = LocalDate.now(),
-        tastingId: String? = null,
-    ): String = db.withTransaction {
-        if (dao.quantity(cellarId, vintageId) < 1) throw NotEnoughBottlesException()
+    private suspend fun takeOne(cellarId: String, vintageId: String, reason: MovementReason, date: LocalDate, tastingId: String? = null) {
+        if (dao.quantity(cellarId, vintageId) < 1) fail(CellarError.NotEnoughBottles)
         val layout = layout(cellarId)
-        val slot = if ((layout.unplaced[vintageId] ?: 0) > 0) null else layout.slotsOf(vintageId).firstOrNull()
+        val vid = VintageId(vintageId)
+        val slot = if ((layout.unplaced[vid] ?: 0) > 0) null else layout.slotsOf(vid).firstOrNull()
         insert(cellarId, vintageId, -1, reason, date, slot = slot, tastingId = tastingId)
-    }
-
-    /** Mette in [to] (libera) una bottiglia di [vintageId] ancora senza posizione. */
-    suspend fun placeBottle(cellarId: String, vintageId: String, to: Slot) {
-        db.withTransaction {
-            val layout = layout(cellarId)
-            if ((layout.unplaced[vintageId] ?: 0) < 1) throw NotEnoughBottlesException()
-            if (!layout.isFree(to)) throw SlotTakenException()
-            relocate(cellarId, vintageId, from = null, to = to)
-        }
-    }
-
-    /** Sposta la bottiglia di [vintageId] da [from] a [to] (libera); [to] null = la toglie dalla griglia. */
-    suspend fun moveBottle(cellarId: String, vintageId: String, from: Slot, to: Slot?) {
-        if (from == to) return
-        db.withTransaction {
-            val layout = layout(cellarId)
-            if (layout.occupants[from].orEmpty().none { it.vintageId == vintageId }) throw NotEnoughBottlesException()
-            if (to != null && !layout.isFree(to)) throw SlotTakenException()
-            relocate(cellarId, vintageId, from, to)
-        }
     }
 
     /**
@@ -208,8 +230,9 @@ class CellarRepository @Inject constructor(
      * la giacenza non cambia e i telefoni con versioni precedenti dell'app lo leggono senza problemi.
      */
     private suspend fun relocate(cellarId: String, vintageId: String, from: Slot?, to: Slot?) {
-        insert(cellarId, vintageId, -1, MovementReason.ALTRO, LocalDate.now(), slot = from, note = NOTE_MOVE)
-        insert(cellarId, vintageId, +1, MovementReason.ALTRO, LocalDate.now(), slot = to, note = NOTE_MOVE)
+        val today = LocalDate.now()
+        insert(cellarId, vintageId, -1, MovementReason.ALTRO, today, slot = from, note = NOTE_MOVE)
+        insert(cellarId, vintageId, +1, MovementReason.ALTRO, today, slot = to, note = NOTE_MOVE)
     }
 
     private suspend fun insert(
@@ -221,25 +244,32 @@ class CellarRepository @Inject constructor(
         slot: Slot? = null,
         note: String = "",
         tastingId: String? = null,
-        unitPriceCents: Long? = null,
-    ): String {
-        val m = CellarMovementEntity(
-            id = Ids.newId(), cellarId = cellarId, vintageId = vintageId, delta = delta, reason = reason,
-            date = date.toEpochDay(), authorId = clock.selfId(), note = note, tastingId = tastingId,
-            updatedAt = clock.next(), unitPriceCents = unitPriceCents,
-            rackId = slot?.rackId, slotRow = slot?.row, slotCol = slot?.col,
+        price: Price? = null,
+    ) {
+        dao.upsertMovement(
+            CellarMovementEntity(
+                id = Ids.newId(), cellarId = cellarId, vintageId = vintageId, delta = delta, reason = reason,
+                date = date.toEpochDay(), authorId = clock.selfId(), note = note, tastingId = tastingId,
+                updatedAt = clock.next(), unitPriceCents = price?.cents,
+                rackId = slot?.rackId?.value, slotRow = slot?.row, slotCol = slot?.col,
+            ),
         )
-        dao.upsertMovement(m)
-        return m.id
     }
+
+    /** Esegue [block] in transazione; [fail] la annulla e restituisce l'errore. */
+    private suspend fun atomic(block: suspend () -> Unit): Outcome<CellarError, Unit> = try {
+        db.withTransaction { block() }
+        Outcome.success()
+    } catch (a: CellarAbort) {
+        a.error.asFailure()
+    }
+
+    private fun fail(error: CellarError): Nothing = throw CellarAbort(error)
+
+    private fun cleanName(name: String): String? = TextNorm.collapseSpaces(name).take(Cellar.MAX_NAME).takeIf { it.isNotEmpty() }
 
     companion object {
         /** Nota dei movimenti che spostano una bottiglia (coppia -1 / +1). */
         const val NOTE_MOVE = "spostamento"
-        /** Righe e colonne massime di un portabottiglie. */
-        const val MAX_RACK_SIDE = 30
-        const val MAX_NAME = 40
-        /** Massimo di bottiglie in un solo carico. */
-        const val MAX_ADD = 99
     }
 }

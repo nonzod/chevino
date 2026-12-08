@@ -29,7 +29,8 @@ room {
 }
 
 dependencies {
-    api(project(":core:model"))
+    api(project(":core:domain"))
+    implementation(project(":core:common"))
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
@@ -45,4 +46,5 @@ dependencies {
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.room.testing)
+    testImplementation(libs.turbine)
 }

@@ -1,10 +1,8 @@
-package app.chevino.core.data.search
-
-import app.chevino.core.data.db.FtsQuery
+package app.chevino.core.model
 
 /** Dati minimi di un vino per riconoscerlo dalla fotocamera. */
 data class IndexedWine(
-    val wineId: String,
+    val wineId: WineId,
     val producer: String,
     val name: String,
     val denomination: String,
@@ -13,7 +11,7 @@ data class IndexedWine(
     val embeddings: List<FloatArray>,
 )
 
-data class MatchScore(val wineId: String, val score: Float, val textScore: Float, val imageScore: Float)
+data class MatchScore(val wineId: WineId, val score: Float, val textScore: Float, val imageScore: Float)
 
 /**
  * Confronta quello che inquadra la fotocamera (testo OCR e impronta visiva) con i vini salvati.
@@ -72,6 +70,6 @@ class WineMatcher(wines: List<IndexedWine>) {
         )
 
         fun significant(text: String): Set<String> =
-            FtsQuery.tokens(text).filter { it.length >= 3 && it !in stopWords && !it.all(Char::isDigit) }.toSet()
+            TextNorm.tokens(text).filter { it.length >= 3 && it !in stopWords && !it.all(Char::isDigit) }.toSet()
     }
 }

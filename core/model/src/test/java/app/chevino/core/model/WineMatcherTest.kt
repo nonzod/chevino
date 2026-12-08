@@ -1,4 +1,4 @@
-package app.chevino.core.data.search
+package app.chevino.core.model
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -11,21 +11,21 @@ class WineMatcherTest {
         return FloatArray(v.size) { v[it] / n }
     }
 
-    private val barolo = IndexedWine("w1", "Bartolo Mascarello", "Barolo", "Barolo DOCG", "", listOf(unit(1f, 0f, 0f)))
-    private val tignanello = IndexedWine("w2", "Marchesi Antinori", "Tignanello", "Toscana IGT", "", listOf(unit(0f, 1f, 0f)))
+    private val barolo = IndexedWine(WineId("w1"), "Bartolo Mascarello", "Barolo", "Barolo DOCG", "", listOf(unit(1f, 0f, 0f)))
+    private val tignanello = IndexedWine(WineId("w2"), "Marchesi Antinori", "Tignanello", "Toscana IGT", "", listOf(unit(0f, 1f, 0f)))
     private val matcher = WineMatcher(listOf(barolo, tignanello))
 
     @Test
     fun `testo del produttore basta`() {
         val hits = matcher.match("BARTOLO MASCARELLO\nBAROLO\n2016\n14% vol", null)
-        assertEquals("w1", hits.first().wineId)
+        assertEquals(WineId("w1"), hits.first().wineId)
         assertEquals(1, hits.size)
     }
 
     @Test
     fun `immagine simile senza testo`() {
         val hits = matcher.match(null, unit(0.05f, 1f, 0.1f))
-        assertEquals(listOf("w2"), hits.map { it.wineId })
+        assertEquals(listOf(WineId("w2")), hits.map { it.wineId })
     }
 
     @Test

@@ -32,11 +32,22 @@ data class Hlc(val wallMillis: Long, val counter: Int, val nodeId: String) : Com
         }
 
         fun zero(nodeId: String) = Hlc(0, 0, nodeId)
+
+        /** null se [value] non è un HLC valido (dati ricevuti da fuori). */
+        fun decodeOrNull(value: String): Hlc? = try {
+            decode(value)
+        } catch (e: IllegalArgumentException) {
+            null
+        }
     }
 }
 
 /** Orologio HLC di un nodo (dispositivo). Thread-safe. */
-class HlcClock(private val nodeId: String, private val wallClock: () -> Long = System::currentTimeMillis) {
+class HlcClock(
+    private val nodeId: String,
+    private val maxDriftMillis: Long = MAX_DRIFT_MILLIS,
+    private val wallClock: () -> Long = System::currentTimeMillis,
+) {
     private var last: Hlc = Hlc.zero(nodeId)
 
     /** Timestamp per un evento locale (scrittura). */
@@ -47,10 +58,17 @@ class HlcClock(private val nodeId: String, private val wallClock: () -> Long = S
         return last
     }
 
-    /** Aggiorna l'orologio alla ricezione di un timestamp remoto (sync). */
+    /**
+     * Aggiorna l'orologio alla ricezione di un timestamp remoto (sync).
+     *
+     * Un timestamp più avanti dell'ora locale di oltre [maxDriftMillis] (telefono con la data sbagliata)
+     * viene ignorato: altrimenti trascinerebbe nel futuro, per sempre, gli orologi di tutti i telefoni.
+     * Restituisce false se è stato ignorato.
+     */
     @Synchronized
-    fun receive(remote: Hlc): Hlc {
+    fun receive(remote: Hlc): Boolean {
         val wall = wallClock()
+        if (remote.wallMillis - wall > maxDriftMillis) return false
         val maxWall = maxOf(wall, last.wallMillis, remote.wallMillis)
         last = when {
             maxWall == last.wallMillis && maxWall == remote.wallMillis ->
@@ -59,7 +77,12 @@ class HlcClock(private val nodeId: String, private val wallClock: () -> Long = S
             maxWall == remote.wallMillis -> bump(maxWall, remote.counter)
             else -> Hlc(maxWall, 0, nodeId)
         }
-        return last
+        return true
+    }
+
+    companion object {
+        /** Deriva massima accettata da un altro telefono: un giorno. */
+        const val MAX_DRIFT_MILLIS = 24L * 60 * 60 * 1000
     }
 
     private fun bump(wall: Long, counter: Int): Hlc =

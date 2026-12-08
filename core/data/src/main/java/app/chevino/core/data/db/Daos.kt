@@ -9,7 +9,7 @@ import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 /** Riga della lista vini: il vino più dati aggregati dalle bevute. */
-data class WineSummary(
+data class WineSummaryRow(
     @Embedded val wine: WineEntity,
     val tastingCount: Int,
     /** Media dei voti in mezzi punti (non arrotondata). */
@@ -29,6 +29,14 @@ data class TastingWithContext(
     val vintageYear: Int?,
 )
 
+private const val TASTINGS_FOR_WINE = """
+        SELECT t.*, u.displayName AS authorName, v.year AS vintageYear
+        FROM tastings t
+        JOIN vintages v ON t.vintageId = v.id
+        LEFT JOIN users u ON u.id = t.authorId
+        WHERE v.wineId = :wineId AND t.deleted = 0 AND v.deleted = 0
+        ORDER BY t.date DESC, t.updatedAt DESC"""
+
 private const val SUMMARY_SELECT = """
     SELECT w.*,
         (SELECT COUNT(*) FROM tastings t JOIN vintages v ON t.vintageId = v.id
@@ -45,6 +53,7 @@ private const val SUMMARY_SELECT = """
 
 @Dao
 interface UserDao {
+    @Query("SELECT * FROM users WHERE isSelf = 1 LIMIT 1") suspend fun self(): UserEntity?
     @Upsert suspend fun upsert(user: UserEntity)
     @Query("SELECT * FROM users WHERE id = :id") suspend fun get(id: String): UserEntity?
     @Query("SELECT * FROM users WHERE isSelf = 0 ORDER BY displayName COLLATE NOCASE")
@@ -54,14 +63,14 @@ interface UserDao {
 @Dao
 interface WineDao {
     @Query("$SUMMARY_SELECT ORDER BY w.producer COLLATE NOCASE, w.name COLLATE NOCASE")
-    fun observeSummaries(): Flow<List<WineSummary>>
+    fun observeSummaries(): Flow<List<WineSummaryRow>>
 
     /** [match] è un'espressione FTS4 già sanificata (vedi [FtsQuery]). */
     @Query(
         "$SUMMARY_SELECT AND w.rowid IN (SELECT rowid FROM wines_fts WHERE wines_fts MATCH :match) " +
             "ORDER BY w.producer COLLATE NOCASE, w.name COLLATE NOCASE",
     )
-    fun observeSearch(match: String): Flow<List<WineSummary>>
+    fun observeSearch(match: String): Flow<List<WineSummaryRow>>
 
     @Query(
         "SELECT * FROM wines WHERE deleted = 0 AND mergedInto IS NULL " +
@@ -94,43 +103,26 @@ interface WineDao {
     )
     fun observePhotoIndex(): Flow<List<PhotoIndexRow>>
 
-    @Query("SELECT id, sha256 FROM photos WHERE deleted = 0 AND embedding IS NULL LIMIT :limit")
-    suspend fun photosMissingEmbedding(limit: Int): List<PhotoFileRow>
+    /** Paginazione per chiave ([after] = ultimo id del blocco precedente): ogni foto si visita una volta. */
+    @Query("SELECT id, sha256 FROM photos WHERE deleted = 0 AND embedding IS NULL AND id > :after ORDER BY id LIMIT :limit")
+    suspend fun photosMissingEmbedding(after: String, limit: Int): List<PhotoFileRow>
 
     /** L'impronta è un dato locale (non si sincronizza): non cambia updatedAt. */
     @Query("UPDATE photos SET embedding = :embedding WHERE id = :id")
     suspend fun setEmbedding(id: String, embedding: ByteArray)
 
     @Query("$SUMMARY_SELECT AND w.id IN (:ids)")
-    suspend fun summariesByIds(ids: List<String>): List<WineSummary>
+    suspend fun summariesByIds(ids: List<String>): List<WineSummaryRow>
 }
 
 @Dao
 interface TastingDao {
-    @Query(
-        """
-        SELECT t.*, u.displayName AS authorName, v.year AS vintageYear
-        FROM tastings t
-        JOIN vintages v ON t.vintageId = v.id
-        LEFT JOIN users u ON u.id = t.authorId
-        WHERE v.wineId = :wineId AND t.deleted = 0 AND v.deleted = 0
-        ORDER BY t.date DESC, t.updatedAt DESC
-        """,
-    )
+    @Query(TASTINGS_FOR_WINE)
     fun observeForWine(wineId: String): Flow<List<TastingWithContext>>
 
     @Query("SELECT * FROM tastings WHERE id = :id") suspend fun get(id: String): TastingEntity?
 
-    @Query(
-        """
-        SELECT t.*, u.displayName AS authorName, v.year AS vintageYear
-        FROM tastings t
-        JOIN vintages v ON t.vintageId = v.id
-        LEFT JOIN users u ON u.id = t.authorId
-        WHERE v.wineId = :wineId AND t.deleted = 0 AND v.deleted = 0
-        ORDER BY t.date DESC, t.updatedAt DESC LIMIT :limit
-        """,
-    )
+    @Query("$TASTINGS_FOR_WINE LIMIT :limit")
     suspend fun latestForWine(wineId: String, limit: Int): List<TastingWithContext>
     @Upsert suspend fun upsert(tasting: TastingEntity)
 }

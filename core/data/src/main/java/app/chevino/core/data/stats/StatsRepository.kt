@@ -1,6 +1,20 @@
 package app.chevino.core.data.stats
 
+import androidx.room.withTransaction
+import app.chevino.core.common.DefaultDispatcher
 import app.chevino.core.data.ChangeClock
+import app.chevino.core.data.db.ChevinoDatabase
+import app.chevino.core.data.db.toDomain
+import app.chevino.core.domain.StatsRepository
+import app.chevino.core.model.AuthorStats
+import app.chevino.core.model.DescriptorCount
+import app.chevino.core.model.MonthCount
+import app.chevino.core.model.RatingAverage
+import app.chevino.core.model.Stats
+import app.chevino.core.model.TopWine
+import app.chevino.core.model.UserId
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
 import app.chevino.core.data.db.CellarEntity
 import app.chevino.core.data.db.CellarMemberEntity
 import app.chevino.core.data.db.CellarMovementEntity
@@ -11,56 +25,52 @@ import app.chevino.core.data.db.UserEntity
 import app.chevino.core.data.db.VintageEntity
 import app.chevino.core.data.db.WineEntity
 import app.chevino.core.model.DescriptorKind
-import app.chevino.core.model.WineColor
 import java.time.LocalDate
 import java.time.YearMonth
 import javax.inject.Inject
 import javax.inject.Singleton
 
-data class MonthCount(val month: YearMonth, val count: Int)
-data class TopWine(val wine: WineEntity, val avgHalves: Double, val tastings: Int)
-data class DescriptorCount(val descriptor: DescriptorEntity, val count: Int)
-data class AuthorStats(val user: UserEntity?, val authorId: String, val tastings: Int, val avgHalves: Double)
-
-data class Stats(
-    val wines: Int,
-    val tastings: Int,
-    val avgHalves: Double?,
-    /** Indice 0 = voto 1 (2 mezzi punti) … 8 = voto 5. */
-    val ratingDistribution: List<Int>,
-    val perMonth: List<MonthCount>,
-    val topWines: List<TopWine>,
-    val topOdors: List<DescriptorCount>,
-    val topFlavors: List<DescriptorCount>,
-    val byType: Map<WineColor?, Int>,
-    val authors: List<AuthorStats>,
-    val bottles: Int,
-    val bottlesByType: Map<WineColor?, Int>,
-    val bottlesByRegion: List<Pair<String, Int>>,
-) {
-    val isEmpty: Boolean get() = wines == 0 && tastings == 0 && bottles == 0
-}
-
 /** Statistiche calcolate in memoria: i dati di un'app personale stanno comodamente in RAM. */
 @Singleton
-class StatsRepository @Inject constructor(
+class StatsRepositoryImpl @Inject constructor(
+    private val db: ChevinoDatabase,
     private val dao: SyncDao,
     private val clock: ChangeClock,
-) {
-    suspend fun compute(onlyMine: Boolean, today: LocalDate = LocalDate.now()): Stats {
+    @DefaultDispatcher private val compute: CoroutineDispatcher,
+) : StatsRepository {
+    override suspend fun compute(onlyMine: Boolean, today: LocalDate): Stats {
         val self = clock.selfId()
-        val descriptors = dao.allDescriptors()
-        return compute(
-            self = self, onlyMine = onlyMine, today = today,
-            users = dao.users(), wines = dao.wines(), vintages = dao.vintages(), tastings = dao.tastings(),
-            descriptors = descriptors, cellars = dao.cellars(), members = dao.members(), movements = dao.movements(),
-        )
+        // Lettura in transazione: un'istantanea coerente anche se nel frattempo arriva un sync.
+        val snapshot = db.withTransaction {
+            Snapshot(
+                dao.users(), dao.wines(), dao.vintages(), dao.tastings(), dao.allDescriptors(),
+                dao.cellars(), dao.members(), dao.movements(),
+            )
+        }
+        return withContext(compute) {
+            with(snapshot) {
+                compute(self, onlyMine, today, users, wines, vintages, tastings, descriptors, cellars, members, movements)
+            }
+        }
     }
+
+    private class Snapshot(
+        val users: List<UserEntity>,
+        val wines: List<WineEntity>,
+        val vintages: List<VintageEntity>,
+        val tastings: List<TastingEntity>,
+        val descriptors: List<DescriptorEntity>,
+        val cellars: List<CellarEntity>,
+        val members: List<CellarMemberEntity>,
+        val movements: List<CellarMovementEntity>,
+    )
 
     companion object {
         const val MONTHS = 12
         const val TOP = 5
         const val MIN_TASTINGS_FOR_TOP = 1
+
+        private fun average(list: List<TastingEntity>) = RatingAverage(list.map { it.ratingHalves }.average())
 
         fun compute(
             self: String,
@@ -92,17 +102,17 @@ class StatsRepository @Inject constructor(
 
             val topWines = ts.groupBy { wineOf(it).id }
                 .filterValues { it.size >= MIN_TASTINGS_FOR_TOP }
-                .map { (id, list) -> TopWine(activeWines.getValue(id), list.map { it.ratingHalves }.average(), list.size) }
-                .sortedWith(compareByDescending<TopWine> { it.avgHalves }.thenByDescending { it.tastings })
+                .map { (id, list) -> TopWine(activeWines.getValue(id).toDomain(), average(list), list.size) }
+                .sortedWith(compareByDescending<TopWine> { it.average.halves }.thenByDescending { it.tastings })
                 .take(TOP)
 
             val descById = descriptors.filter { !it.deleted }.associateBy { it.id }
             val descCounts = ts.flatMap { it.descriptorIds }.groupingBy { it }.eachCount()
-                .mapNotNull { (id, n) -> descById[id]?.let { DescriptorCount(it, n) } }
+                .mapNotNull { (id, n) -> descById[id]?.let { DescriptorCount(it.toDomain(), n) } }
                 .sortedByDescending { it.count }
             val usersById = users.associateBy { it.id }
             val authors = all.groupBy { it.authorId }
-                .map { (id, list) -> AuthorStats(usersById[id], id, list.size, list.map { it.ratingHalves }.average()) }
+                .map { (id, list) -> AuthorStats(usersById[id]?.toDomain(), UserId(id), list.size, average(list)) }
                 .sortedByDescending { it.tastings }
 
             // Cantina: solo quelle visibili (personali o condivise di cui si è membri).
@@ -117,16 +127,16 @@ class StatsRepository @Inject constructor(
             return Stats(
                 wines = activeWines.size,
                 tastings = ts.size,
-                avgHalves = ts.takeIf { it.isNotEmpty() }?.map { it.ratingHalves }?.average(),
+                average = ts.takeIf { it.isNotEmpty() }?.let(::average),
                 ratingDistribution = distribution,
                 perMonth = perMonth,
                 topWines = topWines,
                 topOdors = descCounts.filter { it.descriptor.kind == DescriptorKind.ODORE }.take(TOP * 2),
                 topFlavors = descCounts.filter { it.descriptor.kind == DescriptorKind.SAPORE }.take(TOP * 2),
-                byType = ts.groupingBy { wineOf(it).color }.eachCount(),
+                byColor = ts.groupingBy { wineOf(it).color }.eachCount(),
                 authors = authors,
                 bottles = stock.sumOf { it.second },
-                bottlesByType = stock.groupBy { it.first.color }.mapValues { (_, l) -> l.sumOf { it.second } },
+                bottlesByColor = stock.groupBy { it.first.color }.mapValues { (_, l) -> l.sumOf { it.second } },
                 bottlesByRegion = stock.groupBy { it.first.region.ifBlank { it.first.country } }
                     .mapValues { (_, l) -> l.sumOf { it.second } }.toList().sortedByDescending { it.second }.take(TOP * 2),
             )

@@ -38,26 +38,26 @@ class StatsTest {
             CellarMovementEntity("m2", "c1", "v1", -1, MovementReason.BEVUTA, 0, "me", updatedAt = "1"),
             CellarMovementEntity("m3", "c2", "v2", 6, MovementReason.ACQUISTO, 0, "x", updatedAt = "1"), // non membro
         )
-        fun run(onlyMine: Boolean) = StatsRepository.compute(
+        fun run(onlyMine: Boolean) = StatsRepositoryImpl.compute(
             "me", onlyMine, today, emptyList(), wines, vintages, tastings, listOf(odor), cellars, emptyList(), movements,
         )
 
         val all = run(false)
         assertEquals(2, all.wines)
         assertEquals(3, all.tastings)
-        assertEquals(8.0, all.avgHalves!!, 0.001)
+        assertEquals(8.0, all.average!!.halves, 0.001)
         assertEquals(listOf(0, 0, 0, 0, 1, 0, 1, 0, 1), all.ratingDistribution)
         assertEquals(12, all.perMonth.size)
         assertEquals(1, all.perMonth.first().count) // gennaio 2026
         assertEquals(1, all.perMonth.last().count) // dicembre 2026
-        assertEquals("w1", all.topWines.first().wine.id)
+        assertEquals("w1", all.topWines.first().wine.id.value)
         assertEquals(2, all.topOdors.single().count)
         assertEquals(2, all.bottles)
-        assertEquals(mapOf<WineColor?, Int>(WineColor.ROSSO to 2), all.bottlesByType)
+        assertEquals(mapOf<WineColor?, Int>(WineColor.ROSSO to 2), all.bottlesByColor)
         assertEquals(listOf("Piemonte" to 2), all.bottlesByRegion)
 
         val mine = run(true)
         assertEquals(2, mine.tastings)
-        assertEquals(8.0, mine.avgHalves!!, 0.001)
+        assertEquals(8.0, mine.average!!.halves, 0.001)
     }
 }

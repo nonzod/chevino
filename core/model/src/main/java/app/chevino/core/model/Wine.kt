@@ -75,6 +75,12 @@ value class Rating(val halves: Int) {
         const val MIN_HALVES = 2
         const val MAX_HALVES = 10
 
+        /** Voto proposto per una bevuta nuova: tre stelle. */
+        val DEFAULT = Rating(6)
+
+        /** Voto da un valore salvato o ricevuto: fuori range viene riportato nei limiti. */
+        fun ofHalvesClamped(halves: Int): Rating = Rating(halves.coerceIn(MIN_HALVES, MAX_HALVES))
+
         fun fromStars(stars: Double): Rating =
             Rating(Math.round(stars * 2).toInt().coerceIn(MIN_HALVES, MAX_HALVES))
 

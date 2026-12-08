@@ -1,6 +1,8 @@
 package app.chevino.core.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -35,9 +37,23 @@ class HlcTest {
     fun `receive supera il timestamp remoto`() {
         val clock = HlcClock("n1") { 1_000L }
         val remote = Hlc(5_000, 7, "n2")
-        val after = clock.receive(remote)
-        assertTrue(after > remote)
-        assertTrue(clock.now() > after)
+        assertTrue(clock.receive(remote))
+        assertTrue(clock.now() > remote)
+    }
+
+    @Test
+    fun `un orologio remoto troppo avanti viene ignorato`() {
+        val clock = HlcClock("n1", wallClock = { 1_000L }, maxDriftMillis = 10_000)
+        val farFuture = Hlc(1_000_000, 0, "n2")
+        assertFalse(clock.receive(farFuture))
+        assertTrue(clock.now() < farFuture)
+    }
+
+    @Test
+    fun `decodeOrNull rifiuta i timestamp malformati`() {
+        assertNull(Hlc.decodeOrNull("abc"))
+        assertNull(Hlc.decodeOrNull("1-2"))
+        assertEquals(Hlc(5, 1, "n"), Hlc.decodeOrNull(Hlc(5, 1, "n").encode()))
     }
 
     @Test
