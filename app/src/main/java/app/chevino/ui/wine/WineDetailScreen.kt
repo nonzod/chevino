@@ -154,7 +154,7 @@ fun WineDetailScreen(
                     )
                 }
             }
-            items(state.vintages, key = { it.vintage.id }) { v ->
+            items(state.vintages, key = { it.vintage.id.value }) { v ->
                 VintageCard(
                     v = v,
                     color = wine.color,

@@ -45,6 +45,10 @@ android {
     }
 
     buildTypes {
+        // Installabile accanto alla release, con dati propri.
+        debug {
+            applicationIdSuffix = ".debug"
+        }
         release {
             isMinifyEnabled = true
             signingConfigs.findByName("release")?.let { signingConfig = it }

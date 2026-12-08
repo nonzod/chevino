@@ -80,7 +80,7 @@ fun WinesTab(
             )
         }
         LazyColumn(contentPadding = PaddingValues(top = 4.dp, bottom = 88.dp)) {
-            items(state.wines, key = { it.wine.id }) { s ->
+            items(state.wines, key = { it.wine.id.value }) { s ->
                 WineRow(s, onClick = { onOpenWine(s.wine.id) })
                 AppDivider()
             }
