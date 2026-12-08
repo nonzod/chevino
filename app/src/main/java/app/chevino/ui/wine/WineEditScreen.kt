@@ -31,6 +31,7 @@ import app.chevino.ui.common.AppTextField
 import app.chevino.ui.common.AppTopBar
 import app.chevino.ui.common.CollectEvents
 import app.chevino.ui.common.Glyph
+import app.chevino.ui.common.KeepScreenOn
 import app.chevino.ui.common.GlyphIcon
 import app.chevino.ui.common.LoadingDots
 import app.chevino.ui.theme.Tokens
@@ -43,6 +44,7 @@ fun WineEditScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     CollectEvents(viewModel.savedEvents, onSaved)
+    KeepScreenOn(state.reread is Reread.Running)
 
     Scaffold(
         containerColor = Tokens.Background,

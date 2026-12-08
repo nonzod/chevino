@@ -63,6 +63,7 @@ import app.chevino.R
 import app.chevino.core.model.Wine
 import app.chevino.core.model.WineId
 import app.chevino.ui.common.CollectEvents
+import app.chevino.ui.common.KeepScreenOn
 import app.chevino.core.recognition.RecognitionResult
 import app.chevino.ui.common.CameraHint
 import app.chevino.ui.common.CameraPreview
@@ -112,6 +113,8 @@ fun ScanScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     CollectEvents(viewModel.saved, onSaved)
+    // Lettura dell'etichetta e verifica dell'AI: lo schermo resta acceso finché lavorano.
+    KeepScreenOn(state.step == ScanStep.Analyzing || state.validation is Validation.Running)
 
     Scaffold(
         containerColor = if (state.step == ScanStep.Capture) Tokens.Night else Tokens.Background,
@@ -210,7 +213,7 @@ private fun CaptureStep(state: ScanUiState, actions: ScanActions, modifier: Modi
         Box(modifier.fillMaxSize()) {
             CameraPreview(Modifier.fillMaxSize(), imageCapture = imageCapture)
             CameraHint(
-                stringResource(R.string.scan_hint),
+                stringResource(if (state.interrupted) R.string.scan_interrupted else R.string.scan_hint),
                 Modifier.align(Alignment.TopCenter).padding(start = 24.dp, end = 24.dp, top = 16.dp),
             )
             ViewfinderCorners(Modifier.align(Alignment.Center).size(width = 230.dp, height = 300.dp))

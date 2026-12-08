@@ -308,4 +308,5 @@
     <string name="reread_failed">Non è stato possibile leggere l\'etichetta dalle foto salvate.</string>
     <string name="reread_undo">Annulla</string>
     <string name="reread_again">Rileggi</string>
+    <string name="scan_interrupted">La lettura si è interrotta perché Android ha chiuso l\'app. Le foto sono ancora qui: tocca Leggi l\'etichetta per riprovare.</string>
 </resources>

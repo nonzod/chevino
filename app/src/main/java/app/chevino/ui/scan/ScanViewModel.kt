@@ -2,6 +2,7 @@ package app.chevino.ui.scan
 
 import android.content.Context
 import android.net.Uri
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.chevino.core.common.ApplicationScope
@@ -32,6 +33,8 @@ import app.chevino.core.recognition.WineLabelReader
 import app.chevino.ui.common.EventQueue
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -39,11 +42,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
-import javax.inject.Inject
 
 enum class ScanStep { Capture, Analyzing, Review }
 
@@ -81,6 +84,8 @@ data class ScanUiState(
     /** Durante l'analisi: il modello AI potrebbe essere al lavoro (attesa più lunga). */
     val aiMayRun: Boolean = false,
     val validation: Validation = Validation.Idle,
+    /** L'analisi precedente è stata interrotta perché Android ha chiuso l'app: si può riprovare. */
+    val interrupted: Boolean = false,
 ) {
     val lowConfidence: Boolean get() = confidence < LabelParser.LOW_CONFIDENCE
     val yearValid: Boolean get() = Vintage.isValidInput(year)
@@ -133,6 +138,7 @@ interface ScanActions {
 
 @HiltViewModel
 class ScanViewModel @Inject constructor(
+    private val savedState: SavedStateHandle,
     @ApplicationContext private val context: Context,
     private val recognizer: WineLabelReader,
     private val wines: WineRepository,
@@ -148,8 +154,23 @@ class ScanViewModel @Inject constructor(
     private var firstSource: RecognitionResult.Source = RecognitionResult.Source.OCR
     private var aiUsed = false
 
-    private val _state = MutableStateFlow(ScanUiState())
+    // Se Android ha chiuso l'app durante la scansione, si riparte da dove si era.
+    private val _state = MutableStateFlow(ScanSnapshot.decode(savedState[KEY_SNAPSHOT])?.restore() ?: ScanUiState())
     val state: StateFlow<ScanUiState> = _state.asStateFlow()
+
+    init {
+        val restored = _state.value
+        if (restored.step == ScanStep.Review) {
+            viewModelScope.launch {
+                val ai = recognizer.aiAvailable()
+                val matches = wines.findSimilar(restored.draft).map { it.wine }
+                _state.update { it.copy(aiAvailable = ai, matches = matches) }
+            }
+        }
+        viewModelScope.launch {
+            _state.map(ScanSnapshot::of).distinctUntilChanged().collect { savedState[KEY_SNAPSHOT] = it.encode() }
+        }
+    }
 
     private val savedQueue = EventQueue<WineId>()
 
@@ -160,7 +181,7 @@ class ScanViewModel @Inject constructor(
     override fun newShotFile(): File = File(context.cacheDir, CAPTURES_DIR).apply { mkdirs() }
         .let { File.createTempFile("scan_", ".jpg", it) }
 
-    override fun addShot(uri: Uri) = _state.update { it.copy(shots = (it.shots + uri).take(MAX_SHOTS)) }
+    override fun addShot(uri: Uri) = _state.update { it.copy(shots = (it.shots + uri).take(MAX_SHOTS), interrupted = false) }
 
     override fun removeShot(index: Int) = _state.update { s -> s.copy(shots = s.shots.filterIndexed { i, _ -> i != index }) }
 
@@ -175,7 +196,7 @@ class ScanViewModel @Inject constructor(
     override fun analyze(forceAi: Boolean) {
         val shots = _state.value.shots
         if (shots.isEmpty() || _state.value.step == ScanStep.Analyzing) return
-        _state.update { it.copy(step = ScanStep.Analyzing) }
+        _state.update { it.copy(step = ScanStep.Analyzing, interrupted = false) }
         analysis = viewModelScope.launch {
             val ai = recognizer.aiAvailable()
             _state.update { it.copy(aiAvailable = ai, aiMayRun = ai) }
@@ -414,6 +435,7 @@ class ScanViewModel @Inject constructor(
     companion object {
         const val MAX_SHOTS = 3
         private const val CAPTURES_DIR = "captures"
+        private const val KEY_SNAPSHOT = "scan"
         private val YEAR = Regex("(?<!\\d)(1[89]\\d{2}|20\\d{2})(?!\\d)")
     }
 }

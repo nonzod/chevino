@@ -310,4 +310,5 @@
     <string name="reread_failed">Could not read the label from the saved photos.</string>
     <string name="reread_undo">Undo</string>
     <string name="reread_again">Read again</string>
+    <string name="scan_interrupted">The reading was interrupted because Android closed the app. Your photos are still here: tap Read label to try again.</string>
 </resources>
