@@ -14,6 +14,10 @@ val keystoreProperties = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 
+composeCompiler {
+    stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("app/compose-stability.conf"))
+}
+
 android {
     testOptions { unitTests.isIncludeAndroidResources = true }
     // llama.cpp carica i moduli CPU (libggml-cpu-*.so) da nativeLibraryDir: vanno estratti dall'APK.

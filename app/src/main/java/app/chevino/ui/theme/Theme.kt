@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.LinearGradientShader
 import androidx.compose.ui.graphics.Shader
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -165,17 +166,22 @@ data class ThemeColors(
  * Colori di un colore di vino (bianco, rosato, rosso): fondo sfumato da [top] a [bottom] (uguali = fondo pieno), [on] per
  * testo e icone sopra, [accent] per i decori sopra.
  */
+@Immutable
 data class WineTypeColors(val top: Color, val bottom: Color = top, val on: Color, val accent: Color) {
     val isGradient: Boolean get() = top != bottom
-    /** Sfumatura dall'alto (leggermente a destra) verso il basso, come nel design (165°). */
-    val brush: Brush
-        get() = object : ShaderBrush() {
-            override fun createShader(size: Size): Shader = LinearGradientShader(
-                from = Offset(size.width * 0.63f, 0f),
-                to = Offset(size.width * 0.37f, size.height),
-                colors = listOf(top, bottom),
-            )
-        }
+
+    /**
+     * Sfumatura dall'alto (leggermente a destra) verso il basso, come nel design (165°). Creata una
+     * volta sola: un pennello nuovo a ogni lettura farebbe ridisegnare e ricreare lo shader a ogni
+     * ricomposizione.
+     */
+    val brush: Brush = object : ShaderBrush() {
+        override fun createShader(size: Size): Shader = LinearGradientShader(
+            from = Offset(size.width * 0.63f, 0f),
+            to = Offset(size.width * 0.37f, size.height),
+            colors = listOf(top, bottom),
+        )
+    }
 }
 
 /** Famiglie e stili di testo. Gli stili hanno già il colore di default del ruolo. */

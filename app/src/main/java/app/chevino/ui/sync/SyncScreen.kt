@@ -45,6 +45,7 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.chevino.R
+import app.chevino.ui.common.rememberPermissionsGranted
 import app.chevino.core.model.DuplicatePair
 import app.chevino.core.model.Wine
 import app.chevino.core.sync.SyncPermissions
@@ -71,9 +72,7 @@ fun SyncScreen(onBack: () -> Unit, viewModel: SyncViewModel = hiltViewModel()) {
     val duplicates by viewModel.duplicatePairs.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val needed = remember { SyncPermissions.required() }
-    var granted by remember {
-        mutableStateOf(needed.all { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED })
-    }
+    var granted by rememberPermissionsGranted(needed)
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         granted = needed.all { result[it] == true || ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
         if (granted) viewModel.start()

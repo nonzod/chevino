@@ -1,14 +1,13 @@
 package app.chevino.ui.common
 
 import android.Manifest
-import android.content.pm.PackageManager
+import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.Preview
-import androidx.camera.core.UseCase
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.layout.Arrangement
@@ -39,10 +38,7 @@ import app.chevino.ui.theme.Tokens
 /** Mostra [content] se c'è il permesso della fotocamera, altrimenti lo chiede. */
 @Composable
 fun WithCameraPermission(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val context = LocalContext.current
-    var granted by remember {
-        mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
-    }
+    var granted by rememberPermissionsGranted(CAMERA_PERMISSION)
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
     LaunchedEffect(Unit) { if (!granted) launcher.launch(Manifest.permission.CAMERA) }
 
@@ -81,22 +77,31 @@ fun CameraPreview(
 
     DisposableEffect(lifecycleOwner, imageCapture, imageAnalysis) {
         val providerFuture = ProcessCameraProvider.getInstance(context)
+        val preview = Preview.Builder().build()
+        val useCases = listOfNotNull(preview, imageCapture, imageAnalysis).toTypedArray()
+        // Il listener arriva più tardi, sul main: se nel frattempo la schermata è sparita non si collega nulla.
+        var disposed = false
         var provider: ProcessCameraProvider? = null
-        val useCases = mutableListOf<UseCase>()
         providerFuture.addListener({
-            val p = providerFuture.get()
-            provider = p
-            val preview = Preview.Builder().build().also { it.surfaceProvider = previewView.surfaceProvider }
-            useCases += preview
-            imageCapture?.let { useCases += it }
-            imageAnalysis?.let { useCases += it }
-            runCatching {
-                p.unbindAll()
-                p.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, *useCases.toTypedArray())
+            if (disposed) return@addListener
+            try {
+                val p = providerFuture.get()
+                preview.surfaceProvider = previewView.surfaceProvider
+                p.unbind(*useCases)
+                p.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, *useCases)
+                provider = p
+            } catch (e: Exception) {
+                // Fotocamera occupata o assente: resta l'anteprima vuota, il resto dell'app funziona.
+                Log.w("ChevinoCamera", "fotocamera non disponibile", e)
             }
         }, ContextCompat.getMainExecutor(context))
-        onDispose { provider?.unbind(*useCases.toTypedArray()) }
+        onDispose {
+            disposed = true
+            provider?.unbind(*useCases)
+        }
     }
 
     AndroidView(factory = { previewView }, modifier = modifier)
 }
+
+private val CAMERA_PERMISSION = listOf(Manifest.permission.CAMERA)
