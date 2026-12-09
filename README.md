@@ -62,12 +62,15 @@ Scatta l'etichetta, vota le bevute e tieni d'occhio la cantina. Tutto offline.
 Tutto il riconoscimento avviene **sul dispositivo**: le foto non vengono mai caricate.
 
 1. **OCR**: ML Kit Text Recognition legge il testo dell'etichetta.
-2. **Parser**: euristiche e dizionari (denominazioni, vitigni, forme societarie) estraggono produttore, nome, annata e denominazione.
+2. **Parser**: euristiche e dizionari (denominazioni, vitigni, forme societarie, circa 7.000 produttori) estraggono produttore, nome, annata e denominazione.
 3. **Somiglianza visiva**: un embedder MobileNet V3 (MediaPipe) confronta la bottiglia inquadrata con quelle già in archivio, per la ricerca dalla fotocamera.
 4. **AI locale (opzionale)**: per le etichette difficili si può scaricare un modello visivo
    [Qwen3‑VL](https://huggingface.co/Qwen) (2B o 4B, quantizzato a 4 bit) eseguito con
    [llama.cpp](https://github.com/ggml-org/llama.cpp) direttamente sul telefono.
    I file sono scaricati da Hugging Face a una revisione fissata e verificati con SHA‑256.
+
+Il produttore ha due aiuti in più: un dizionario dei produttori noti e un piccolo modello che trova sull'etichetta il riquadro del produttore e dell'annata.
+Come funzionano, quanto sono affidabili e come rigenerarli: [docs/PRODUTTORI-E-CAMPI.md](docs/PRODUTTORI-E-CAMPI.md).
 
 ## 🏗️ Architettura
 
@@ -111,6 +114,8 @@ Dettagli completi nella [privacy policy](POLICY.md).
 
 - [llama.cpp](https://github.com/ggml-org/llama.cpp) — inferenza del modello locale
 - [Qwen3‑VL](https://huggingface.co/Qwen) — modello visivo (Apache 2.0)
+- [Open Food Facts](https://world.openfoodfacts.org) e [Wikidata](https://www.wikidata.org) — elenco dei produttori di vino usato per riconoscere le etichette (`producers.json`, [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/); i dati Wikidata sono CC0)
+- [Wine Label Detection](https://universe.roboflow.com/wine-label/wine-label-detection) di Wine Label (Roboflow Universe) — dataset usato per addestrare il riconoscimento dei campi dell'etichetta (`label_fields.tflite`), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Font [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans), [Silkscreen](https://fonts.google.com/specimen/Silkscreen) e [Lora](https://fonts.google.com/specimen/Lora) — SIL Open Font License
 
 ## 📄 Licenza
@@ -120,7 +125,7 @@ Chevino è distribuito con licenza [PolyForm Noncommercial 1.0.0](LICENSE.md).
 Puoi usare, studiare, modificare e ridistribuire il codice liberamente **per scopi non commerciali**: uso personale, studio, ricerca, hobby, enti no‑profit e istituzioni pubbliche.
 **Non è consentito l'uso commerciale.** Per altri utilizzi contattami.
 
-I componenti di terze parti (llama.cpp, Qwen3‑VL, ML Kit, MediaPipe, font) restano soggetti alle rispettive licenze.
+I componenti di terze parti (llama.cpp, Qwen3‑VL, ML Kit, MediaPipe, font, elenco dei produttori, dataset delle etichette) restano soggetti alle rispettive licenze.
 
 <div align="center">
 <sub>Fatto con 🍷 in Italia</sub>

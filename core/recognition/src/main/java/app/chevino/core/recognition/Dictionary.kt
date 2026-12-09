@@ -2,6 +2,7 @@ package app.chevino.core.recognition
 
 import app.chevino.core.model.WineColor
 import app.chevino.core.model.WineStyle
+import app.chevino.core.common.Similarity
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.text.Normalizer
@@ -21,13 +22,19 @@ data class Denomination(
 @Serializable
 data class Grape(val name: String, val color: String)
 
+/** Produttore noto (da Open Food Facts, licenza ODbL): serve a riconoscerlo e a correggerne la grafia. */
+@Serializable
+data class Producer(val name: String, val country: String = "")
+
 @Serializable private data class DenominationFile(val version: Int, val denominations: List<Denomination>)
 @Serializable private data class GrapeFile(val version: Int, val grapes: List<Grape>)
+@Serializable private data class ProducerFile(val version: Int, val producers: List<Producer>)
 
 /** Dizionari per il riconoscimento, con le chiavi già normalizzate. */
 class WineDictionary(
     denominations: List<Denomination>,
     grapes: List<Grape>,
+    producers: List<Producer> = emptyList(),
 ) {
     /** Ordinate dalla più lunga, così "Barbera d'Asti" vince su "Asti". */
     val denominations: List<Pair<String, Denomination>> =
@@ -36,12 +43,95 @@ class WineDictionary(
     val grapes: List<Pair<String, Grape>> =
         grapes.map { Text.normalize(it.name) to it }.sortedByDescending { it.first.length }
 
+    /**
+     * Produttori per primo parola della chiave normalizzata. Restano fuori le chiavi corte o uguali a una
+     * denominazione o a un vitigno ("Barolo", "Nebbiolo"), che sulle etichette vogliono dire altro.
+     */
+    private val producersByFirstWord: Map<String, List<Pair<String, Producer>>> = run {
+        val reserved = (this.denominations.map { it.first } + this.grapes.map { it.first }).toSet()
+        producers.asSequence()
+            .map { producerKey(it.name) to it }
+            .filter { (key, _) -> key.length >= MIN_PRODUCER_KEY && key !in reserved }
+            .distinctBy { it.first }
+            .groupBy { words(it.first).firstOrNull().orEmpty() }
+            .filterKeys { it.isNotEmpty() }
+            .mapValues { (_, list) -> list.sortedByDescending { it.first.length } }
+    }
+
+    val producerCount: Int get() = producersByFirstWord.values.sumOf { it.size }
+
+    /**
+     * Il produttore noto più lungo scritto per intero (parole intere) in [norm], testo già normalizzato.
+     * null se non ce n'è.
+     */
+    fun matchProducer(norm: String): Producer? {
+        if (producersByFirstWord.isEmpty()) return null
+        var best: Pair<String, Producer>? = null
+        for (word in words(norm).toSet()) {
+            val candidates = producersByFirstWord[word] ?: continue
+            val hit = candidates.firstOrNull { Text.findWord(norm, it.first) >= 0 } ?: continue
+            if (best == null || hit.first.length > best.first.length) best = hit
+        }
+        return best?.second
+    }
+
+    /**
+     * Il produttore noto con la grafia più vicina a [name] (letto male dall'OCR o dall'AI), se lo è abbastanza.
+     * Si confrontano solo i produttori con la stessa iniziale, e mai nomi troppo corti per distinguerli.
+     * Oltre alla somiglianza, al massimo 1 o 2 lettere diverse: "Poderi Castellare" non è "Podere Ristella".
+     */
+    fun closestProducer(name: String): Producer? {
+        val key = producerKey(name)
+        if (key.length < MIN_FUZZY_KEY) return null
+        var best: Producer? = null
+        var bestScore = FUZZY_THRESHOLD
+        for ((first, list) in producersByFirstWord) {
+            if (first[0] != key[0]) continue
+            for ((k, p) in list) {
+                if (k.length < MIN_FUZZY_KEY || kotlin.math.abs(k.length - key.length) > 3) continue
+                val score = Similarity.jaroWinkler(key, k)
+                if (score >= bestScore && Similarity.levenshtein(key, k) <= maxEdits(key)) { bestScore = score; best = p }
+            }
+        }
+        return best
+    }
+
+    /** Regioni delle denominazioni, normalizzate ("valle d'aosta", "bourgogne"...). */
+    private val regions: Set<String> = denominations.map { Text.normalize(it.region) }.filter { it.length >= 4 }.toSet()
+
+    /**
+     * true se [norm] (testo normalizzato) contiene il nome di una denominazione o di una regione:
+     * una riga così è di solito l'origine del vino, non il produttore.
+     */
+    fun mentionsPlace(norm: String): Boolean =
+        regions.any { Text.findWord(norm, it) >= 0 } ||
+            this.denominations.any { (key, _) -> key.length >= MIN_PLACE_KEY && Text.findWord(norm, key) >= 0 }
+
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
+        private const val MIN_PLACE_KEY = 6
 
-        fun fromJson(denominationsJson: String, grapesJson: String) = WineDictionary(
+        /** Lettere diverse ammesse nella correzione: 1 nei nomi brevi, 2 da 8 lettere in su. */
+        private fun maxEdits(key: String) = if (key.length >= 8) 2 else 1
+        private const val MIN_PRODUCER_KEY = 4
+        private const val MIN_FUZZY_KEY = 6
+        const val FUZZY_THRESHOLD = 0.92
+
+        private val legalForm = Regex(
+            "\\b(?:az(?:ienda)?\\.? ?agr(?:icola|aria)?\\.?|soc(?:ieta)?\\.? ?agr(?:icola)?\\.?|s\\.?r\\.?l\\.?|s\\.?p\\.?a\\.?|" +
+                "s\\.?s\\.?|s\\.?a\\.?s\\.?|s\\.?n\\.?c\\.?|gmbh|ltd|inc|sarl|sas|scea|earl|gaec)(?=\\s|$|[,.])\\.?",
+        )
+
+        private fun words(norm: String) = norm.split(' ', '\'', '-', ',', '.').filter { it.isNotBlank() }
+
+        /** Chiave di confronto: normalizzata e senza forma societaria ("Az. Agr. Rossi S.r.l." -> "rossi"). */
+        fun producerKey(name: String): String =
+            Text.normalize(name).replace(legalForm, " ").replace(Regex("\\s+"), " ").trim().trim(',', '.', '-', ' ')
+
+        fun fromJson(denominationsJson: String, grapesJson: String, producersJson: String? = null) = WineDictionary(
             json.decodeFromString<DenominationFile>(denominationsJson).denominations,
             json.decodeFromString<GrapeFile>(grapesJson).grapes,
+            producersJson?.let { json.decodeFromString<ProducerFile>(it).producers }.orEmpty(),
         )
     }
 }

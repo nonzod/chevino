@@ -37,9 +37,15 @@ class OcrEngine @Inject constructor(
             block.lines.map { line ->
                 val box = line.boundingBox
                 // L'altezza della riga approssima la dimensione del carattere: le scritte grandi contano di più.
-                OcrLine(line.text, (box?.height() ?: 0).toFloat(), (box?.top ?: 0).toFloat())
+                OcrLine(
+                    line.text,
+                    height = (box?.height() ?: 0).toFloat(),
+                    top = (box?.top ?: 0).toFloat(),
+                    left = (box?.left ?: 0).toFloat(),
+                    right = (box?.right ?: 0).toFloat(),
+                )
             }
         }.sortedBy { it.top }
-        return OcrPage(lines)
+        return OcrPage(lines, image.width, image.height)
     }
 }

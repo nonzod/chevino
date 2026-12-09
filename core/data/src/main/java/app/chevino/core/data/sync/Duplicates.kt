@@ -2,6 +2,7 @@ package app.chevino.core.data.sync
 
 import androidx.room.withTransaction
 import app.chevino.core.common.DefaultDispatcher
+import app.chevino.core.common.Similarity
 import app.chevino.core.data.ChangeClock
 import app.chevino.core.data.db.ChevinoDatabase
 import app.chevino.core.data.db.SyncDao
@@ -14,8 +15,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.math.max
-import kotlin.math.min
 
 /**
  * Trova e unisce vini doppi (lo stesso vino inserito da due persone prima di sincronizzarsi).
@@ -134,41 +133,12 @@ object Duplicates {
             if (a.denomination.isNotBlank() && b.denomination.isNotBlank() &&
                 TextNorm.key(a.denomination) != TextNorm.key(b.denomination)
             ) continue
-            val sim = jaroWinkler(ka, kb)
+            val sim = Similarity.jaroWinkler(ka, kb)
             if (sim >= THRESHOLD) {
                 val (keep, drop) = if (a.id <= b.id) a to b else b to a
                 out += Candidate(keep, drop, sim)
             }
         }
         return out.sortedByDescending { it.similarity }
-    }
-
-    fun jaroWinkler(a: String, b: String): Double {
-        if (a == b) return 1.0
-        if (a.isEmpty() || b.isEmpty()) return 0.0
-        val range = max(0, max(a.length, b.length) / 2 - 1)
-        val aMatch = BooleanArray(a.length)
-        val bMatch = BooleanArray(b.length)
-        var matches = 0
-        for (i in a.indices) {
-            for (j in max(0, i - range) until min(b.length, i + range + 1)) {
-                if (bMatch[j] || a[i] != b[j]) continue
-                aMatch[i] = true; bMatch[j] = true; matches++; break
-            }
-        }
-        if (matches == 0) return 0.0
-        var t = 0
-        var k = 0
-        for (i in a.indices) {
-            if (!aMatch[i]) continue
-            while (!bMatch[k]) k++
-            if (a[i] != b[k]) t++
-            k++
-        }
-        val m = matches.toDouble()
-        val jaro = (m / a.length + m / b.length + (m - t / 2.0) / m) / 3.0
-        var prefix = 0
-        while (prefix < min(4, min(a.length, b.length)) && a[prefix] == b[prefix]) prefix++
-        return jaro + prefix * 0.1 * (1 - jaro)
     }
 }

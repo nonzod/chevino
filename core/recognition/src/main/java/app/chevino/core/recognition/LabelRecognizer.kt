@@ -33,12 +33,15 @@ class LabelRecognizer @Inject constructor(
     @ApplicationContext private val context: Context,
     private val ocr: OcrEngine,
     private val aiFallback: LabelAiFallback,
+    private val fieldDetector: LabelFieldDetector,
     @DefaultDispatcher private val compute: CoroutineDispatcher,
     @IoDispatcher private val io: CoroutineDispatcher,
 ) : WineLabelReader {
     /** Dizionario letto dagli asset alla prima richiesta: usarlo fuori dal main ([recognize] lo fa). */
     val dictionary: WineDictionary by lazy {
-        WineDictionary.fromJson(asset("denominations.json"), asset("grapes.json"))
+        // I produttori sono un aiuto in più: se il file manca o non si legge, si va avanti senza.
+        val producers = runCatching { asset("producers.json") }.onFailure { Log.w(TAG, "producers.json non letto", it) }.getOrNull()
+        WineDictionary.fromJson(asset("denominations.json"), asset("grapes.json"), producers)
     }
     private val parser by lazy { LabelParser(dictionary, Year.now().value) }
 
@@ -50,10 +53,12 @@ class LabelRecognizer @Inject constructor(
     override suspend fun aiAvailable(): Boolean = withContext(io) { aiFallback.isAvailable() }
 
     override suspend fun recognize(photos: List<Uri>, allowAi: Boolean, forceAi: Boolean): RecognitionResult = withContext(compute) {
-        val pages = photos.map { uri ->
-            runCatchingCancellable { ocr.read(uri) }
+        val pages = photos.mapIndexed { i, uri ->
+            val page = runCatchingCancellable { ocr.read(uri) }
                 .onFailure { Log.w(TAG, "OCR fallito: $uri", it) }
                 .getOrDefault(OcrPage(emptyList()))
+            // I campi (produttore, annata...) solo sul fronte: il retro ha soprattutto testo legale.
+            if (i == 0) withContext(io) { fieldDetector.tag(uri, page) } else page
         }
         val guess = pages.map(parser::parse).reduceOrNull { acc, g -> acc.mergedWith(g) } ?: LabelGuess()
         val texts = pages.map { it.text }
@@ -108,7 +113,9 @@ class LabelRecognizer @Inject constructor(
             Text.normalize(it) == Text.normalize(ai.name) && !CLASS_SUFFIX.containsMatchIn(it)
         }.orEmpty()
         val known = dictionary.grapes.map { it.second.name }
-        val (producer, name) = fixProducerName(Text.smartCase(ai.producer), Text.smartCase(ai.name))
+        val (aiProducer, name) = fixProducerName(Text.smartCase(ai.producer), Text.smartCase(ai.name))
+        // Il modello sbaglia a volte qualche lettera di un nome noto: si prende la grafia del dizionario.
+        val producer = aiProducer.takeIf { it.isNotBlank() }?.let { dictionary.closestProducer(it)?.name } ?: aiProducer
         return ai.copy(
             producer = producer,
             name = name,

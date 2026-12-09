@@ -3,10 +3,23 @@ package app.chevino.core.recognition
 import app.chevino.core.model.WineColor
 import app.chevino.core.model.WineStyle
 
-/** Una riga di testo riconosciuta, con altezza e posizione relative all'immagine. */
-data class OcrLine(val text: String, val height: Float, val top: Float = 0f)
+/**
+ * Una riga di testo riconosciuta, con altezza e posizione in pixel dell'immagine.
+ * [field]: il campo dell'etichetta in cui cade la riga, se il detector dei campi l'ha trovato.
+ */
+data class OcrLine(
+    val text: String,
+    val height: Float,
+    val top: Float = 0f,
+    val left: Float = 0f,
+    val right: Float = 0f,
+    val field: LabelField? = null,
+) {
+    val bottom: Float get() = top + height
+}
 
-data class OcrPage(val lines: List<OcrLine>) {
+/** [width] e [height]: dimensioni dell'immagine letta, 0 se sconosciute. */
+data class OcrPage(val lines: List<OcrLine>, val width: Int = 0, val height: Int = 0) {
     val text: String get() = lines.joinToString("\n") { it.text }
 }
 
@@ -52,7 +65,7 @@ class LabelParser(private val dict: WineDictionary, private val currentYear: Int
         val maxHeight = page.lines.maxOfOrNull { it.height }?.takeIf { it > 0f } ?: 1f
         val lines = page.lines
             .filter { it.text.isNotBlank() }
-            .map { Line(it.text.trim(), Text.normalize(it.text), it.height / maxHeight) }
+            .map { Line(it.text.trim(), Text.normalize(it.text), it.height / maxHeight, it.field) }
         if (lines.isEmpty()) return LabelGuess()
 
         val fullNorm = lines.joinToString(" \n ") { it.norm }
@@ -60,7 +73,8 @@ class LabelParser(private val dict: WineDictionary, private val currentYear: Int
         // Fuori dal dizionario: la riga con DOC/DOCG/IGT… (o quella sopra la dicitura per esteso).
         val marked = if (denomination == null) findMarkedDenomination(lines) else null
         val vintage = findVintage(lines)
-        val producer = findProducer(lines, denomination)
+        val ruleProducer = producerFromFields(lines, denomination) ?: findProducer(lines, denomination)
+        val (producer, knownProducer) = withKnownProducer(lines, ruleProducer)
         val grapes = findGrapes(fullNorm, denomination?.key ?: marked?.let { Text.normalize(it.place) })
         val name = findName(lines, producer, denomination, vintage, exclude = marked?.lines.orEmpty())
         val style = findStyle(fullNorm, denomination?.value)
@@ -78,10 +92,11 @@ class LabelParser(private val dict: WineDictionary, private val currentYear: Int
             grapes = grapes.map { it.name },
             rawText = page.text,
         )
-        return guess.copy(confidence = confidenceOf(guess))
+        val confidence = confidenceOf(guess) + if (knownProducer) KNOWN_PRODUCER_BONUS else 0f
+        return guess.copy(confidence = confidence.coerceAtMost(1f))
     }
 
-    private data class Line(val raw: String, val norm: String, val rel: Float)
+    private data class Line(val raw: String, val norm: String, val rel: Float, val field: LabelField? = null)
     private data class YearHit(val year: Int, val line: Line)
 
     // ---------- Annata ----------
@@ -235,6 +250,71 @@ class LabelParser(private val dict: WineDictionary, private val currentYear: Int
             if (cleaned.length >= 3 && denomination?.key != Text.normalize(cleaned)) return cleaned
         }
         return keywordLine?.let { withContinuation(lines, it, denomination) }
+    }
+
+    /**
+     * Il produttore dalle righe che il detector dei campi ha segnato come tale: la più grande, con quella
+     * subito sopra se segnata anche lei (es. "CHATEAU" sopra "FLEUR CARDINALE"). Solo se sono scritte
+     * abbastanza in grande e non sono rumore, annata, tipo di vino, denominazione o regione, che il modello
+     * a volte confonde (a meno che contengano un produttore noto).
+     */
+    private fun producerFromFields(lines: List<Line>, denomination: Map.Entry<String, Denomination>?): String? {
+        val tagged = lines.withIndex().filter { (_, l) ->
+            l.field == LabelField.PRODUCER && l.rel >= MIN_FIELD_REL && !isNoise(l.norm) && !hasMarker(l.norm) &&
+                !looksGarbled(clean(l.raw)) &&
+                l.norm.any(Char::isLetter) && yearRegex.find(l.norm) == null && !isTypeWordOnly(l.norm) &&
+                (denomination == null || l.norm != denomination.key) &&
+                (dict.matchProducer(l.norm) != null || !dict.mentionsPlace(l.norm))
+        }
+        if (tagged.isEmpty()) return null
+        val first = tagged.maxBy { it.value.rel }
+        // Solo la riga sopra ("CHATEAU" sopra "FLEUR CARDINALE"): sotto c'è di solito la zona ("VALLE D'AOSTA").
+        val next = tagged.firstOrNull { it.index == first.index - 1 }
+        val parts = listOfNotNull(first, next).sortedBy { it.index }.map { Text.smartCase(clean(it.value.raw)) }
+        return parts.joinToString(" ").takeIf { it.length >= 2 }
+    }
+
+    private val oddChars = Regex("[^\\p{L}\\s'’.&-]")
+    private val mixedCase = Regex("\\p{Ll}\\p{Lu}")
+
+    /** Lettura OCR rovinata: simboli strani ("(AsTELAR") o minuscola seguita da maiuscola dentro una parola. */
+    private fun looksGarbled(raw: String): Boolean = oddChars.containsMatchIn(raw) || mixedCase.containsMatchIn(raw)
+
+    /**
+     * Confronta il produttore trovato con le regole ([rule]) con quelli noti del dizionario.
+     * - nessun produttore dalle regole: vale quello noto scritto più in grande sull'etichetta;
+     * - le regole ne hanno trovato uno che contiene un nome noto: resta il loro, ma è confermato;
+     * - quello delle regole somiglia molto a un nome noto (OCR o AI hanno sbagliato lettere): si prende la grafia nota.
+     * Un nome noto trovato altrove non sostituisce quello delle regole: nei dati il "marchio" è a volte il nome del vino.
+     * Restituisce il produttore e se è fra quelli noti.
+     */
+    private fun withKnownProducer(lines: List<Line>, rule: String?): Pair<String?, Boolean> {
+        if (rule == null) {
+            val hit = lines.sortedByDescending { it.rel }.firstNotNullOfOrNull { l ->
+                dict.matchProducer(l.norm)?.takeIf { isProducerLine(it, l) }
+            }
+            return (hit?.name) to (hit != null)
+        }
+        val ruleNorm = Text.normalize(rule)
+        dict.matchProducer(ruleNorm)?.let { known ->
+            // La regola ha preso una frase intera ("prodotto da Tenuta X in Toscana"): basta il nome noto.
+            val knownWords = WineDictionary.producerKey(known.name).split(' ')
+            val extra = WineDictionary.producerKey(rule).split(' ').count { it !in knownWords }
+            return (if (knownWords.size > 1 && extra >= SENTENCE_EXTRA_WORDS) known.name else rule) to true
+        }
+        dict.closestProducer(rule)?.let { return it.name to true }
+        return rule to false
+    }
+
+    /**
+     * Un nome di più parole ("Bartolo Mascarello") vale ovunque sia scritto; uno di una parola sola ("Gaja", "Masi")
+     * solo se è quasi tutta la riga: dentro una frase è facile che sia una parola qualunque.
+     */
+    private fun isProducerLine(p: Producer, line: Line): Boolean {
+        val key = WineDictionary.producerKey(p.name)
+        if (key.contains(' ')) return true
+        val letters = line.norm.count { it.isLetter() }
+        return letters > 0 && key.count { it.isLetter() } >= SINGLE_WORD_SHARE * letters
     }
 
     private val producerArticles = setOf("de", "du", "des", "la", "le", "les", "l", "d", "di", "del", "della", "dei", "degli", "delle", "da", "do", "dos")
@@ -407,5 +487,17 @@ class LabelParser(private val dict: WineDictionary, private val currentYear: Int
 
         /** Sotto questa soglia conviene il modello AI (se installato) o la conferma manuale. */
         const val LOW_CONFIDENCE = 0.5f
+
+        /** Un produttore riconosciuto nel dizionario rende la lettura più affidabile. */
+        const val KNOWN_PRODUCER_BONUS = 0.1f
+
+        /** Quota minima della riga che un produttore di una sola parola deve occupare. */
+        private const val SINGLE_WORD_SHARE = 0.6f
+
+        /** Altezza minima (rispetto alla scritta più grande) di una riga segnata dal detector come produttore. */
+        private const val MIN_FIELD_REL = 0.25f
+
+        /** Parole in più oltre al nome noto oltre le quali il produttore delle regole è una frase, non un nome. */
+        private const val SENTENCE_EXTRA_WORDS = 3
     }
 }

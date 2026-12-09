@@ -15,6 +15,8 @@ class LabelParserTest {
             WineDictionary.fromJson(
                 File("src/main/assets/denominations.json").readText(),
                 File("src/main/assets/grapes.json").readText(),
+                // Con i produttori veri: i casi qui sotto non devono cambiare.
+                File("src/main/assets/producers.json").readText(),
             ),
             currentYear = 2026,
         )
@@ -105,7 +107,9 @@ class LabelParserTest {
         assertEquals(WineStyle.SPUMANTE, g.style)
         assertEquals("Champagne AOC", g.denomination)
         assertEquals("Francia", g.country)
-        assertEquals("Bollinger", g.name)
+        // Bollinger è nel dizionario dei produttori: il nome del vino è la riga sotto.
+        assertEquals("Bollinger", g.producer)
+        assertEquals("Special Cuvée", g.name)
     }
 
     @Test
@@ -304,5 +308,91 @@ class FixProducerNameTest {
         for (s in listOf("Azienda Agricola Rossi", "Coop. Valli Unite", "Tenuta San Guido")) {
             assertTrue(s, !LabelRecognizer.isBareLegalForm(s))
         }
+    }
+}
+
+class KnownProducerTest {
+    private val base = File("src/main/assets/denominations.json").readText() to File("src/main/assets/grapes.json").readText()
+    private val dict = WineDictionary(
+        WineDictionary.fromJson(base.first, base.second).denominations.map { it.second },
+        WineDictionary.fromJson(base.first, base.second).grapes.map { it.second },
+        listOf(
+            Producer("Bartolo Mascarello"), Producer("Gaja"), Producer("Az. Agr. Elio Grasso"),
+            Producer("Barolo"), Producer("Nebbiolo"), Producer("Ca' dei Frati"), Producer("Vietti"),
+        ),
+    )
+    private val parser = LabelParser(dict, currentYear = 2026)
+
+    private fun page(vararg lines: Pair<String, Float>) = OcrPage(lines.map { OcrLine(it.first, it.second) })
+
+    @Test
+    fun `produttore noto trovato senza parole chiave`() {
+        val g = parser.parse(page("GAJA" to 60f, "BARBARESCO" to 30f, "DOCG" to 10f, "2019" to 20f))
+        assertEquals("Gaja", g.producer)
+    }
+
+    @Test
+    fun `produttore noto aumenta la confidenza`() {
+        val withDict = parser.parse(page("VIETTI" to 60f, "PERBACCO" to 40f, "LANGHE NEBBIOLO" to 20f))
+        val without = LabelParser(WineDictionary(dict.denominations.map { it.second }, dict.grapes.map { it.second }), 2026)
+            .parse(page("VIETTI" to 60f, "PERBACCO" to 40f, "LANGHE NEBBIOLO" to 20f))
+        assertEquals("Vietti", withDict.producer)
+        assertTrue("${withDict.confidence} > ${without.confidence}", withDict.confidence > without.confidence)
+    }
+
+    @Test
+    fun `lettera sbagliata dall'OCR corretta con la grafia nota`() {
+        val g = parser.parse(
+            page(
+                "BAROLO" to 80f,
+                "DENOMINAZIONE DI ORIGINE CONTROLLATA E GARANTITA" to 15f,
+                "Imbottigliato all'origine dall'Az. Agr. Bartolo Mascarelo - Barolo - Italia" to 10f,
+            ),
+        )
+        assertEquals("Bartolo Mascarello", g.producer)
+    }
+
+    @Test
+    fun `nome diverso non viene corretto`() {
+        assertEquals(null, dict.closestProducer("Bartolo Rinaldi"))
+        assertEquals(null, dict.closestProducer("Gajo"))
+        assertEquals("Bartolo Mascarello", dict.closestProducer("Bartolo Mascarelo")?.name)
+        assertEquals("Az. Agr. Elio Grasso", dict.closestProducer("Elio Graso")?.name)
+    }
+
+    @Test
+    fun `denominazioni e vitigni non sono produttori`() {
+        assertEquals(null, dict.matchProducer(Text.normalize("Barolo DOCG")))
+        assertEquals(null, dict.matchProducer(Text.normalize("Nebbiolo d'Alba")))
+        assertEquals("Ca' dei Frati", dict.matchProducer(Text.normalize("CA' DEI FRATI"))?.name)
+    }
+
+    @Test
+    fun `nome noto altrove non sostituisce il produttore delle regole`() {
+        val g = parser.parse(page("Tenuta Rossi" to 60f, "GAJA" to 20f, "Barbaresco" to 30f))
+        assertEquals("Tenuta Rossi", g.producer)
+    }
+}
+
+class SingleWordProducerTest {
+    private val dict = WineDictionary(emptyList(), emptyList(), listOf(Producer("Masi"), Producer("Tenuta Frescobaldi")))
+    private val parser = LabelParser(dict, currentYear = 2026)
+    private fun page(vararg lines: Pair<String, Float>) = OcrPage(lines.map { OcrLine(it.first, it.second) })
+
+    @Test
+    fun `nome di una parola dentro una frase non vale`() {
+        val g = parser.parse(page("Vino ottenuto da uve masi raccolte a mano" to 20f))
+        assertTrue("produttore: ${g.producer}", g.producer.isBlank())
+    }
+
+    @Test
+    fun `nome di una parola da solo sulla riga vale`() {
+        assertEquals("Masi", parser.parse(page("MASI" to 60f, "Costasera" to 30f)).producer)
+    }
+
+    @Test
+    fun `nome di più parole vale anche dentro una frase`() {
+        val g = parser.parse(page("prodotto da Tenuta Frescobaldi in Toscana" to 20f))
+        assertEquals("Tenuta Frescobaldi", g.producer)
     }
 }
