@@ -54,6 +54,14 @@ android {
             signingConfigs.findByName("release")?.let { signingConfig = it }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
+        // Come la release (stesso R8), ma installabile accanto a quella di Play: per provare la build
+        // ottimizzata sul telefono prima di caricarla. R8 può rompere ciò che in debug funziona.
+        create("staging") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".staging"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

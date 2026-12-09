@@ -34,8 +34,13 @@ class LabelEmbedder @Inject constructor(
 
     /** Vettore normalizzato (lunghezza 1): il prodotto scalare è la similarità coseno. */
     @Synchronized
-    fun embed(bitmap: Bitmap): FloatArray =
+    fun embed(bitmap: Bitmap): FloatArray = try {
         embedder.embed(BitmapImageBuilder(bitmap).build()).embeddingResult().embeddings()[0].floatEmbedding()
+    } catch (e: LinkageError) {
+        // MediaPipe non caricabile (librerie native, classi tolte da R8): è un Error, che nessuno intercetta
+        // e farebbe crashare il salvataggio del vino. Come eccezione, l'impronta manca e basta.
+        throw IllegalStateException("MediaPipe non disponibile", e)
+    }
 
     /** null se il file non è un'immagine leggibile. Bloccante. */
     fun embed(file: File): FloatArray? {
