@@ -10,13 +10,16 @@ import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -28,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -106,9 +110,8 @@ fun SearchTab(
     }
 
     WithCameraPermission(modifier) {
-        Box(modifier.fillMaxSize().background(Tokens.Night)) {
+        Box(modifier.fillMaxSize().clipToBounds().background(Tokens.Night)) {
             CameraPreview(Modifier.fillMaxSize(), imageAnalysis = analysis)
-            ViewfinderCorners(Modifier.align(Alignment.TopCenter).padding(top = 40.dp).size(250.dp, 210.dp))
 
             Row(
                 Modifier.align(Alignment.TopEnd).padding(12.dp),
@@ -126,21 +129,33 @@ fun SearchTab(
                 )
             }
 
-            Column(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 12.dp, end = 8.dp, bottom = 8.dp, top = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                when {
-                    indexSize == 0 -> CameraHint(stringResource(R.string.search_db_empty), Modifier.align(Alignment.CenterHorizontally))
-                    state.hits.isEmpty() -> CameraHint(
-                        stringResource(if (state.searched) R.string.search_no_match else R.string.search_live_hint),
-                        Modifier.align(Alignment.CenterHorizontally),
-                    )
-                    else -> Column(
-                        Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        state.hits.forEachIndexed { i, hit -> HitCard(hit, expanded = i == 0, onClick = { onOpenWine(hit.summary.wine.id) }) }
+            // Il mirino sta nello spazio sopra suggerimento o risultati e si rimpicciolisce (o sparisce)
+            // quando quelli crescono: su schermi bassi o con caratteri grandi non ci finisce sotto.
+            Column(Modifier.fillMaxSize()) {
+                BoxWithConstraints(
+                    Modifier.weight(1f).fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 40.dp, bottom = 8.dp),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    if (maxHeight >= 100.dp) {
+                        ViewfinderCorners(Modifier.widthIn(max = 250.dp).heightIn(max = 210.dp).aspectRatio(250f / 210f))
+                    }
+                }
+                Column(
+                    Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp, bottom = 8.dp, top = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    when {
+                        indexSize == 0 -> CameraHint(stringResource(R.string.search_db_empty), Modifier.align(Alignment.CenterHorizontally))
+                        state.hits.isEmpty() -> CameraHint(
+                            stringResource(if (state.searched) R.string.search_no_match else R.string.search_live_hint),
+                            Modifier.align(Alignment.CenterHorizontally),
+                        )
+                        else -> Column(
+                            Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            state.hits.forEachIndexed { i, hit -> HitCard(hit, expanded = i == 0, onClick = { onOpenWine(hit.summary.wine.id) }) }
+                        }
                     }
                 }
             }

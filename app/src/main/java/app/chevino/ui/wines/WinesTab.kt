@@ -8,6 +8,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -126,8 +130,15 @@ private fun WineRow(s: WineSummary, onClick: () -> Unit) {
 
 @Composable
 private fun EmptyWines(modifier: Modifier) {
-    Box(modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    // Centrato nello spazio libero, ma scorrevole e con margine sotto per il pulsante "Scansiona":
+    // con schermi bassi e caratteri grandi il testo non finisce dietro il pulsante.
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).fillMaxWidth()
+                .padding(start = 32.dp, end = 32.dp, top = 32.dp, bottom = 96.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
+        ) {
             Box(
                 Modifier.padding(end = 4.dp, bottom = 4.dp).size(112.dp)
                     .frame(Tokens.PrimaryDark, shadow = 4.dp)

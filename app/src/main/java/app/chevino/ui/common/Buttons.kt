@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.chevino.ui.theme.Tokens
 
 // ---------------------------------------------------------------------------------------------
@@ -72,7 +73,7 @@ fun AppButton(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (icon != null) GlyphIcon(icon, null, size = 12.dp, tint = fg)
-            Text(Tokens.label(text), style = Tokens.Button.copy(color = fg), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            ShrinkText(Tokens.label(text), style = Tokens.Button.copy(color = fg), maxLines = 2, minFontSize = 9.sp)
         }
     }
 }

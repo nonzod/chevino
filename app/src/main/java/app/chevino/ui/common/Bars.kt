@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.chevino.ui.theme.Tokens
 
 // ---------------------------------------------------------------------------------------------
@@ -64,7 +66,7 @@ fun AppTopBar(
                 }
             }
             Column(Modifier.weight(1f)) {
-                Text(title, style = Tokens.TitleBar.copy(color = fg), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                ShrinkText(title, style = Tokens.TitleBar.copy(color = fg), maxLines = 2, minFontSize = 12.sp)
                 if (subtitle != null) Text(subtitle, style = Tokens.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             CompositionLocalProvider(LocalContentColor provides fg) { actions() }
@@ -112,7 +114,8 @@ fun AppTabBar(tabs: List<AppTab>, selected: Int, onSelect: (Int) -> Unit, modifi
                 Column(
                     Modifier
                         .weight(1f)
-                        .height(56.dp)
+                        .heightIn(min = 56.dp)
+                        .padding(horizontal = 2.dp, vertical = 4.dp)
                         .then(if (on) Modifier.frame(Tokens.Background, shadow = 0.dp) else Modifier)
                         .selectable(on, role = Role.Tab) { onSelect(i) },
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -120,7 +123,8 @@ fun AppTabBar(tabs: List<AppTab>, selected: Int, onSelect: (Int) -> Unit, modifi
                 ) {
                     val c = if (on) Tokens.PrimaryDark else Tokens.OnDarkMuted
                     GlyphIcon(t.icon, null, tint = c)
-                    Text(Tokens.label(t.label), style = Tokens.Caps.copy(color = c))
+                    // Su una riga sola: con caratteri grandi rimpicciolisce invece di spezzare la parola.
+                    ShrinkText(Tokens.label(t.label), style = Tokens.Caps.copy(color = c), minFontSize = 7.sp)
                 }
             }
         }

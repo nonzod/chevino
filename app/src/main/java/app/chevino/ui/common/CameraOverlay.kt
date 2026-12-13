@@ -30,6 +30,8 @@ fun CameraHint(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
         style = Tokens.BodySmall.copy(color = Tokens.OnDark, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+        // Se l'altezza non basta (schermi bassi, caratteri grandi) finisce con "…" invece di tagliarsi a metà riga.
+        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         modifier = modifier
             .frame(Tokens.Night.copy(alpha = 0.78f), border = Tokens.AccentOnDark.copy(alpha = 0.5f))
             .padding(horizontal = 12.dp, vertical = 10.dp),

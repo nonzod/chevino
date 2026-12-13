@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,6 +27,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.rememberScrollState
@@ -43,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.GenericShape
@@ -50,10 +54,13 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -80,6 +87,7 @@ import app.chevino.ui.common.AppTextField
 import app.chevino.ui.common.AppTopBar
 import app.chevino.ui.common.Glyph
 import app.chevino.ui.common.SegmentedProgress
+import app.chevino.ui.common.ShrinkText
 import app.chevino.ui.common.ViewfinderCorners
 import app.chevino.ui.common.WithCameraPermission
 import app.chevino.ui.common.texture
@@ -103,6 +111,9 @@ private val StepShape = GenericShape { size, _ ->
 }
 
 private val ShotDark = Color(0xFF120709)
+private val ShutterSize = 76.dp
+/** Misura di [AppIconButton] (44 dp, senza ombra). */
+private val GalleryButtonSize = 44.dp
 
 @Composable
 fun ScanScreen(
@@ -126,10 +137,15 @@ fun ScanScreen(
                 backDescription = stringResource(R.string.back),
                 actions = {
                     when (state.step) {
-                        ScanStep.Capture -> Text(
+                        // Al più metà dello spazio accanto al titolo: con caratteri grandi va su due righe
+                        // e rimpicciolisce invece di schiacciare il titolo.
+                        ScanStep.Capture -> ShrinkText(
                             Tokens.label(stringResource(R.string.scan_manual)),
-                            style = Tokens.Caps.copy(color = Tokens.AccentOnDark),
+                            style = Tokens.Caps.copy(color = Tokens.AccentOnDark, textAlign = TextAlign.End),
+                            maxLines = 2,
+                            minFontSize = 8.sp,
                             modifier = Modifier
+                                .weight(1f, fill = false)
                                 .clickable(role = Role.Button, onClick = onManual)
                                 .heightIn(min = 44.dp)
                                 .padding(horizontal = 4.dp)
@@ -212,65 +228,73 @@ private fun CaptureStep(state: ScanUiState, actions: ScanActions, modifier: Modi
     WithCameraPermission(modifier) {
         Box(modifier.fillMaxSize()) {
             CameraPreview(Modifier.fillMaxSize(), imageCapture = imageCapture)
-            CameraHint(
-                stringResource(if (state.interrupted) R.string.scan_interrupted else R.string.scan_hint),
-                Modifier.align(Alignment.TopCenter).padding(start = 24.dp, end = 24.dp, top = 16.dp),
-            )
-            ViewfinderCorners(Modifier.align(Alignment.Center).size(width = 230.dp, height = 300.dp))
-            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(ShotDark.copy(alpha = 0.85f))) {
-                Box(Modifier.fillMaxWidth().height(2.dp).background(Tokens.Accent))
-                Column(
-                    Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        state.shots.forEachIndexed { i, uri -> ShotThumb(uri, i, onRemove = { actions.removeShot(i) }) }
-                        Box(
-                            Modifier.size(64.dp).dashedFrame(Tokens.OnDark.copy(alpha = 0.4f), dash = 6.dp, gap = 4.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                "${state.shots.size} / ${ScanViewModel.MAX_SHOTS}",
-                                style = Tokens.Caps.copy(color = Tokens.OnDark.copy(alpha = 0.7f), fontSize = 10.sp),
+            Column(Modifier.fillMaxSize()) {
+                // Il pannello coi comandi ha la precedenza: suggerimento e mirino prendono solo l'altezza
+                // che avanza (su schermi minuscoli con caratteri enormi il suggerimento viene tagliato).
+                Column(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
+                    CameraHint(
+                        stringResource(if (state.interrupted) R.string.scan_interrupted else R.string.scan_hint),
+                        Modifier.align(Alignment.CenterHorizontally).padding(start = 24.dp, end = 24.dp, top = 16.dp),
+                    )
+                    // Il mirino occupa lo spazio libero fra suggerimento e pannello, senza finirci sotto:
+                    // con schermi bassi o caratteri ingranditi si rimpicciolisce mantenendo le proporzioni.
+                    BoxWithConstraints(
+                        Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        // Se lo spazio è troppo poco gli angoli si accavallerebbero: meglio non disegnarli.
+                        if (maxHeight >= 120.dp) {
+                            ViewfinderCorners(
+                                Modifier.widthIn(max = 260.dp).heightIn(max = 340.dp).aspectRatio(230f / 300f),
                             )
                         }
                     }
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        AppIconButton(
-                            Glyph.Gallery, stringResource(R.string.photo_gallery),
-                            onClick = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                            background = Tokens.NightRaised, tint = Tokens.OnDark, border = Tokens.AccentOnDark, shadow = 0.dp,
-                        )
-                        // Pulsante di scatto: ottagono a gradini (pixel) o cerchio, chiaro dentro oro
-                        val shotShape = if (Tokens.shapes.blocky) StepShape else CircleShape
-                        val shootLabel = stringResource(R.string.scan_shoot)
-                        Box(
-                            Modifier
-                                .size(76.dp)
-                                .clip(shotShape)
-                                .background(if (canShoot) Tokens.AccentOnDark else Tokens.AccentOnDark.copy(alpha = 0.4f))
-                                .clickable(enabled = canShoot, role = Role.Button, onClickLabel = shootLabel) {
-                                    val file = actions.newShotFile()
-                                    imageCapture.takePicture(
-                                        ImageCapture.OutputFileOptions.Builder(file).build(),
-                                        ContextCompat.getMainExecutor(context),
-                                        object : ImageCapture.OnImageSavedCallback {
-                                            override fun onImageSaved(output: ImageCapture.OutputFileResults) {
-                                                actions.addShot(Uri.fromFile(file))
-                                            }
-                                            override fun onError(exception: ImageCaptureException) {
-                                                file.delete()
-                                            }
-                                        },
+                }
+                Column(Modifier.fillMaxWidth().background(ShotDark.copy(alpha = 0.85f))) {
+                    Box(Modifier.fillMaxWidth().height(2.dp).background(Tokens.Accent))
+                    Column(
+                        Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        // Miniature e contatore: 64 dp, meno se la riga è stretta (la X sporge di 14 dp a destra).
+                        BoxWithConstraints(Modifier.fillMaxWidth()) {
+                            val slots = state.shots.size + 1
+                            val thumb = minOf(64.dp, (maxWidth - 10.dp * (slots - 1) - 14.dp) / slots)
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                state.shots.forEachIndexed { i, uri -> ShotThumb(uri, i, thumb, onRemove = { actions.removeShot(i) }) }
+                                Box(
+                                    Modifier.size(thumb).dashedFrame(Tokens.OnDark.copy(alpha = 0.4f), dash = 6.dp, gap = 4.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    ShrinkText(
+                                        "${state.shots.size} / ${ScanViewModel.MAX_SHOTS}",
+                                        style = Tokens.Caps.copy(color = Tokens.OnDark.copy(alpha = 0.7f), fontSize = 10.sp),
+                                        modifier = Modifier.padding(horizontal = 4.dp),
+                                        minFontSize = 6.sp,
                                     )
-                                },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Box(Modifier.size(60.dp).clip(shotShape).background(Tokens.Background))
+                                }
+                            }
                         }
-                        AppButton(
-                            stringResource(R.string.scan_done), onClick = actions::analyze,
-                            style = AppButtonStyle.Gold, enabled = state.shots.isNotEmpty(), shadow = 0.dp,
+                        CaptureControls(
+                            canShoot = canShoot,
+                            canRead = state.shots.isNotEmpty(),
+                            onGallery = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                            onShoot = {
+                                val file = actions.newShotFile()
+                                imageCapture.takePicture(
+                                    ImageCapture.OutputFileOptions.Builder(file).build(),
+                                    ContextCompat.getMainExecutor(context),
+                                    object : ImageCapture.OnImageSavedCallback {
+                                        override fun onImageSaved(output: ImageCapture.OutputFileResults) {
+                                            actions.addShot(Uri.fromFile(file))
+                                        }
+                                        override fun onError(exception: ImageCaptureException) {
+                                            file.delete()
+                                        }
+                                    },
+                                )
+                            },
+                            onRead = actions::analyze,
                         )
                     }
                 }
@@ -279,10 +303,65 @@ private fun CaptureStep(state: ScanUiState, actions: ScanActions, modifier: Modi
     }
 }
 
+/**
+ * Galleria, scatto e "Leggi l'etichetta". Galleria e scatto hanno misure fisse; il pulsante prende il
+ * resto della riga e va a capo o rimpicciolisce il testo invece di finire sotto lo scatto. Se nemmeno
+ * così ci sta (schermo stretto e caratteri molto grandi) scende su una riga sua, a tutta larghezza.
+ */
 @Composable
-private fun ShotThumb(uri: Uri, index: Int, onRemove: () -> Unit) {
+private fun CaptureControls(
+    canShoot: Boolean,
+    canRead: Boolean,
+    onGallery: () -> Unit,
+    onShoot: () -> Unit,
+    onRead: () -> Unit,
+) {
+    val readLabel = stringResource(R.string.scan_done)
+    val readButton = @Composable { m: Modifier ->
+        AppButton(readLabel, onClick = onRead, modifier = m, style = AppButtonStyle.Gold, enabled = canRead, shadow = 0.dp)
+    }
+    val measurer = rememberTextMeasurer()
+    val buttonStyle = Tokens.Button
+    val density = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val stacked = remember(readLabel, buttonStyle, maxWidth, density) {
+            // La parola più lunga deve entrare (anche ridotta un po') accanto a galleria e scatto.
+            val widestWord = Tokens.label(readLabel).split(' ').maxOf { measurer.measure(it, buttonStyle).size.width }
+            val room = maxWidth - GalleryButtonSize - ShutterSize - 24.dp - 32.dp
+            with(density) { widestWord.toDp() } * 0.85f > room
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                AppIconButton(
+                    Glyph.Gallery, stringResource(R.string.photo_gallery), onClick = onGallery,
+                    background = Tokens.NightRaised, tint = Tokens.OnDark, border = Tokens.AccentOnDark, shadow = 0.dp,
+                )
+                Spacer(Modifier.weight(1f))
+                // Pulsante di scatto: ottagono a gradini (pixel) o cerchio, chiaro dentro oro
+                val shotShape = if (Tokens.shapes.blocky) StepShape else CircleShape
+                Box(
+                    Modifier
+                        .size(ShutterSize)
+                        .clip(shotShape)
+                        .background(if (canShoot) Tokens.AccentOnDark else Tokens.AccentOnDark.copy(alpha = 0.4f))
+                        .clickable(enabled = canShoot, role = Role.Button, onClickLabel = stringResource(R.string.scan_shoot), onClick = onShoot),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(Modifier.size(60.dp).clip(shotShape).background(Tokens.Background))
+                }
+                Spacer(Modifier.weight(1f))
+                // Da solo, a destra resta un vuoto grande quanto la galleria: lo scatto sta al centro.
+                if (stacked) Spacer(Modifier.width(GalleryButtonSize)) else readButton(Modifier)
+            }
+            if (stacked) readButton(Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+private fun ShotThumb(uri: Uri, index: Int, size: Dp, onRemove: () -> Unit) {
     val label = stringResource(if (index == 0) R.string.scan_front else R.string.scan_back)
-    Box(Modifier.size(64.dp)) {
+    Box(Modifier.size(size)) {
         Box(Modifier.fillMaxSize().frame(Tokens.Primary, border = Tokens.OnDark)) {
             AsyncImage(
                 model = uri,
@@ -290,10 +369,11 @@ private fun ShotThumb(uri: Uri, index: Int, onRemove: () -> Unit) {
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().padding(2.dp),
             )
-            Text(
+            ShrinkText(
                 Tokens.label(label),
                 style = Tokens.Caps.copy(color = Tokens.OnDark, fontSize = 9.sp, lineHeight = 11.sp),
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp).background(ShotDark, RoundedCornerShape(Tokens.shapes.smallCorner / 2)).padding(horizontal = 4.dp, vertical = 1.dp),
+                minFontSize = 6.sp,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(start = 2.dp, end = 2.dp, bottom = 4.dp).background(ShotDark, RoundedCornerShape(Tokens.shapes.smallCorner / 2)).padding(horizontal = 4.dp, vertical = 1.dp),
             )
         }
         // La X sporge dall'angolo; l'area toccabile è più grande del riquadro visibile (24 dp).
