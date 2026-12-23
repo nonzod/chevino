@@ -2,6 +2,9 @@ package app.chevino.ui.wine
 
 import app.chevino.ui.common.wineColors
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +31,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -75,6 +80,8 @@ fun WineDetailScreen(
     val snackbar = remember { SnackbarHostState() }
     val photoError = stringResource(R.string.photo_error)
     val slotTaken = stringResource(R.string.slot_taken)
+    val noBrowser = stringResource(R.string.price_no_browser)
+    val scope = rememberCoroutineScope()
     var menuOpen by remember { mutableStateOf(false) }
     var confirmDeleteWine by rememberSaveable { mutableStateOf(false) }
     var showYearDialog by rememberSaveable { mutableStateOf(false) }
@@ -99,6 +106,12 @@ fun WineDetailScreen(
     // (tipi chiari) o quando è scorsa via.
     val listState = rememberLazyListState()
     val overCover by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
+    val atEnd by remember {
+        derivedStateOf {
+            val info = listState.layoutInfo
+            info.totalItemsCount > 0 && info.visibleItemsInfo.lastOrNull()?.index == info.totalItemsCount - 1
+        }
+    }
     val darkCover = !Tokens.shapes.typedCover || wineColors(state.wine?.color).top.luminance() < 0.5f
     LightStatusBarIcons(overCover && darkCover)
 
@@ -107,13 +120,17 @@ fun WineDetailScreen(
         // La copertina arriva sotto la status bar: gli inset in alto li gestisce lei.
         contentWindowInsets = WindowInsets.navigationBars,
         floatingActionButton = {
-            AppButton(
-                text = stringResource(R.string.tasting_add),
-                onClick = { onAddTasting(wine.id, state.vintages.firstOrNull()?.vintage?.id) },
-                icon = Glyph.Glass,
-                height = 56.dp,
-                shadow = 4.dp,
-            )
+            // In fondo alla lista ogni annata ha già il suo "Aggiungi bevuta": il pulsante
+            // flottante sparirebbe comunque sopra "Aggiungi annata", quindi si nasconde.
+            AnimatedVisibility(visible = !atEnd || state.vintages.isEmpty(), enter = fadeIn(), exit = fadeOut()) {
+                AppButton(
+                    text = stringResource(R.string.tasting_add),
+                    onClick = { onAddTasting(wine.id, state.vintages.firstOrNull()?.vintage?.id) },
+                    icon = Glyph.Glass,
+                    height = 56.dp,
+                    shadow = 4.dp,
+                )
+            }
         },
         snackbarHost = { AppSnackbarHost(snackbar) },
     ) { padding ->
@@ -169,6 +186,8 @@ fun WineDetailScreen(
                     onDeleteVintage = { viewModel.deleteVintage(v.vintage.id) },
                     onAddTasting = { onAddTasting(wine.id, v.vintage.id) },
                     onOpenTasting = { onOpenTasting(wine.id, it) },
+                    wine = wine,
+                    onPriceSearchFailed = { scope.launch { snackbar.showSnackbar(noBrowser) } },
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }

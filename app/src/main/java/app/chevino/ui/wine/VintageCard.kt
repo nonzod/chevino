@@ -47,6 +47,10 @@ import app.chevino.core.model.Descriptor
 import app.chevino.core.model.Photo
 import app.chevino.core.model.TastingEntry
 import app.chevino.core.model.WineColor
+import app.chevino.core.model.Wine
+import app.chevino.ui.common.AppDropdownMenu
+import app.chevino.ui.common.AppMenuItem
+import androidx.compose.ui.platform.LocalContext
 import app.chevino.ui.common.CapsText
 import app.chevino.ui.common.ConfirmDialog
 import app.chevino.ui.common.AppDivider
@@ -82,6 +86,8 @@ internal fun VintageCard(
     onDeleteVintage: () -> Unit,
     onAddTasting: () -> Unit,
     onOpenTasting: (TastingId) -> Unit,
+    wine: Wine,
+    onPriceSearchFailed: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
@@ -113,7 +119,14 @@ internal fun VintageCard(
                 if (i > 0) AppDivider()
                 TastingItem(t, descriptors, onClick = { onOpenTasting(t.tasting.id) })
             }
-            AppTextButton(stringResource(R.string.tasting_add), onClick = onAddTasting, icon = Glyph.Plus)
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                AppTextButton(stringResource(R.string.tasting_add), onClick = onAddTasting, icon = Glyph.Plus)
+                PriceSearchButton(wine, v.vintage.year, onPriceSearchFailed)
+            }
         }
     }
     if (showBottles) {
@@ -147,23 +160,30 @@ internal fun BottlesRow(total: Int, onClick: () -> Unit) {
             .frame(Tokens.Background)
             .clickable(onClick = onClick)
             .heightIn(min = 52.dp)
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         GlyphIcon(Glyph.Bottle, null, tint = Tokens.Primary)
+        // Il titolo resta su una riga; con caratteri grandi va a capo il testo a destra.
         Text(
             stringResource(R.string.cellar_in_cellar),
             style = Tokens.ItemTitle.copy(fontSize = 17.sp),
-            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            softWrap = false,
         )
         if (total > 0) {
             Text(
                 pluralStringResource(R.plurals.bottles, total, total),
-                style = Tokens.ItemTitle.copy(fontSize = 17.sp, color = Tokens.Primary),
+                style = Tokens.ItemTitle.copy(fontSize = 17.sp, color = Tokens.Primary, textAlign = TextAlign.End),
+                modifier = Modifier.weight(1f),
             )
         } else {
-            Text(stringResource(R.string.cellar_none_here), style = Tokens.BodySmall.copy(color = Tokens.Muted))
+            Text(
+                stringResource(R.string.cellar_none_here),
+                style = Tokens.BodySmall.copy(color = Tokens.Muted, textAlign = TextAlign.End),
+                modifier = Modifier.weight(1f),
+            )
         }
         GlyphIcon(Glyph.ChevRight, null, size = 12.dp, tint = Tokens.Ink)
     }
@@ -210,7 +230,9 @@ internal fun AddPhotoButton(onPicked: (android.net.Uri) -> Unit) {
             Modifier
                 .size(88.dp)
                 .dashedFrame(Tokens.Ink, dash = 4.dp, gap = 3.dp, background = Tokens.Background)
-                .clickable { open = true },
+                .clickable { open = true }
+                // Margine interno: la scritta va a capo invece di toccare il tratteggio.
+                .padding(horizontal = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
         ) {
@@ -249,5 +271,23 @@ internal fun TastingItem(t: TastingEntry, descriptors: Map<DescriptorId, Descrip
         }
         if (t.tasting.review.isNotBlank()) Text(t.tasting.review, style = Tokens.Body.copy(fontSize = 15.sp, lineHeight = 22.sp))
         if (t.tasting.place.isNotBlank()) CapsText(t.tasting.place)
+    }
+}
+
+/** "Cerca prezzo": un menu di siti; quello scelto si apre nel browser con vino e annata. */
+@Composable
+private fun PriceSearchButton(wine: Wine, year: Int?, onFailed: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    Box {
+        AppTextButton(stringResource(R.string.price_search), onClick = { open = true }, icon = Glyph.Tag)
+        AppDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            PriceSite.entries.forEach { site ->
+                AppMenuItem(site.label, onClick = {
+                    open = false
+                    if (!openInBrowser(context, site.url(wine, year))) onFailed()
+                })
+            }
+        }
     }
 }

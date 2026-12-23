@@ -87,6 +87,8 @@
     <string name="photo_delete_title">Delete this photo?</string>
     <string name="photo_error">Couldn\'t read the image.</string>
     <string name="tasting_add">Add tasting</string>
+    <string name="price_search">Find price</string>
+    <string name="price_no_browser">No app can open the link.</string>
     <string name="tasting_new_title">New tasting</string>
     <string name="tasting_edit_title">Tasting</string>
     <string name="tasting_vintage">Vintage</string>

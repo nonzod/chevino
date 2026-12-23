@@ -44,7 +44,7 @@ import app.chevino.core.model.PhotoHash
 import app.chevino.core.model.Wine
 import app.chevino.ui.common.LocalPhotoFiles
 import app.chevino.core.model.WineStyle
-import app.chevino.ui.common.CapsText
+import app.chevino.ui.common.ShrinkText
 import app.chevino.ui.common.AppDropdownMenu
 import app.chevino.ui.common.GlyphIcon
 import app.chevino.ui.common.AppIconButton
@@ -139,11 +139,11 @@ internal fun WineCover(
                             maxLines = 4,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        CapsText(
-                            stringResource(R.string.detail_cover_hint),
-                            color = Tokens.Ink,
-                            style = Tokens.Caps.copy(fontSize = 8.sp, lineHeight = 10.sp, textAlign = TextAlign.Center),
-                            maxLines = 1,
+                        // Con caratteri grandi si rimpicciolisce invece di troncarsi in "FOTO ETICHE…".
+                        ShrinkText(
+                            Tokens.label(stringResource(R.string.detail_cover_hint)),
+                            style = Tokens.Caps.copy(fontSize = 8.sp, lineHeight = 10.sp, textAlign = TextAlign.Center, color = Tokens.Ink),
+                            minFontSize = 6.sp,
                         )
                     }
                 }

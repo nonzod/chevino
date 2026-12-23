@@ -161,6 +161,8 @@ object PixelGlyphs : GlyphPainter {
         Glyph.Pause -> "M3 1h2v10H3z M7 1h2v10H7z"
         Glyph.Play -> "M3 1h2v10H3z M5 2h2v8H5z M7 4h2v4H7z M9 5h1v2H9z"
         Glyph.Rack -> "M0 0h12v1H0z M0 11h12v1H0z M0 1h1v10H0z M11 1h1v10H11z M2 2h2v2H2z M5 2h2v2H5z M8 2h2v2H8z M2 5h2v2H2z M5 5h2v2H5z M8 5h2v2H8z M2 8h2v2H2z M5 8h2v2H5z M8 8h2v2H8z"
+        // Cartellino del prezzo: punta a sinistra, foro 2×2.
+        Glyph.Tag -> "M4 2h8v1H4z M3 3h9v1H3z M2 4h10v1H2z M1 5h3v2H1z M6 5h6v2H6z M2 7h10v1H2z M3 8h9v1H3z M4 9h8v1H4z"
         Glyph.Grape -> "M6 0h1v2H6z M7 0h3v1H7z M2 2h2v2H2z M5 2h2v2H5z M8 2h2v2H8z M3 5h2v2H3z M6 5h2v2H6z M4 8h2v2H4z"
     }
 

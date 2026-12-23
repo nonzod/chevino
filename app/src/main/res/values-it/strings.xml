@@ -85,6 +85,8 @@
     <string name="photo_delete_title">Eliminare questa foto?</string>
     <string name="photo_error">Impossibile leggere l\'immagine.</string>
     <string name="tasting_add">Aggiungi bevuta</string>
+    <string name="price_search">Cerca prezzo</string>
+    <string name="price_no_browser">Nessuna app può aprire il link.</string>
     <string name="tasting_new_title">Nuova bevuta</string>
     <string name="tasting_edit_title">Bevuta</string>
     <string name="tasting_vintage">Annata</string>

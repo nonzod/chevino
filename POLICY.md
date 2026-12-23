@@ -36,6 +36,7 @@ Chevino does **not** collect, store, or transmit any personal data to the develo
 ## Network Communication
 
 - **AI model download**: when you choose to install the optional AI model, the app downloads the model files from Hugging Face (huggingface.co). Only a standard file download request is made; no personal data, photos or wine data are sent. Hugging Face's own privacy policy applies to that request.
+- **Price search**: the "Find price" button opens your browser on the site you choose (Wine-Searcher, Vivino, Google Shopping, Tannico or Trovaprezzi), with the wine's producer, name and vintage in the search. Chevino itself sends nothing: the request is made by your browser, and that site's privacy policy applies.
 - **Sync with a nearby phone**: wines and tastings are sent directly from your phone to another phone near you, using Google's Nearby Connections (part of Google Play services) over Bluetooth and Wi-Fi. Data travels only between the two devices and is not sent to any server.
 
 Label recognition, text reading and the AI model all run on the device. Photos are never uploaded.
