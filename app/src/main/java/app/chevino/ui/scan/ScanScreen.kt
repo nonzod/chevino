@@ -27,8 +27,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.rememberScrollState
@@ -88,7 +86,6 @@ import app.chevino.ui.common.AppTopBar
 import app.chevino.ui.common.Glyph
 import app.chevino.ui.common.SegmentedProgress
 import app.chevino.ui.common.ShrinkText
-import app.chevino.ui.common.ViewfinderCorners
 import app.chevino.ui.common.WithCameraPermission
 import app.chevino.ui.common.texture
 import app.chevino.ui.common.frame
@@ -229,26 +226,14 @@ private fun CaptureStep(state: ScanUiState, actions: ScanActions, modifier: Modi
         Box(modifier.fillMaxSize()) {
             CameraPreview(Modifier.fillMaxSize(), imageCapture = imageCapture)
             Column(Modifier.fillMaxSize()) {
-                // Il pannello coi comandi ha la precedenza: suggerimento e mirino prendono solo l'altezza
+                // Il pannello coi comandi ha la precedenza: il suggerimento prende solo l'altezza
                 // che avanza (su schermi minuscoli con caratteri enormi il suggerimento viene tagliato).
                 Column(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
                     CameraHint(
                         stringResource(if (state.interrupted) R.string.scan_interrupted else R.string.scan_hint),
                         Modifier.align(Alignment.CenterHorizontally).padding(start = 24.dp, end = 24.dp, top = 16.dp),
                     )
-                    // Il mirino occupa lo spazio libero fra suggerimento e pannello, senza finirci sotto:
-                    // con schermi bassi o caratteri ingranditi si rimpicciolisce mantenendo le proporzioni.
-                    BoxWithConstraints(
-                        Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        // Se lo spazio è troppo poco gli angoli si accavallerebbero: meglio non disegnarli.
-                        if (maxHeight >= 120.dp) {
-                            ViewfinderCorners(
-                                Modifier.widthIn(max = 260.dp).heightIn(max = 340.dp).aspectRatio(230f / 300f),
-                            )
-                        }
-                    }
+                    Spacer(Modifier.weight(1f))
                 }
                 Column(Modifier.fillMaxWidth().background(ShotDark.copy(alpha = 0.85f))) {
                     Box(Modifier.fillMaxWidth().height(2.dp).background(Tokens.Accent))

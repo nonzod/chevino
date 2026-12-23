@@ -10,16 +10,13 @@ import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -59,7 +56,6 @@ import app.chevino.ui.common.GlyphIcon
 import app.chevino.ui.common.AppIconButton
 import app.chevino.ui.common.Glyph
 import app.chevino.ui.common.RatingStars
-import app.chevino.ui.common.ViewfinderCorners
 import app.chevino.ui.common.WithCameraPermission
 import app.chevino.ui.common.yearLabel
 import app.chevino.ui.theme.Tokens
@@ -129,17 +125,9 @@ fun SearchTab(
                 )
             }
 
-            // Il mirino sta nello spazio sopra suggerimento o risultati e si rimpicciolisce (o sparisce)
-            // quando quelli crescono: su schermi bassi o con caratteri grandi non ci finisce sotto.
+            // Suggerimento e risultati in basso, sopra lo spazio libero dell'anteprima.
             Column(Modifier.fillMaxSize()) {
-                BoxWithConstraints(
-                    Modifier.weight(1f).fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 40.dp, bottom = 8.dp),
-                    contentAlignment = Alignment.TopCenter,
-                ) {
-                    if (maxHeight >= 100.dp) {
-                        ViewfinderCorners(Modifier.widthIn(max = 250.dp).heightIn(max = 210.dp).aspectRatio(250f / 210f))
-                    }
-                }
+                Spacer(Modifier.weight(1f))
                 Column(
                     Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp, bottom = 8.dp, top = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
