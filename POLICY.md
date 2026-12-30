@@ -31,7 +31,7 @@ Chevino does **not** collect, store, or transmit any personal data to the develo
 - **Camera**: to photograph labels and to recognise bottles. Images are analysed entirely on the device.
 - **Bluetooth, Wi-Fi and nearby devices** (on Android 12 and earlier this is shown as "location"): only to sync wines and tastings with a nearby phone that you choose. The app does not use these permissions to determine your location.
 - **Internet**: only to download the optional AI model.
-- **Notifications**: to show the progress of the AI model download, and to tell you when the on-device AI has finished reading a label in the background, and to remind you once a month to save a backup.
+- **Notifications**: to show the progress of the AI model download, to tell you when the on-device AI has finished reading a label in the background, and to remind you once a month to save a backup.
 
 ## Network Communication
 

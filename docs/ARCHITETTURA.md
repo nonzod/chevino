@@ -33,6 +33,12 @@ Regola: la UI vede solo `core:model` e `core:domain`. Le entità Room non escono
 - **Transazioni**: i casi d'uso che toccano più tabelle (`SaveTasting`, `SaveWine`,
   `SaveScannedWine`, `AddPhoto`, …) usano `TransactionRunner.atomically`; un `Outcome.Failure`
   annulla tutta la transazione.
+- **Unione di vini** (`DuplicatesRepository.merge`): resta sempre l'id minore, così due telefoni che uniscono la
+  stessa coppia convergono; i dati della scheda sono quelli scelti dall'utente, completati con l'altra. L'altro vino
+  resta come redirect (`mergedInto`) e `MergedWineRepair` sposta anche ciò che gli arriva dopo, col sync.
+- **Cantine personali e condivise** (`CellarRepository.setShared`): da condivisa a personale solo senza altri membri
+  (`CellarError.HasMembers`). Una cantina personale non esce dal telefono e non accetta dati da altri: all'amico tolto
+  arriva solo la fine della sua partecipazione.
 
 ## Concorrenza
 
