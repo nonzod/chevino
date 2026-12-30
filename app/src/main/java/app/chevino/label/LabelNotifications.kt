@@ -51,19 +51,37 @@ class LabelNotifications @Inject constructor(@ApplicationContext private val con
             else -> context.resources.getQuantityString(R.plurals.label_done_corrections, n, n)
         }
         val name = listOf(wine.producer, wine.name).filter { it.isNotBlank() }.joinToString(" · ")
-        val notification = NotificationCompat.Builder(context, channel("label-done", R.string.label_channel_done, NotificationManager.IMPORTANCE_DEFAULT))
+        val channel = channel("label-done", R.string.label_channel_done, NotificationManager.IMPORTANCE_DEFAULT)
+        val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_glass)
             .setContentTitle(context.getString(if (reading.corrections == null) R.string.label_failed_title else R.string.label_done_title, name))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setAutoCancel(true)
             .setContentIntent(open(wine.id))
+            .setGroup(GROUP)
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
             .build()
         manager.notify(wine.id.value, DONE_ID, notification)
+        // Senza un gruppo nostro Android ne crea uno che, toccato, apre l'elenco dei vini e cancella tutto.
+        // Questo apre l'elenco lasciando le notifiche; con la freccia si espande e si sceglie il vino.
+        val summary = NotificationCompat.Builder(context, channel)
+            .setSmallIcon(R.drawable.ic_stat_glass)
+            .setContentTitle(context.getString(R.string.label_channel_done))
+            .setGroup(GROUP)
+            .setGroupSummary(true)
+            .setContentIntent(open(null))
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+            .build()
+        manager.notify(SUMMARY_ID, summary)
     }
 
     /** Correzioni già gestite dalla scheda del vino. */
-    fun cancel(wineId: WineId) = manager.cancel(wineId.value, DONE_ID)
+    fun cancel(wineId: WineId) {
+        manager.cancel(wineId.value, DONE_ID)
+        // Tolta l'ultima, il riepilogo resterebbe da solo.
+        if (manager.activeNotifications.none { it.id == DONE_ID && it.tag != wineId.value }) manager.cancel(SUMMARY_ID)
+    }
 
     private fun open(wineId: WineId?): PendingIntent {
         val intent = Intent(context, MainActivity::class.java)
@@ -76,6 +94,8 @@ class LabelNotifications @Inject constructor(@ApplicationContext private val con
     companion object {
         const val READING_ID = 7002
         private const val DONE_ID = 7003
+        private const val SUMMARY_ID = 7004
+        private const val GROUP = "label-done"
         private const val SCHEME = "chevino"
 
         /** Il vino da aprire, se [intent] viene da una notifica. */
