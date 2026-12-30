@@ -37,6 +37,13 @@
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
 
+        <!-- ML Kit e MediaPipe mandano statistiche d'uso a Google tramite questo componente. Senza, le scartano
+             subito: l'app non invia dati, come promette la privacy policy. Non togliere anche i suoi job:
+             le librerie li cercano. -->
+        <service
+            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            tools:node="remove" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"
