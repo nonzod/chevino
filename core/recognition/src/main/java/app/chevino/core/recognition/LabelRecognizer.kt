@@ -25,8 +25,8 @@ data class RecognitionResult(
 }
 
 /**
- * Prova a riconoscere il vino dalle foto: prima OCR + euristiche; se il risultato è povero
- * e c'è un [LabelAiFallback] disponibile, chiede a lui.
+ * Riconosce il vino dalle foto: OCR + euristiche e poi, se c'è un [LabelAiFallback] disponibile,
+ * il modello AI, che corregge la lettura ([AiMerger]).
  */
 @Singleton
 class LabelRecognizer @Inject constructor(
@@ -44,6 +44,7 @@ class LabelRecognizer @Inject constructor(
         WineDictionary.fromJson(asset("denominations.json"), asset("grapes.json"), producers)
     }
     private val parser by lazy { LabelParser(dictionary, Year.now().value) }
+    private val merger by lazy { AiMerger(dictionary, parser) }
 
     private fun asset(name: String) = context.assets.open(name).bufferedReader().use { it.readText() }
 
@@ -52,7 +53,7 @@ class LabelRecognizer @Inject constructor(
     /** true se il modello AI è installato e attivo. Legge file e librerie native: mai sul main. */
     override suspend fun aiAvailable(): Boolean = withContext(io) { aiFallback.isAvailable() }
 
-    override suspend fun recognize(photos: List<Uri>, allowAi: Boolean, forceAi: Boolean): RecognitionResult = withContext(compute) {
+    override suspend fun recognize(photos: List<Uri>, allowAi: Boolean): RecognitionResult = withContext(compute) {
         val pages = photos.mapIndexed { i, uri ->
             val page = runCatchingCancellable { ocr.read(uri) }
                 .onFailure { Log.w(TAG, "OCR fallito: $uri", it) }
@@ -63,11 +64,11 @@ class LabelRecognizer @Inject constructor(
         val guess = pages.map(parser::parse).reduceOrNull { acc, g -> acc.mergedWith(g) } ?: LabelGuess()
         val texts = pages.map { it.text }
 
-        val weak = guess.confidence < LabelParser.LOW_CONFIDENCE
-        if (allowAi && (weak || forceAi) && photos.isNotEmpty() && aiAvailable()) {
+        // La confidenza dell'OCR non dice se la lettura è giusta (un nome storpiato vale come uno esatto):
+        // se il modello c'è, si usa sempre.
+        if (allowAi && photos.isNotEmpty() && aiAvailable()) {
             val ai = try {
-                aiFallback.recognize(photos.first(), texts.firstOrNull().orEmpty())?.let(::normalizeAi)
-                    ?.completedWith(guess)?.withDenominationFrom(guess)
+                aiFallback.recognize(photos.first(), texts.firstOrNull().orEmpty())
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -76,7 +77,7 @@ class LabelRecognizer @Inject constructor(
             }
             if (ai != null && !ai.isEmpty) {
                 // L'AI vince sui campi che trova; l'OCR completa quelli mancanti.
-                return@withContext RecognitionResult(ai.mergedWith(guess), texts, RecognitionResult.Source.AI)
+                return@withContext RecognitionResult(merger.merge(ai, guess), texts, RecognitionResult.Source.AI)
             }
         }
         RecognitionResult(guess, texts, RecognitionResult.Source.OCR)
@@ -89,12 +90,10 @@ class LabelRecognizer @Inject constructor(
     override suspend fun validate(photos: List<Uri>, proposed: LabelGuess, ocrTexts: List<String>): LabelGuess? = withContext(compute) {
         if (photos.isEmpty() || !aiAvailable()) return@withContext null
         try {
-            aiFallback.validate(photos.first(), proposed, ocrTexts.firstOrNull().orEmpty())?.let(::normalizeAi)
-                ?.completedWith(proposed)
-                ?.let { g ->
-                    val ocr = ocrTexts.firstOrNull()?.let { parse(OcrPage(it.lines().map { l -> OcrLine(l, 1f) })) } ?: LabelGuess()
-                    g.completedWith(ocr).withDenominationFrom(ocr)
-                }
+            aiFallback.validate(photos.first(), proposed, ocrTexts.firstOrNull().orEmpty())?.let { ai ->
+                val ocr = ocrTexts.firstOrNull()?.let { parse(OcrPage(it.lines().map { l -> OcrLine(l, 1f) })) } ?: LabelGuess()
+                merger.check(ai, proposed, ocr)
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -103,56 +102,8 @@ class LabelRecognizer @Inject constructor(
         }
     }
 
-    /** Allinea la risposta del modello al dizionario: denominazione ufficiale, regione, paese, tipo. */
-    internal fun normalizeAi(ai: LabelGuess): LabelGuess {
-        val fromDict = if (ai.denomination.isBlank()) LabelGuess()
-        else parser.parse(OcrPage(listOf(OcrLine(ai.denomination, 1f))))
-        // La denominazione vale solo se è nel dizionario o porta la sua classe (DOC, DOCG, IGT, AOC…):
-        // così non passano il nome del vino o un vitigno messi al suo posto.
-        val denomination = fromDict.denomination.takeUnless {
-            Text.normalize(it) == Text.normalize(ai.name) && !CLASS_SUFFIX.containsMatchIn(it)
-        }.orEmpty()
-        val known = dictionary.grapes.map { it.second.name }
-        val (aiProducer, name) = fixProducerName(Text.smartCase(ai.producer), Text.smartCase(ai.name))
-        // Il modello sbaglia a volte qualche lettera di un nome noto: si prende la grafia del dizionario.
-        val producer = aiProducer.takeIf { it.isNotBlank() }?.let { dictionary.closestProducer(it)?.name } ?: aiProducer
-        return ai.copy(
-            producer = producer,
-            name = name,
-            denomination = denomination,
-            region = ai.region.ifBlank { fromDict.region },
-            country = ai.country.ifBlank { fromDict.country },
-            color = ai.color ?: fromDict.color,
-            style = ai.style ?: fromDict.style,
-            grapes = ai.grapes.map { g -> known.firstOrNull { Text.normalize(it) == Text.normalize(g) } ?: Text.smartCase(g) },
-            confidence = maxOf(ai.confidence, 0.7f),
-        )
-    }
-
-    /**
-     * Se il modello ha dato come produttore solo la forma societaria ("Azienda Agricola", "Coop."),
-     * si usa il produttore completo di [other] quando lo contiene o la estende.
-     */
-    private fun LabelGuess.completedWith(other: LabelGuess): LabelGuess {
-        if (!isBareLegalForm(producer)) return this
-        val candidate = other.producer.trim()
-        if (candidate.isBlank() || isBareLegalForm(candidate)) return this
-        return copy(producer = candidate)
-    }
-
-    /** La denominazione dell'OCR viene dal dizionario o da una sigla letta: è più affidabile di quella del modello. */
-    private fun LabelGuess.withDenominationFrom(ocr: LabelGuess): LabelGuess {
-        if (ocr.denomination.isBlank()) return this
-        return copy(
-            denomination = ocr.denomination,
-            region = region.ifBlank { ocr.region },
-            country = country.ifBlank { ocr.country },
-        )
-    }
-
     internal companion object {
         private const val TAG = "ChevinoAI"
-        private val CLASS_SUFFIX = Regex("\\b(DOCG|DOCa|DOC|IGT|IGP|DOP|AOC|AOP|DO|AVA)\\b")
 
         private val bareLegalForm = Regex(
             "(?:azienda(?: agricola| agraria| vitivinicola)?|az\\.?(?: ?agr(?:icola|aria)?\\.?)?|soc(?:ieta)?\\.? ?agr(?:icola)?\\.?|" +
@@ -192,9 +143,9 @@ interface WineLabelReader {
 
     /**
      * [photos]: la prima è il fronte (etichetta principale), le altre retro/dettagli.
-     * [forceAi]: usa il modello AI anche se l'OCR sembra aver funzionato (richiesta esplicita).
+     * [allowAi]: usa anche il modello AI, se installato (decine di secondi); altrimenti solo l'OCR.
      */
-    suspend fun recognize(photos: List<Uri>, allowAi: Boolean = true, forceAi: Boolean = false): RecognitionResult
+    suspend fun recognize(photos: List<Uri>, allowAi: Boolean = true): RecognitionResult
 
     /** Fa controllare al modello AI una lettura già fatta. null se non disponibile o fallito. */
     suspend fun validate(photos: List<Uri>, proposed: LabelGuess, ocrTexts: List<String>): LabelGuess?

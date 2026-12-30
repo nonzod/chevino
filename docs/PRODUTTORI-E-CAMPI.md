@@ -39,7 +39,7 @@ In `LabelParser.withKnownProducer`:
 3. **Il nome trovato è quasi uguale a uno noto**: si prende la grafia del dizionario ("Mascarelo" diventa "Mascarello"). La somiglianza si misura con Jaro-Winkler e deve essere almeno 0,92, con al massimo 1 lettera diversa (2 da 8 lettere in su); si confrontano solo nomi con la stessa iniziale e lunghi almeno 6 lettere. Senza il limite di lettere, "Poderi Castellare" diventava "Podere ristella".
 4. **Un nome noto scritto altrove sull'etichetta non sostituisce quello delle regole**, perché in Open Food Facts il marchio a volte è il nome del vino.
 
-La correzione della grafia (punto 3) si applica anche al produttore restituito dall'AI (`LabelRecognizer.normalizeAi`).
+La correzione della grafia (punto 3) si applica anche al produttore restituito dall'AI (`AiMerger.normalize`).
 
 Le funzioni `Similarity.jaroWinkler` e `Similarity.levenshtein` sono in `core:common`. La usa anche la ricerca dei doppioni dopo una sincronizzazione.
 
@@ -150,3 +150,22 @@ adb logcat -d -s FieldDetectorDeviceTest:I
 - `KnownProducerTest`, `SingleWordProducerTest`, `LabelFieldTest`, `FieldPhotoCasesTest` in `core/recognition/src/test`. Gli ultimi riproducono i casi sbagliati trovati sul telefono.
 - I test di `LabelParserTest` già esistenti girano con il `producers.json` vero.
 - Con il dizionario, "BOLLINGER" su un'etichetta Champagne viene riconosciuto come produttore e "Special Cuvée" diventa il nome del vino (prima "Bollinger" finiva nel nome).
+
+## Prova completa con l'AI
+
+Stesse 13 foto, tutti i campi, risposte controllate a mano (30 dicembre 2026). "Tutto giusto" = produttore, nome, denominazione e annata.
+
+| Lettura | Produttore | Nome | Denominazione | Annata | Tutto giusto | Tempo sul Pixel 8a |
+|---|---|---|---|---|---|---|
+| Solo OCR, detector e regole | 6 | 2 | 4 | 12 | 0 | 2 s |
+| Con Qwen3-VL 2B | 12 | 9 | 12 | 13 | 9 | 43–63 s |
+
+Le letture del 2B sono quelle fatte dal telefono, ripassate nel codice definitivo di lettura del JSON e unione. Il 4B è stato provato sul telefono solo su 2 foto (113 e 126 s, tutte e due giuste).
+
+- **L'AI si usa sempre, se installata.** La confidenza dell'OCR non dice se la lettura è giusta: un nome storpiato vale quanto uno esatto. L'OCR si mostra subito e l'AI aggiorna poi i campi che l'utente non ha toccato (`ScanViewModel.refineWithAi`).
+- **Unione** (`AiMerger`): denominazione del dizionario prima di tutto; senza un nome proprio il vino si chiama come la denominazione; i vitigni che non sono scritti sull'etichetta si scartano; un anno che le regole hanno scartato (premi) non torna come annata.
+- **Thread** (`chevino_llm.cpp`): sono fissi, uno per core veloce. Lasciati ad Android finivano sullo stesso core e la risposta usciva a oltre un secondo per token.
+- **Istruzioni prima della foto**: sono uguali per tutte le etichette, quindi il loro stato resta in cache (64 MB col 2B) e si rileggono solo la prima volta.
+- Ritagliare la foto attorno al testo dell'OCR peggiora la lettura: taglia le scritte che l'OCR non ha visto. Dare più dettaglio all'immagine (768 token invece di 256) aiuta poco e solo il 4B.
+
+Per rifare la prova: `LabelBenchmarkDeviceTest` (solo OCR, in `core/recognition`) e `LabelAiDeviceTest` (con l'AI, in `core/llm`; il modello va copiato nella cartella del pacchetto di test).

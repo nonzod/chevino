@@ -105,11 +105,15 @@ class LabelParser(private val dict: WineDictionary, private val currentYear: Int
     private val foundedWords = listOf("dal ", "since", "fondat", "founded", "est.", "depuis", "seit", "desde", "anno di", "©", "copyright", "dall'anno", "established")
     private val vintageWords = listOf("vendemmia", "vintage", "millesime", "cosecha", "annata", "jahrgang", "harvest", "colheita")
 
+    private val award = Regex("[gc]ambero|bere\\s?bene|bibenda|tre bicchieri|slow wine|decanter|mundus vini|concours|\\bmeda(?:l|gl)|\\baward")
+
     private fun findVintage(lines: List<Line>): YearHit? {
         var best: YearHit? = null
         var bestScore = Float.NEGATIVE_INFINITY
-        for (line in lines) {
+        for ((i, line) in lines.withIndex()) {
             if (foundedWords.any { it in line.norm }) continue
+            // L'anno di un premio (bollino "Gambero Rosso - Berebene 2025") non è l'annata.
+            if (listOfNotNull(lines.getOrNull(i - 1), line, lines.getOrNull(i + 1)).any { award.containsMatchIn(it.norm) }) continue
             for (m in yearRegex.findAll(line.norm)) {
                 val year = m.value.toInt()
                 if (year < 1900 || year > currentYear) continue
@@ -180,17 +184,20 @@ class LabelParser(private val dict: WineDictionary, private val currentYear: Int
             "d\\.?\\s?o\\.?\\s?p\\.?|a\\.?\\s?o\\.?\\s?[cp]\\.?|doca|vino)(?=\\s|$|[.,;:()-])",
     )
 
+    /** "e garantita" rimasto da una dicitura spezzata su due righe o letta male ("E GARANTTA"): non è una zona. */
+    private val guaranteed = Regex("(?i)\\be?\\s*garan[\\p{L}]*")
+
     private fun findMarkedDenomination(lines: List<Line>): MarkedDenomination? {
         for ((i, line) in lines.withIndex()) {
             if (isAddressOrLegal(line.norm)) continue
             val cls = classPatterns.firstOrNull { it.second.containsMatchIn(line.norm) }?.first ?: continue
-            val rest = clean(line.raw.replace(classWords, " ").replace(Regex("[()]"), " "))
+            val rest = clean(line.raw.replace(classWords, " ").replace(guaranteed, " ").replace(Regex("[()]"), " "))
             if (rest.count(Char::isLetter) >= 3 && rest.length <= 40) {
                 return MarkedDenomination(Text.smartCase(rest), cls, setOf(line))
             }
             // Dicitura da sola ("Denominazione di Origine Controllata"): la zona è sulla riga sopra.
             val place = sequenceOf(lines.getOrNull(i - 1), lines.getOrNull(i + 1)).filterNotNull().firstOrNull { l ->
-                !isNoise(l.norm) && !hasMarker(l.norm) && yearRegex.find(l.norm) == null &&
+                !isNoise(l.norm) && !hasMarker(l.norm) && !guaranteed.containsMatchIn(l.norm) && yearRegex.find(l.norm) == null &&
                     l.norm.count(Char::isLetter) >= 3 && l.norm.length <= 40 && !producerPrefix.containsMatchIn(l.norm)
             } ?: continue
             return MarkedDenomination(Text.smartCase(clean(place.raw)), cls, setOf(line, place))

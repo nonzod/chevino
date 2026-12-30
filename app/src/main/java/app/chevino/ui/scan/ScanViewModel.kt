@@ -81,8 +81,6 @@ data class ScanUiState(
     val showErrors: Boolean = false,
     /** Il modello AI è installato e attivo. */
     val aiAvailable: Boolean = false,
-    /** Durante l'analisi: il modello AI potrebbe essere al lavoro (attesa più lunga). */
-    val aiMayRun: Boolean = false,
     val validation: Validation = Validation.Idle,
     /** L'analisi precedente è stata interrotta perché Android ha chiuso l'app: si può riprovare. */
     val interrupted: Boolean = false,
@@ -122,8 +120,7 @@ interface ScanActions {
     fun addShot(uri: Uri)
     fun removeShot(index: Int)
     fun retake()
-    fun analyze(forceAi: Boolean = false)
-    fun cancelAnalysis()
+    fun analyze()
     fun updateDraft(transform: (WineDraft) -> WineDraft)
     fun swapProducerName()
     fun moveText(text: String, target: DraftField)
@@ -186,24 +183,23 @@ class ScanViewModel @Inject constructor(
     override fun removeShot(index: Int) = _state.update { s -> s.copy(shots = s.shots.filterIndexed { i, _ -> i != index }) }
 
     override fun retake() {
+        validationJob?.cancel()
         deleteTempShots(_state.value.shots)
         _state.value = ScanUiState()
     }
 
-    private var analysis: Job? = null
-
-    /** [forceAi]: richiesta esplicita di usare il modello AI anche se l'OCR ha trovato qualcosa. */
-    override fun analyze(forceAi: Boolean) {
+    /** Legge le foto con l'OCR e mostra subito il risultato; poi, se il modello è installato, lo corregge l'AI. */
+    override fun analyze() {
         val shots = _state.value.shots
         if (shots.isEmpty() || _state.value.step == ScanStep.Analyzing) return
+        validationJob?.cancel()
         _state.update { it.copy(step = ScanStep.Analyzing, interrupted = false) }
-        analysis = viewModelScope.launch {
+        viewModelScope.launch {
+            val result = recognizer.recognize(shots, allowAi = false)
             val ai = recognizer.aiAvailable()
-            _state.update { it.copy(aiAvailable = ai, aiMayRun = ai) }
-            val result = recognizer.recognize(shots, forceAi = forceAi)
             firstReading = result.guess
             firstSource = result.source
-            aiUsed = result.source == RecognitionResult.Source.AI
+            aiUsed = false
             val draft = result.guess.toDraft()
             val matches = wines.findSimilar(draft).map { it.wine }
             _state.update {
@@ -215,21 +211,59 @@ class ScanViewModel @Inject constructor(
                     recognizedTexts = ScanUiState.textsFrom(result.ocrTexts),
                     confidence = result.guess.confidence,
                     source = result.source,
-                    aiMayRun = false,
-                    validation = Validation.Idle,
+                    aiAvailable = ai,
+                    validation = if (ai) Validation.Running else Validation.Idle,
                     matches = matches,
-                    // Somiglianza alta: proponiamo già il vino esistente.
-                    selectedMatchId = matches.firstOrNull()?.takeIf { m -> isStrongMatch(m, draft) }?.id,
+                    selectedMatchId = strongMatch(matches, draft),
                 )
             }
+            if (ai) validationJob = viewModelScope.launch { refineWithAi(shots) }
         }
     }
 
-    /** Interrompe l'analisi (es. il modello AI ci mette troppo) e torna agli scatti. */
-    override fun cancelAnalysis() {
-        analysis?.cancel()
-        _state.update { it.copy(step = ScanStep.Capture, aiMayRun = false) }
+    /** Rilegge con l'AI e aggiorna i campi, tranne quelli che l'utente ha già corretto a mano nel frattempo. */
+    private suspend fun refineWithAi(shots: List<Uri>) {
+        val before = _state.value
+        val result = recognizer.recognize(shots, allowAi = true)
+        if (result.source != RecognitionResult.Source.AI) {
+            _state.update { it.copy(validation = Validation.Failed) }
+            return
+        }
+        firstReading = result.guess
+        firstSource = result.source
+        aiUsed = true
+        val read = result.guess.toDraft()
+        val year = result.guess.vintage?.toString().orEmpty()
+        fun merged(cur: ScanUiState) = cur.draft.updatedFrom(before.draft, read)
+        val matches = wines.findSimilar(merged(_state.value)).map { it.wine }
+        _state.update { cur ->
+            val draft = merged(cur)
+            cur.copy(
+                draft = draft,
+                year = if (cur.year == before.year) year else cur.year,
+                confidence = result.guess.confidence,
+                source = result.source,
+                validation = Validation.Idle,
+                matches = matches,
+                // Una scelta fatta dall'utente mentre l'AI lavorava non si tocca.
+                selectedMatchId = if (cur.selectedMatchId == before.selectedMatchId) strongMatch(matches, draft) else cur.selectedMatchId,
+            )
+        }
     }
+
+    /** I valori di [read] nei campi rimasti com'erano in [before]; gli altri li ha cambiati l'utente. */
+    private fun WineDraft.updatedFrom(before: WineDraft, read: WineDraft): WineDraft {
+        fun <T> pick(field: (WineDraft) -> T): T = field(if (field(this) == field(before)) read else this)
+        return copy(
+            producer = pick { it.producer }, name = pick { it.name }, denomination = pick { it.denomination },
+            region = pick { it.region }, country = pick { it.country }, color = pick { it.color }, style = pick { it.style },
+            grapes = pick { it.grapes },
+        )
+    }
+
+    /** Somiglianza alta: proponiamo già il vino esistente. */
+    private fun strongMatch(matches: List<Wine>, draft: WineDraft): WineId? =
+        matches.firstOrNull()?.takeIf { isStrongMatch(it, draft) }?.id
 
     private fun isStrongMatch(w: Wine, d: WineDraft): Boolean {
         fun n(s: String) = TextNorm.compactKey(s)
@@ -361,7 +395,9 @@ class ScanViewModel @Inject constructor(
             _state.update { it.copy(showErrors = true) }
             return
         }
-        _state.update { it.copy(saving = true) }
+        // Si salva ciò che si vede: l'AI ancora al lavoro non deve cambiare i campi durante il salvataggio.
+        validationJob?.cancel()
+        _state.update { it.copy(saving = true, validation = Validation.Idle) }
         viewModelScope.launch {
             // Vino, annata e foto in un'unica transazione: un errore non lascia vini a metà.
             val shots = s.shots.mapIndexed { i, uri -> ScanShot(ImageSource(uri.toString()), s.ocrTexts.getOrNull(i)) }

@@ -153,7 +153,7 @@ class WineEditViewModel @Inject constructor(
             }
             val ai = reader.aiAvailable()
             _state.update { it.copy(reread = Reread.Running(ai)) }
-            val result = reader.recognize(uris, allowAi = ai, forceAi = ai)
+            val result = reader.recognize(uris, allowAi = ai)
             val guess = result.guess
             if (guess.isEmpty && guess.vintage == null) {
                 _state.update { it.copy(reread = Reread.Failed) }

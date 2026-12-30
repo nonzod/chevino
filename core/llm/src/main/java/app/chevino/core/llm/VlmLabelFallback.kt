@@ -7,6 +7,7 @@ import app.chevino.core.recognition.LabelAiFallback
 import app.chevino.core.recognition.LabelGuess
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -28,7 +29,7 @@ class VlmLabelFallback @Inject constructor(
     override suspend fun recognize(photo: Uri, ocrText: String): LabelGuess? {
         val hint = ocrText.replace(Regex("\\s+"), " ").trim().take(OCR_HINT_CHARS)
         val question = buildString {
-            append(QUESTION)
+            append("Read this label.")
             if (hint.isNotEmpty()) append("\nText found by OCR (may contain errors): ").append(hint)
         }
         val answer = engine.ask(photo, question, SYSTEM) ?: return null
@@ -50,11 +51,10 @@ class VlmLabelFallback @Inject constructor(
             put("grapes", JsonArray(proposed.grapes.map(::JsonPrimitive)))
         }
         val question = buildString {
-            append("A first automatic reading of this wine label gave this JSON, which may contain mistakes:\n")
+            append("A first automatic reading of this label gave this JSON, which may contain mistakes:\n")
             append(current.toString())
             append("\nCheck every field against the label and fix it. ")
-            append(RULES)
-            append(" Keep values that are correct. Answer only with the corrected JSON, same keys, no other text.")
+            append("Keep values that are correct. Answer only with the corrected JSON.")
             if (hint.isNotEmpty()) append("\nText found by OCR (may contain errors): ").append(hint)
         }
         val answer = engine.ask(photo, question, SYSTEM) ?: return null
@@ -81,23 +81,38 @@ class VlmLabelFallback @Inject constructor(
                 "\"Indicazione Geografica Tipica\" = IGT, \"Appellation ... Contrôlée\" = AOC), use the place name with the short class. " +
                 "The denomination is never the wine's own name and never a grape variety alone (a grape is allowed only " +
                 "inside an official name like \"Barbera d'Asti DOCG\"). Put grape varieties in grapes. " +
-                "If no class is written on the label, denomination is \"\"."
+                "If no class is written on the label, denomination is \"\". " +
+                "Medals, awards and guide stickers (e.g. \"Gambero Rosso\") are not wine data: never use their year as vintage."
 
-        private const val SYSTEM = "You read wine labels and extract data precisely. You never invent information."
-        private const val QUESTION =
-            "Read this wine label. Answer only with JSON, no other text: " +
+        /** Uguale per tutte le etichette e prima della foto: il motore ne tiene lo stato e non la rilegge ogni volta. */
+        private const val SYSTEM =
+            "You read wine labels and extract data precisely. You never invent information. " +
+                "Answer only with JSON on a single line, no spaces, no other text: " +
                 "{\"producer\":\"\",\"name\":\"\",\"denomination\":\"\",\"region\":\"\",\"country\":\"\"," +
                 "\"color\":\"white|rose|red\",\"style\":\"still|frizzante|sparkling\",\"vintage\":0,\"grapes\":[]}. " +
                 RULES + " Use \"\" or 0 for anything not written on the label."
 
         private val json = Json { isLenient = true; ignoreUnknownKeys = true }
 
+        private val pair = Regex("\"(\\w+)\"\\s*:\\s*(\"(?:[^\"\\\\]|\\\\.)*\"|\\d+|\\[[^\\[\\]]*])")
+
+        /**
+         * I campi leggibili di un JSON rovinato: i modelli piccoli a volte sbagliano la chiusura ("]\"}", "]》")
+         * dopo aver letto bene l'etichetta.
+         */
+        private fun salvage(text: String): JsonObject = JsonObject(
+            pair.findAll(text).mapNotNull { m ->
+                runCatching { json.parseToJsonElement(m.groupValues[2]) }.getOrNull()?.let { m.groupValues[1] to it }
+            }.toMap(),
+        )
+
         /** Estrae il primo oggetto JSON dalla risposta (il modello a volte lo mette in ```json). */
         fun parse(answer: String, currentYear: Int = Year.now().value): LabelGuess? {
             val start = answer.indexOf('{')
+            if (start < 0) return null
             val end = answer.lastIndexOf('}')
-            if (start < 0 || end <= start) return null
-            val obj = runCatching { json.parseToJsonElement(answer.substring(start, end + 1)).jsonObject }.getOrNull() ?: return null
+            val obj = (if (end > start) runCatching { json.parseToJsonElement(answer.substring(start, end + 1)).jsonObject }.getOrNull() else null)
+                ?: salvage(answer.substring(start))
             fun str(key: String) = (obj[key] as? JsonPrimitive)?.contentOrNull?.trim()
                 ?.takeUnless { it.equals("null", true) || it.equals("unknown", true) || it == "0" }.orEmpty()
             val vintage = (obj["vintage"] as? JsonPrimitive)?.let { it.intOrNull ?: it.contentOrNull?.trim()?.toIntOrNull() }

@@ -241,7 +241,6 @@
     <string name="backup_err_open">The file cannot be opened. Choose another location.</string>
     <string name="backup_err_generic">Something went wrong. Try again, or choose another location.</string>
     <string name="scan_low_confidence_no_ai">The label was only partly readable: please check the fields. For hard labels, you can install the AI model from More → Label recognition model.</string>
-    <string name="scan_ai_wait">If the label is hard to read, the AI model may take up to a minute.</string>
     <string name="ai_title">Label recognition model</string>
     <string name="ai_intro">When text recognition is not enough (decorative fonts, unusual labels), Chevino can use a small AI model that reads the photo directly on your phone.</string>
     <string name="ai_model_info">Size: %1$s · Licence %2$s · by Alibaba (Qwen)</string>
@@ -268,8 +267,8 @@
     <string name="scan_swap_producer_name">Swap producer and name</string>
     <string name="scan_empty_value">(empty)</string>
     <string name="scan_validate_ai">Check with AI</string>
-    <string name="scan_validate_help">The AI compares the fields with the photo and suggests corrections (about 20–30 seconds).</string>
-    <string name="scan_validating">The AI is checking the label…</string>
+    <string name="scan_validate_help">The AI compares the fields with the photo and suggests corrections (about a minute, two with the 4B model).</string>
+    <string name="scan_validating">The AI is reading the label and will soon update the fields you have not changed.</string>
     <string name="scan_validate_confirmed">The AI confirms the fields.</string>
     <string name="scan_validate_failed">The check did not work. Try again or correct the fields by hand.</string>
     <string name="scan_validate_suggestions">AI corrections: choose which to apply</string>

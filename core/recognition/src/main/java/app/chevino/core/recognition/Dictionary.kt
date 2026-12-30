@@ -58,6 +58,12 @@ class WineDictionary(
             .mapValues { (_, list) -> list.sortedByDescending { it.first.length } }
     }
 
+    /** Chiave della denominazione più lunga scritta in [text], o null se non ne contiene nessuna. */
+    fun denominationKey(text: String): String? {
+        val norm = Text.normalize(text)
+        return denominations.firstOrNull { (key, _) -> Text.findWord(norm, key) >= 0 }?.first
+    }
+
     val producerCount: Int get() = producersByFirstWord.values.sumOf { it.size }
 
     /**

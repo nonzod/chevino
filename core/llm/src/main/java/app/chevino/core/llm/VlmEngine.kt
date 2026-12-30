@@ -10,6 +10,7 @@ import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.concurrent.Executors
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -58,7 +59,7 @@ class VlmEngine @Inject constructor(
                 check(h != 0L) { "modello non caricato" }
                 if (!job.attach(h)) return@execute
                 try {
-                    val out = LlmNative.nativeGenerate(h, image.bytes, image.width, image.height, prompt, VlmModel.MAX_OUTPUT_TOKENS)
+                    val out = LlmNative.nativeGenerate(h, image.bytes, image.width, image.height, prompt, VlmModel.MAX_OUTPUT_TOKENS, prefixFile(variant).path)
                     Log.i(TAG, "risposta in ${System.currentTimeMillis() - start} ms")
                     if (cont.isActive) cont.resume(out?.decodeToString())
                 } finally {
@@ -70,6 +71,9 @@ class VlmEngine @Inject constructor(
             }
         }
     }
+
+    /** Stato del modello dopo le istruzioni: diverso per variante, e nella cache perché si può sempre rifare. */
+    private fun prefixFile(v: VlmVariant) = File(context.cacheDir, "vlm-${v.id}-${v.revision.take(8)}.state")
 
     /**
      * Handle nativo condiviso tra il thread del modello e chi cancella. Cancellazione e liberazione

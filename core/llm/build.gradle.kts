@@ -27,6 +27,8 @@ android {
             version = "3.22.1"
         }
     }
+    // Come nell'app: llama.cpp cerca i moduli CPU su disco (serve all'APK dei test sul telefono).
+    packaging { jniLibs { useLegacyPackaging = true } }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

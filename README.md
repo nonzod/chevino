@@ -64,7 +64,7 @@ Tutto il riconoscimento avviene **sul dispositivo**: le foto non vengono mai car
 1. **OCR**: ML Kit Text Recognition legge il testo dell'etichetta.
 2. **Parser**: euristiche e dizionari (denominazioni, vitigni, forme societarie, circa 7.000 produttori) estraggono produttore, nome, annata e denominazione.
 3. **Somiglianza visiva**: un embedder MobileNet V3 (MediaPipe) confronta la bottiglia inquadrata con quelle già in archivio, per la ricerca dalla fotocamera.
-4. **AI locale (opzionale)**: per le etichette difficili si può scaricare un modello visivo
+4. **AI locale (opzionale)**: per leggere molto meglio le etichette si può scaricare un modello visivo
    [Qwen3‑VL](https://huggingface.co/Qwen) (2B o 4B, quantizzato a 4 bit) eseguito con
    [llama.cpp](https://github.com/ggml-org/llama.cpp) direttamente sul telefono.
    I file sono scaricati da Hugging Face a una revisione fissata e verificati con SHA‑256.

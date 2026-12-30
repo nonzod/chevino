@@ -20,7 +20,7 @@ class VlmDeviceTest {
         val manager = ModelManager(context)
         val label = File(context.filesDir, "label.jpg")
         assumeTrue("modello o etichetta mancanti", manager.isInstalled() && label.exists())
-        val engine = VlmEngine(context, manager)
+        val engine = VlmEngine(context, manager, kotlinx.coroutines.Dispatchers.IO)
         val fallback = VlmLabelFallback(engine, manager)
         val start = System.currentTimeMillis()
         val guess = withTimeout(180_000) { fallback.recognize(Uri.fromFile(label), "") }

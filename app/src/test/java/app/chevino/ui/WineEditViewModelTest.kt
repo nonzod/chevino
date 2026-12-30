@@ -76,12 +76,12 @@ class WineEditViewModelTest {
     private var read: List<Uri> = emptyList()
     private val reader = object : WineLabelReader {
         override suspend fun aiAvailable() = aiInstalled
-        override suspend fun recognize(photos: List<Uri>, allowAi: Boolean, forceAi: Boolean): RecognitionResult {
+        override suspend fun recognize(photos: List<Uri>, allowAi: Boolean): RecognitionResult {
             read = photos
             return RecognitionResult(
                 LabelGuess(producer = "Gaja", name = "Sorì Tildìn", region = "Piemonte", vintage = 2017),
                 ocrTexts = listOf(""),
-                source = if (forceAi) RecognitionResult.Source.AI else RecognitionResult.Source.OCR,
+                source = if (allowAi) RecognitionResult.Source.AI else RecognitionResult.Source.OCR,
             )
         }
         override suspend fun validate(photos: List<Uri>, proposed: LabelGuess, ocrTexts: List<String>): LabelGuess? = null

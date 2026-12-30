@@ -239,7 +239,6 @@
     <string name="backup_err_open">Il file non si apre. Scegli un\'altra posizione.</string>
     <string name="backup_err_generic">Qualcosa è andato storto. Riprova, o scegli un\'altra posizione.</string>
     <string name="scan_low_confidence_no_ai">L\'etichetta è stata letta solo in parte: controlla i campi. Per le etichette difficili puoi installare il modello AI da Altro → Modello di riconoscimento etichette.</string>
-    <string name="scan_ai_wait">Se l\'etichetta è difficile, il modello AI può impiegare fino a un minuto.</string>
     <string name="ai_title">Modello di riconoscimento etichette</string>
     <string name="ai_intro">Quando il riconoscimento del testo non basta (caratteri decorativi, etichette insolite), Chevino può usare un piccolo modello AI che legge la foto direttamente sul telefono.</string>
     <string name="ai_model_info">Dimensione: %1$s · Licenza %2$s · di Alibaba (Qwen)</string>
@@ -266,8 +265,8 @@
     <string name="scan_swap_producer_name">Scambia produttore e nome</string>
     <string name="scan_empty_value">(vuoto)</string>
     <string name="scan_validate_ai">Verifica con l\'AI</string>
-    <string name="scan_validate_help">L\'AI confronta i campi con la foto e propone le correzioni (circa 20–30 secondi).</string>
-    <string name="scan_validating">L\'AI sta controllando l\'etichetta…</string>
+    <string name="scan_validate_help">L\'AI confronta i campi con la foto e propone le correzioni (circa un minuto, due con il modello 4B).</string>
+    <string name="scan_validating">L\'AI sta leggendo l\'etichetta: fra poco aggiorna i campi che non hai modificato.</string>
     <string name="scan_validate_confirmed">L\'AI conferma i campi.</string>
     <string name="scan_validate_failed">La verifica non è riuscita. Riprova o correggi i campi a mano.</string>
     <string name="scan_validate_suggestions">Correzioni dell\'AI: scegli quali applicare</string>

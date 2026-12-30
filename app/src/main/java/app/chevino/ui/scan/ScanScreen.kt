@@ -161,14 +161,14 @@ fun ScanScreen(
         val modifier = Modifier.padding(padding)
         when (state.step) {
             ScanStep.Capture -> CaptureStep(state, viewModel, modifier)
-            ScanStep.Analyzing -> AnalyzingStep(state, viewModel, modifier)
+            ScanStep.Analyzing -> AnalyzingStep(modifier)
             ScanStep.Review -> ReviewStep(state, viewModel, modifier)
         }
     }
 }
 
 @Composable
-private fun AnalyzingStep(state: ScanUiState, actions: ScanActions, modifier: Modifier) {
+private fun AnalyzingStep(modifier: Modifier) {
     // Barra a blocchi: il numero di blocchi pieni cresce e riparte, solo per far vedere che si lavora.
     var filled by remember { mutableIntStateOf(1) }
     LaunchedEffect(Unit) {
@@ -200,13 +200,6 @@ private fun AnalyzingStep(state: ScanUiState, actions: ScanActions, modifier: Mo
                 stringResource(R.string.scan_analyzing),
                 style = Tokens.Section.copy(fontSize = 24.sp, lineHeight = 29.sp, textAlign = TextAlign.Center),
             )
-            if (state.aiMayRun) {
-                Text(
-                    stringResource(R.string.scan_ai_wait),
-                    style = Tokens.Body.copy(fontSize = 15.sp, lineHeight = 22.sp, color = Tokens.Muted, textAlign = TextAlign.Center),
-                )
-                AppButton(stringResource(R.string.cancel), onClick = actions::cancelAnalysis, style = AppButtonStyle.Ghost)
-            }
         }
     }
 }
@@ -397,7 +390,7 @@ private fun ReviewStep(state: ScanUiState, actions: ScanActions, modifier: Modif
 
         if (state.source == RecognitionResult.Source.AI) {
             InfoCard(Glyph.Sparkle, stringResource(R.string.scan_ai_used))
-        } else if (state.lowConfidence) {
+        } else if (state.lowConfidence && state.validation != Validation.Running) {
             InfoCard(
                 Glyph.Alert,
                 stringResource(if (state.aiAvailable) R.string.scan_low_confidence else R.string.scan_low_confidence_no_ai),

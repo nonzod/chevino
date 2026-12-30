@@ -34,7 +34,7 @@ internal object LlmNative {
 
     external fun nativeInit(libDir: String)
     external fun nativeLoad(modelPath: String, mmprojPath: String, nThreads: Int, nCtx: Int, imageMaxTokens: Int): Long
-    external fun nativeGenerate(handle: Long, rgb: ByteArray, width: Int, height: Int, prompt: String, maxTokens: Int): ByteArray?
+    external fun nativeGenerate(handle: Long, rgb: ByteArray, width: Int, height: Int, prompt: String, maxTokens: Int, prefixPath: String): ByteArray?
     external fun nativeCancel(handle: Long)
     external fun nativeFree(handle: Long)
     private external fun nativeMarker(): String

@@ -44,4 +44,17 @@ class VlmParseTest {
         assertNull(VlmLabelFallback.parse("Non riesco a leggere l'etichetta."))
         assertNull(VlmLabelFallback.parse("""{"producer":"","name":""}"""))
     }
+
+    @Test
+    fun `JSON chiuso male - si tengono i campi leggibili`() {
+        // Risposte vere di Qwen3-VL 2B sul Pixel 8a.
+        val quote = VlmLabelFallback.parse("""{"producer":"Les Crêtes","name":"Chambave Moscato","denomination":"Valle d'Aosta","color":"white","vintage":0,"grapes":["Moscato"]"}""", 2026)!!
+        assertEquals("Les Crêtes", quote.producer)
+        assertEquals("Valle d'Aosta", quote.denomination)
+        assertEquals(listOf("Moscato"), quote.grapes)
+        val noBrace = VlmLabelFallback.parse("""{"producer":"Azienda Agricola Flli Cigliati","name":"Barbaresco","vintage":2022,"grapes":["Barbaretto"]》""", 2026)!!
+        assertEquals("Azienda Agricola Flli Cigliati", noBrace.producer)
+        assertEquals(2022, noBrace.vintage)
+        assertEquals(null, VlmLabelFallback.parse("{ non saprei", 2026))
+    }
 }
