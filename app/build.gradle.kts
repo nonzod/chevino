@@ -102,12 +102,12 @@ dependencies {
     implementation(libs.camera.view)
     // ListenableFuture di CameraX: MediaPipe porta una versione vuota di Guava, serve quella completa.
     implementation(libs.guava)
+    implementation(libs.androidx.work.runtime)
     implementation(libs.hilt.android)
     implementation(libs.hilt.navigation.compose)
     ksp(libs.hilt.compiler)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
-    testImplementation(libs.androidx.work.runtime)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)

@@ -68,6 +68,8 @@ Tutto il riconoscimento avviene **sul dispositivo**: le foto non vengono mai car
    [Qwen3‑VL](https://huggingface.co/Qwen) (2B o 4B, quantizzato a 4 bit) eseguito con
    [llama.cpp](https://github.com/ggml-org/llama.cpp) direttamente sul telefono.
    I file sono scaricati da Hugging Face a una revisione fissata e verificati con SHA‑256.
+   Si può salvare il vino senza aspettare: l'AI continua in background, avvisa con una notifica e lascia
+   le correzioni da confermare sulla scheda del vino.
 
 Il produttore ha due aiuti in più: un dizionario dei produttori noti e un piccolo modello che trova sull'etichetta il riquadro del produttore e dell'annata.
 Come funzionano, quanto sono affidabili e come rigenerarli: [docs/PRODUTTORI-E-CAMPI.md](docs/PRODUTTORI-E-CAMPI.md).

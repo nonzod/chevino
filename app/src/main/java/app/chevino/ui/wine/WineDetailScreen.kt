@@ -64,6 +64,8 @@ import app.chevino.ui.common.RatingStars
 import app.chevino.ui.common.YearDialog
 import app.chevino.ui.common.wineColorLabel
 import app.chevino.ui.common.wineStyleLabel
+import app.chevino.ui.scan.AiReadingRow
+import app.chevino.ui.scan.SuggestionsCard
 import app.chevino.ui.theme.Tokens
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -80,6 +82,7 @@ fun WineDetailScreen(
     val snackbar = remember { SnackbarHostState() }
     val photoError = stringResource(R.string.photo_error)
     val slotTaken = stringResource(R.string.slot_taken)
+    val vintageExists = stringResource(R.string.vintage_exists)
     val noBrowser = stringResource(R.string.price_no_browser)
     val scope = rememberCoroutineScope()
     var menuOpen by remember { mutableStateOf(false) }
@@ -90,6 +93,7 @@ fun WineDetailScreen(
         when (e) {
             WineDetailEvent.PhotoError -> snackbar.showSnackbar(photoError)
             WineDetailEvent.SlotTaken -> snackbar.showSnackbar(slotTaken)
+            WineDetailEvent.VintageExists -> snackbar.showSnackbar(vintageExists)
         }
     }
     // Vino eliminato (da qui o altrove) o id non valido: si torna indietro una sola volta.
@@ -153,6 +157,21 @@ fun WineDetailScreen(
                 )
             }
             item { WineHeader(wine, state, Modifier.padding(horizontal = 16.dp)) }
+            when (val r = state.labelReview) {
+                null -> Unit
+                LabelReviewUi.Reading -> item {
+                    AiReadingRow(stringResource(R.string.label_reading_wine), Modifier.padding(horizontal = 16.dp))
+                }
+                is LabelReviewUi.ToConfirm -> item {
+                    SuggestionsCard(
+                        r.changes,
+                        onToggle = viewModel::toggleCorrection,
+                        onApply = { viewModel.applyCorrections() },
+                        onIgnore = { viewModel.ignoreCorrections() },
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+            }
             if (state.winePhotos.isNotEmpty()) {
                 item {
                     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

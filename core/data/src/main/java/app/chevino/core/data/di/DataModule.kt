@@ -10,6 +10,7 @@ import app.chevino.core.data.photo.PhotoRepositoryImpl
 import app.chevino.core.data.photo.PhotoStore
 import app.chevino.core.data.repo.CellarRepositoryImpl
 import app.chevino.core.data.repo.DescriptorRepositoryImpl
+import app.chevino.core.data.repo.LabelReviewRepositoryImpl
 import app.chevino.core.data.repo.TastingRepositoryImpl
 import app.chevino.core.data.repo.UserRepositoryImpl
 import app.chevino.core.data.repo.WineRepositoryImpl
@@ -21,6 +22,7 @@ import app.chevino.core.domain.CellarRepository
 import app.chevino.core.domain.DescriptorRepository
 import app.chevino.core.domain.DuplicatesRepository
 import app.chevino.core.domain.IdentityRepository
+import app.chevino.core.domain.LabelReviewRepository
 import app.chevino.core.domain.PhotoFiles
 import app.chevino.core.domain.PhotoRepository
 import app.chevino.core.domain.SearchRepository
@@ -50,6 +52,7 @@ object DatabaseModule {
     @Provides fun descriptorDao(db: ChevinoDatabase) = db.descriptorDao()
     @Provides fun cellarDao(db: ChevinoDatabase) = db.cellarDao()
     @Provides fun syncDao(db: ChevinoDatabase) = db.syncDao()
+    @Provides fun labelReviewDao(db: ChevinoDatabase) = db.labelReviewDao()
 }
 
 /** Collega i contratti del dominio alle implementazioni di questo modulo. */
@@ -62,6 +65,7 @@ abstract class RepositoryModule {
     @Binds abstract fun wines(impl: WineRepositoryImpl): WineRepository
     @Binds abstract fun photos(impl: PhotoRepositoryImpl): PhotoRepository
     @Binds abstract fun photoFiles(impl: PhotoStore): PhotoFiles
+    @Binds abstract fun labelReviews(impl: LabelReviewRepositoryImpl): LabelReviewRepository
     @Binds abstract fun tastings(impl: TastingRepositoryImpl): TastingRepository
     @Binds abstract fun descriptors(impl: DescriptorRepositoryImpl): DescriptorRepository
     @Binds abstract fun cellars(impl: CellarRepositoryImpl): CellarRepository

@@ -268,7 +268,8 @@
     <string name="scan_empty_value">(empty)</string>
     <string name="scan_validate_ai">Check with AI</string>
     <string name="scan_validate_help">The AI compares the fields with the photo and suggests corrections (about a minute, two with the 4B model).</string>
-    <string name="scan_validating">The AI is reading the label and will soon update the fields you have not changed.</string>
+    <string name="scan_validating">The AI is reading the label. You can save now: it will notify you when it is done.</string>
+    <string name="scan_checking">The AI is checking the fields…</string>
     <string name="scan_validate_confirmed">The AI confirms the fields.</string>
     <string name="scan_validate_failed">The check did not work. Try again or correct the fields by hand.</string>
     <string name="scan_validate_suggestions">AI corrections: choose which to apply</string>
@@ -312,4 +313,17 @@
     <string name="reread_undo">Undo</string>
     <string name="reread_again">Read again</string>
     <string name="scan_interrupted">The reading was interrupted because Android closed the app. Your photos are still here: tap Read label to try again.</string>
+    <string name="label_channel_reading">Reading labels</string>
+    <string name="label_channel_done">Labels read</string>
+    <string name="label_reading_title">The AI is reading your labels</string>
+    <string name="label_reading_text">You will be notified when it is done.</string>
+    <string name="label_reading_wine">The AI is reading the label. Its corrections will appear here when it is done.</string>
+    <string name="label_done_title">Label read: %1$s</string>
+    <string name="label_failed_title">Label not read: %1$s</string>
+    <string name="label_done_confirmed">The AI confirms the fields: nothing to correct.</string>
+    <string name="label_done_failed">The AI could not read it. Please check the wine\'s fields.</string>
+    <plurals name="label_done_corrections">
+        <item quantity="one">%d correction to confirm.</item>
+        <item quantity="other">%d corrections to confirm.</item>
+    </plurals>
 </resources>

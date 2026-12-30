@@ -91,46 +91,67 @@ fun AiValidation(state: ScanUiState, actions: ScanActions) {
                 Text(note, style = Tokens.Secondary.copy(color = if (v == Validation.Failed) Tokens.Error else Tokens.Muted))
             }
         }
-        Validation.Running -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            BlocksSpinner()
-            Text(stringResource(R.string.scan_validating), Modifier.weight(1f), style = Tokens.Body)
+        Validation.Running -> AiReadingRow(stringResource(if (state.continuesInBackground) R.string.scan_validating else R.string.scan_checking)) {
             AppButton(stringResource(R.string.cancel), onClick = actions::cancelValidation, style = AppButtonStyle.Ghost, height = 44.dp)
         }
-        is Validation.Suggestions -> Column(
-            Modifier.padding(end = 4.dp, bottom = 4.dp).fillMaxWidth()
-                .frame(Tokens.SurfaceAlt, shadow = 4.dp, shadowColor = Tokens.Primary).padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GlyphIcon(Glyph.Sparkle, null, size = 12.dp, tint = Tokens.Primary)
-                Text(stringResource(R.string.scan_validate_suggestions), style = Tokens.ItemTitle.copy(fontSize = 17.sp), modifier = Modifier.weight(1f))
-            }
-            for (c in v.changes) {
-                AppDivider(color = Color(0xFFB9A27E))
-                Row(
-                    Modifier.fillMaxWidth().toggleable(c.accepted, role = Role.Checkbox) { actions.toggleChange(c.field) },
-                    verticalAlignment = Alignment.Top,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    AppCheckbox(c.accepted, null)
-                    Column(Modifier.weight(1f).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        CapsText(fieldLabel(c.field), color = Tokens.Ink)
-                        Text(
-                            displayValue(c.field, c.old),
-                            style = Tokens.BodySmall.copy(color = Tokens.Muted),
-                            textDecoration = if (c.old.isNotBlank()) TextDecoration.LineThrough else null,
-                        )
-                        Text(displayValue(c.field, c.new), style = Tokens.Body.copy(fontWeight = FontWeight.SemiBold))
-                    }
+        is Validation.Suggestions ->
+            SuggestionsCard(v.changes, onToggle = actions::toggleChange, onApply = actions::applyChanges, onIgnore = actions::dismissChanges)
+    }
+}
+
+/** L'AI sta leggendo un'etichetta: [action] è l'eventuale pulsante a destra. */
+@Composable
+fun AiReadingRow(text: String, modifier: Modifier = Modifier, action: @Composable () -> Unit = {}) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        BlocksSpinner()
+        Text(text, Modifier.weight(1f), style = Tokens.Body)
+        action()
+    }
+}
+
+/** Correzioni proposte dall'AI, da accettare campo per campo. */
+@Composable
+fun SuggestionsCard(
+    changes: List<FieldChange>,
+    onToggle: (DraftField) -> Unit,
+    onApply: () -> Unit,
+    onIgnore: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier.padding(end = 4.dp, bottom = 4.dp).fillMaxWidth()
+            .frame(Tokens.SurfaceAlt, shadow = 4.dp, shadowColor = Tokens.Primary).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GlyphIcon(Glyph.Sparkle, null, size = 12.dp, tint = Tokens.Primary)
+            Text(stringResource(R.string.scan_validate_suggestions), style = Tokens.ItemTitle.copy(fontSize = 17.sp), modifier = Modifier.weight(1f))
+        }
+        for (c in changes) {
+            AppDivider(color = Color(0xFFB9A27E))
+            Row(
+                Modifier.fillMaxWidth().toggleable(c.accepted, role = Role.Checkbox) { onToggle(c.field) },
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                AppCheckbox(c.accepted, null)
+                Column(Modifier.weight(1f).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    CapsText(fieldLabel(c.field), color = Tokens.Ink)
+                    Text(
+                        displayValue(c.field, c.old),
+                        style = Tokens.BodySmall.copy(color = Tokens.Muted),
+                        textDecoration = if (c.old.isNotBlank()) TextDecoration.LineThrough else null,
+                    )
+                    Text(displayValue(c.field, c.new), style = Tokens.Body.copy(fontWeight = FontWeight.SemiBold))
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
-                AppButton(stringResource(R.string.scan_validate_ignore), onClick = actions::dismissChanges, style = AppButtonStyle.Ghost, height = 44.dp)
-                AppButton(
-                    stringResource(R.string.scan_validate_apply), onClick = actions::applyChanges,
-                    enabled = v.changes.any { it.accepted }, height = 44.dp,
-                )
-            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
+            AppButton(stringResource(R.string.scan_validate_ignore), onClick = onIgnore, style = AppButtonStyle.Ghost, height = 44.dp)
+            AppButton(
+                stringResource(R.string.scan_validate_apply), onClick = onApply,
+                enabled = changes.any { it.accepted }, height = 44.dp,
+            )
         }
     }
 }

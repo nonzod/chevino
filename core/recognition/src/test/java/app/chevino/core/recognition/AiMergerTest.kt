@@ -48,6 +48,17 @@ class AiMergerTest {
     }
 
     @Test
+    fun `regione e paese sono quelli della denominazione`() {
+        val chianti = ai("Castellare di Castellina", "", "Chianti Classico").copy(region = "Chianti", country = "Italy")
+        val g = merger.merge(chianti, LabelGuess(denomination = "Chianti Classico DOCG", region = "Toscana", country = "Italia"))
+        assertEquals("Toscana" to "Italia", g.region to g.country)
+        assertEquals("Toscana" to "Italia", merger.check(chianti, LabelGuess(), LabelGuess()).let { it.region to it.country })
+        // Senza denominazione resta la regione del modello, col paese scritto come nel dizionario.
+        val sassone = merger.merge(ai("Tenimenti Spinsanti", "Sassòne", "").copy(region = "Marche", country = "Italy"), LabelGuess())
+        assertEquals("Marche" to "Italia", sassone.region to sassone.country)
+    }
+
+    @Test
     fun `solo il vitigno come nome - si unisce alla denominazione`() {
         val g = merger.merge(ai("Cascina Fonda", "Nebbiolo", "Langhe", "Nebbiolo"), LabelGuess(name = "scina nda", denomination = "Langhe DOC", rawText = "LANGHE\nNEBBIOLO"))
         assertEquals("Langhe Nebbiolo", g.name)

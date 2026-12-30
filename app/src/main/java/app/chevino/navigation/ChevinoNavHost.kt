@@ -1,6 +1,7 @@
 package app.chevino.navigation
 
 import app.chevino.core.model.PhotoHash
+import app.chevino.core.model.WineId
 import app.chevino.ui.aimodel.AiModelScreen
 import app.chevino.ui.stats.StatsScreen
 import app.chevino.ui.backup.BackupScreen
@@ -14,11 +15,13 @@ import app.chevino.ui.common.Glyph
 import app.chevino.ui.common.texture
 import app.chevino.ui.theme.Tokens
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -34,8 +37,9 @@ import app.chevino.ui.tasting.TastingEditScreen
 import app.chevino.ui.wine.WineDetailScreen
 import app.chevino.ui.wine.WineEditScreen
 
+/** [wineToOpen]: scheda da aprire sopra la schermata attuale (notifica toccata). */
 @Composable
-fun ChevinoNavHost(viewModel: StartViewModel = hiltViewModel()) {
+fun ChevinoNavHost(wineToOpen: WineId?, onWineOpened: () -> Unit, viewModel: StartViewModel = hiltViewModel()) {
     val start by viewModel.state.collectAsStateWithLifecycle()
 
     when (start) {
@@ -121,6 +125,15 @@ fun ChevinoNavHost(viewModel: StartViewModel = hiltViewModel()) {
                 composable<PhotoRoute> { entry ->
                     PhotoScreen(PhotoHash(entry.toRoute<PhotoRoute>().sha256), onBack = { nav.popBackStack() })
                 }
+            }
+            LaunchedEffect(wineToOpen) {
+                if (wineToOpen == null) return@LaunchedEffect
+                val current = nav.currentBackStackEntry
+                val alreadyOpen = current?.destination?.hasRoute<WineDetailRoute>() == true &&
+                    current.toRoute<WineDetailRoute>().wineId == wineToOpen.value
+                // Senza identità non ci sono vini da aprire.
+                if (start == StartState.Ready && !alreadyOpen) nav.navigate(WineDetailRoute(wineToOpen.value))
+                onWineOpened()
             }
         }
     }

@@ -266,7 +266,8 @@
     <string name="scan_empty_value">(vuoto)</string>
     <string name="scan_validate_ai">Verifica con l\'AI</string>
     <string name="scan_validate_help">L\'AI confronta i campi con la foto e propone le correzioni (circa un minuto, due con il modello 4B).</string>
-    <string name="scan_validating">L\'AI sta leggendo l\'etichetta: fra poco aggiorna i campi che non hai modificato.</string>
+    <string name="scan_validating">L\'AI sta leggendo l\'etichetta. Puoi salvare subito: ti avvisa quando ha finito.</string>
+    <string name="scan_checking">L\'AI sta controllando i campi…</string>
     <string name="scan_validate_confirmed">L\'AI conferma i campi.</string>
     <string name="scan_validate_failed">La verifica non è riuscita. Riprova o correggi i campi a mano.</string>
     <string name="scan_validate_suggestions">Correzioni dell\'AI: scegli quali applicare</string>
@@ -310,4 +311,17 @@
     <string name="reread_undo">Annulla</string>
     <string name="reread_again">Rileggi</string>
     <string name="scan_interrupted">La lettura si è interrotta perché Android ha chiuso l\'app. Le foto sono ancora qui: tocca Leggi l\'etichetta per riprovare.</string>
+    <string name="label_channel_reading">Lettura delle etichette in corso</string>
+    <string name="label_channel_done">Etichette lette</string>
+    <string name="label_reading_title">L\'AI sta leggendo le etichette</string>
+    <string name="label_reading_text">Ti avviso quando ha finito.</string>
+    <string name="label_reading_wine">L\'AI sta leggendo l\'etichetta. Quando ha finito trovi qui le correzioni.</string>
+    <string name="label_done_title">Etichetta letta: %1$s</string>
+    <string name="label_failed_title">Etichetta non letta: %1$s</string>
+    <string name="label_done_confirmed">L\'AI conferma i campi: non c\'è niente da correggere.</string>
+    <string name="label_done_failed">L\'AI non è riuscita a leggerla. Controlla i campi del vino.</string>
+    <plurals name="label_done_corrections">
+        <item quantity="one">%d correzione da confermare.</item>
+        <item quantity="other">%d correzioni da confermare.</item>
+    </plurals>
 </resources>

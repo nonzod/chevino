@@ -113,6 +113,22 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun `migrazione 6 a 7 aggiunge la coda delle letture e conserva i vini`() {
+        helper.createDatabase(DB, 6).use { db ->
+            db.execSQL(
+                "INSERT INTO wines (id, producer, name, denomination, region, country, type, style, grapes, notes, mergedInto, createdBy, updatedAt, deleted) " +
+                    "VALUES ('w1', 'Gaja', 'Barbaresco', '', '', '', 'ROSSO', 'FERMO', '', '', NULL, 'u1', '1', 0)",
+            )
+        }
+        helper.runMigrationsAndValidate(DB, 7, true).use { db ->
+            db.query("SELECT (SELECT COUNT(*) FROM wines), (SELECT COUNT(*) FROM label_reviews)").use { c ->
+                c.moveToFirst()
+                assertEquals(1 to 0, c.getInt(0) to c.getInt(1))
+            }
+        }
+    }
+
     private companion object {
         const val DB = "migration-test"
     }

@@ -5,6 +5,8 @@ import app.chevino.R
 import app.chevino.core.data.photo.PhotoEmbedder
 import app.chevino.core.domain.AppStrings
 import app.chevino.core.recognition.LabelEmbedder
+import app.chevino.label.LabelReadingScheduler
+import app.chevino.label.LabelReadingWorker
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -18,6 +20,10 @@ import javax.inject.Singleton
 object AppModule {
     @Provides
     fun photoEmbedder(embedder: LabelEmbedder): PhotoEmbedder = PhotoEmbedder(embedder::embed)
+
+    @Provides
+    fun labelReading(@ApplicationContext context: Context): LabelReadingScheduler =
+        LabelReadingScheduler { LabelReadingWorker.start(context) }
 
     /** Testi che il dominio salva nei dati (nella lingua del telefono). */
     @Provides @Singleton

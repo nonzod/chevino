@@ -3,6 +3,9 @@ package app.chevino.ui.scan
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import app.chevino.ui.common.dashedFrame
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -121,6 +124,14 @@ fun ScanScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     CollectEvents(viewModel.saved, onSaved)
+    val context = LocalContext.current
+    // Il permesso serve solo ad avvisare quando l'AI finisce: si salva comunque, anche se viene negato.
+    val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.save() }
+    val save = {
+        val ask = Build.VERSION.SDK_INT >= 33 && state.canSave && state.continuesInBackground &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if (ask) notifications.launch(Manifest.permission.POST_NOTIFICATIONS) else viewModel.save()
+    }
     // Lettura dell'etichetta e verifica dell'AI: lo schermo resta acceso finché lavorano.
     KeepScreenOn(state.step == ScanStep.Analyzing || state.validation is Validation.Running)
 
@@ -149,7 +160,7 @@ fun ScanScreen(
                                 .wrapContentHeight(Alignment.CenterVertically),
                         )
                         ScanStep.Review -> AppButton(
-                            stringResource(R.string.save), onClick = viewModel::save,
+                            stringResource(R.string.save), onClick = save,
                             enabled = !state.saving, height = 44.dp,
                         )
                         ScanStep.Analyzing -> Unit

@@ -10,11 +10,11 @@ class AiMerger(private val dictionary: WineDictionary, private val parser: Label
 
     /** [ocr]: lettura con OCR e regole della stessa etichetta. */
     fun merge(ai: LabelGuess, ocr: LabelGuess): LabelGuess =
-        normalize(ai).withProducerFrom(ocr).withDenominationFromName().withDenominationFrom(ocr).withWineName().withoutRejectedYear(ocr).withReadGrapes(ocr).mergedWith(ocr)
+        normalize(ai).withProducerFrom(ocr).withDenominationFromName().withDenominationFrom(ocr).withOfficialPlace().withWineName().withoutRejectedYear(ocr).withReadGrapes(ocr).mergedWith(ocr)
 
     /** Come [merge], per la verifica: i campi che l'AI lascia vuoti restano vuoti. */
     fun check(ai: LabelGuess, proposed: LabelGuess, ocr: LabelGuess): LabelGuess =
-        normalize(ai).withProducerFrom(proposed).withProducerFrom(ocr).withDenominationFromName().withDenominationFrom(ocr).withWineName().withoutRejectedYear(ocr)
+        normalize(ai).withProducerFrom(proposed).withProducerFrom(ocr).withDenominationFromName().withDenominationFrom(ocr).withOfficialPlace().withWineName().withoutRejectedYear(ocr)
             .withReadGrapes(ocr, keep = proposed.grapes)
 
     /** Allinea la risposta del modello al dizionario: denominazione ufficiale, regione, paese, tipo. */
@@ -35,7 +35,7 @@ class AiMerger(private val dictionary: WineDictionary, private val parser: Label
             name = name,
             denomination = denomination,
             region = ai.region.ifBlank { fromDict.region },
-            country = ai.country.ifBlank { fromDict.country },
+            country = ai.country.ifBlank { fromDict.country }.let { COUNTRIES[Text.normalize(it)] ?: it },
             color = ai.color ?: fromDict.color,
             style = ai.style ?: fromDict.style,
             grapes = ai.grapes.map { g -> known.firstOrNull { Text.normalize(it) == Text.normalize(g) } ?: Text.smartCase(g) },
@@ -90,6 +90,13 @@ class AiMerger(private val dictionary: WineDictionary, private val parser: Label
         )
     }
 
+    /** Con una denominazione nota regione e paese sono i suoi: il modello scrive "Chianti" e "Italy". */
+    private fun LabelGuess.withOfficialPlace(): LabelGuess {
+        if (dictionary.denominationKey(denomination) == null) return this
+        val official = parser.parse(OcrPage(listOf(OcrLine(denomination, 1f))))
+        return copy(region = official.region.ifBlank { region }, country = official.country.ifBlank { country })
+    }
+
     /**
      * Un vino senza un nome proprio si chiama come la sua denominazione ("Saint-Véran", "Crémant de Bourgogne"),
      * col vitigno se sull'etichetta c'è solo quello ("Langhe Nebbiolo"). Il modello in questi casi
@@ -134,6 +141,11 @@ class AiMerger(private val dictionary: WineDictionary, private val parser: Label
     private fun sameWord(a: String, b: String) = a == b || (minOf(a.length, b.length) >= 6 && Similarity.levenshtein(a, b) <= 1)
 
     private companion object {
+        /** Paesi come li scrive a volte il modello, nella grafia del dizionario. */
+        val COUNTRIES = mapOf(
+            "italy" to "Italia", "france" to "Francia", "spain" to "Spagna", "espana" to "Spagna", "portugal" to "Portogallo",
+            "germany" to "Germania", "deutschland" to "Germania", "austria" to "Austria", "osterreich" to "Austria",
+        )
         val CLASS_SUFFIX = Regex("\\b(DOCG|DOCa|DOC|IGT|IGP|DOP|AOC|AOP|DO|AVA)\\b")
     }
 }

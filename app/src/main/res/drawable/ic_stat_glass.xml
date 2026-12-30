@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icona delle notifiche: il calice pixel del logo, a un solo colore (Android usa solo la trasparenza). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="60" android:viewportHeight="60">
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M10,5h40v5H10z M10,10h5v20H10z M45,10h5v20H45z M15,25h5v5H15z M40,25h5v5H40z M15,30h30v5H15z M25,35h10v10H25z M15,45h30v5H15z M10,50h40v5H10z M20,17h20v8H20z" />
+</vector>

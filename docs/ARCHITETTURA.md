@@ -40,6 +40,10 @@ Regola: la UI vede solo `core:model` e `core:domain`. Le entità Room non escono
   test li sostituiscono.
 - Lavoro che deve sopravvivere alla schermata (backup, pulizia file, backfill degli embedding) in
   `@ApplicationScope`.
+- Lettura delle etichette in background: `SaveScannedWine` mette il vino in coda (`label_reviews`, tabella solo
+  locale) nella stessa transazione del salvataggio; `LabelReadingWorker` (WorkManager, in primo piano) smaltisce
+  la coda una etichetta alla volta. Non modifica mai il vino: lascia le correzioni da confermare, solo nei campi
+  che l'utente non ha cambiato, e avvisa con una notifica.
 - `runCatchingCancellable` al posto di `runCatching`: la `CancellationException` non viene mai
   inghiottita.
 - Flussi di sola lettura con `stateIn(WhileSubscribed(5_000))`; i filtri che rilanciano un calcolo

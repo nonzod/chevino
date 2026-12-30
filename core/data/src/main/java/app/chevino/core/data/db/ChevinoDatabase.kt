@@ -21,8 +21,9 @@ import app.chevino.core.model.LegacyWineType
         CellarMemberEntity::class,
         CellarMovementEntity::class,
         RackEntity::class,
+        LabelReviewEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
@@ -30,6 +31,7 @@ import app.chevino.core.model.LegacyWineType
         AutoMigration(from = 3, to = 4),
         AutoMigration(from = 4, to = 5, spec = SplitWineTypeMigration::class),
         AutoMigration(from = 5, to = 6),
+        AutoMigration(from = 6, to = 7),
     ],
 )
 @TypeConverters(Converters::class)
@@ -40,6 +42,7 @@ abstract class ChevinoDatabase : RoomDatabase() {
     abstract fun descriptorDao(): DescriptorDao
     abstract fun cellarDao(): CellarDao
     abstract fun syncDao(): SyncDao
+    abstract fun labelReviewDao(): LabelReviewDao
 
     companion object {
         const val NAME = "chevino.db"

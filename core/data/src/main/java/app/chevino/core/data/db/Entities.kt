@@ -220,3 +220,19 @@ data class RackEntity(
     val updatedAt: String,
     val deleted: Boolean = false,
 )
+
+/**
+ * Etichetta di un vino appena salvato, che l'AI legge in background (vedi LabelReview).
+ * Riguarda solo questo telefono: non entra nel sync né nel backup.
+ */
+@Entity(tableName = "label_reviews")
+data class LabelReviewEntity(
+    @PrimaryKey val wineId: String,
+    val vintageId: String,
+    /** Lettura dell'OCR (JSON). */
+    val original: String,
+    /** Lettura dell'AI da confermare (JSON); null = ancora in coda. */
+    val proposed: String? = null,
+    val attempts: Int = 0,
+    val createdAt: Long,
+)

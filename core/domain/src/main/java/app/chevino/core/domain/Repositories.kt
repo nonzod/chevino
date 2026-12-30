@@ -1,5 +1,7 @@
 package app.chevino.core.domain
 
+import app.chevino.core.model.LabelReading
+import app.chevino.core.model.LabelReview
 import app.chevino.core.model.Cellar
 import app.chevino.core.model.CellarError
 import app.chevino.core.model.CellarId
@@ -143,6 +145,20 @@ interface PhotoRepository {
      * alla volta: le chiamate concorrenti aspettano la prima. Restituisce quante ne ha calcolate.
      */
     suspend fun backfillEmbeddings(): Int
+}
+
+/** Etichette che l'AI legge in background dopo il salvataggio, una per vino, con le correzioni da confermare. */
+interface LabelReviewRepository {
+    fun observe(wineId: WineId): Flow<LabelReview?>
+
+    suspend fun enqueue(wineId: WineId, vintageId: VintageId, original: LabelReading)
+
+    /** La prossima da leggere (la più vecchia), contando il tentativo; null se la coda è vuota. */
+    suspend fun claimNext(): LabelReview?
+
+    suspend fun complete(wineId: WineId, proposed: LabelReading)
+
+    suspend fun delete(wineId: WineId)
 }
 
 /** Percorso su disco delle foto, per mostrarle. */
