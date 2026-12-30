@@ -3,6 +3,7 @@ package app.chevino.core.data.sync
 import android.util.Log
 import androidx.room.withTransaction
 import app.chevino.core.data.ChangeClock
+import app.chevino.core.data.db.CellarEntity
 import app.chevino.core.data.db.ChevinoDatabase
 import app.chevino.core.data.db.SyncDao
 import app.chevino.core.data.sync.wire.CellarRecord
@@ -36,6 +37,12 @@ object MergeRules {
     /** Cantine personali altrui non entrano mai; le proprie sì (ripristino da backup). */
     fun acceptCellar(incoming: CellarRecord, selfId: String): Boolean = incoming.shared || incoming.createdBy == selfId
 
+    /**
+     * Una cantina personale su questo telefono non riceve nulla dagli altri: chi ne era membro può non
+     * sapere ancora di essere stato tolto e mandarne una versione vecchia.
+     */
+    fun closedTo(cellar: CellarEntity, fromUserId: String, selfId: String): Boolean = !cellar.shared && fromUserId != selfId
+
     /** Un portabottiglie non cambia mai cantina: versioni con cantina diversa vengono scartate. */
     fun acceptRack(localCellarId: String?, incoming: RackRecord): Boolean =
         localCellarId == null || localCellarId == incoming.cellarId
@@ -65,6 +72,9 @@ class MergeEngine @Inject constructor(
                 else c.shared && members.any { it.cellarId == c.id && it.userId == peerUserId }
             }
             val cellarIds = cellars.map { it.id }.toSet()
+            // Tornata personale dopo aver tolto l'amico: gli arriva solo che non è più membro, così non la vede più.
+            val personalIds = dao.cellars().filter { !it.shared }.map { it.id }.toSet()
+            val removals = members.filter { it.cellarId !in cellarIds && it.cellarId in personalIds && it.userId == peerUserId && it.deleted }
             // I movimenti vanno solo a chi è ancora membro; al membro rimosso arriva solo il tombstone.
             val activeFor = if (peerUserId == null) cellarIds else members
                 .filter { it.userId == peerUserId && !it.deleted && it.cellarId in cellarIds }
@@ -79,7 +89,7 @@ class MergeEngine @Inject constructor(
                 tastings = dao.tastings().map { it.toRecord() },
                 descriptors = dao.customDescriptors().map { it.toRecord() },
                 cellars = cellars.map { it.toRecord() },
-                members = members.filter { it.cellarId in cellarIds }.map { it.toRecord() },
+                members = (members.filter { it.cellarId in cellarIds } + removals).map { it.toRecord() },
                 movements = dao.movements().filter { it.cellarId in activeFor }.map { it.toRecord() },
                 racks = dao.racks().filter { it.cellarId in activeFor }.map { it.toRecord() },
             )
@@ -126,15 +136,17 @@ class MergeEngine @Inject constructor(
             .newerThan(chunked(bundle.descriptors.ids(), dao::descriptorsById).associate { it.id to it.updatedAt })
         dao.upsertDescriptors(descriptors.map { it.toEntity() })
 
-        val cellars = bundle.cellars.filter { MergeRules.acceptCellar(it, self) }
-            .newerThan(chunked(bundle.cellars.ids(), dao::cellarsById).associate { it.id to it.updatedAt })
+        val localCellars = chunked(bundle.cellars.ids(), dao::cellarsById).associateBy { it.id }
+        val cellars = bundle.cellars.filter { c ->
+            MergeRules.acceptCellar(c, self) && localCellars[c.id]?.let { MergeRules.closedTo(it, bundle.fromUserId, self) } != true
+        }.newerThan(localCellars.mapValues { it.value.updatedAt })
         dao.upsertCellars(cellars.map { it.toEntity() })
 
         // Membri, movimenti e portabottiglie solo per cantine che esistono qui (accettate ora o già presenti).
         val knownCellars = chunked(
             (bundle.members.map { it.cellarId } + bundle.movements.map { it.cellarId } + bundle.racks.map { it.cellarId }).distinct(),
             dao::cellarsById,
-        ).map { it.id }.toSet()
+        ).filterNot { MergeRules.closedTo(it, bundle.fromUserId, self) }.map { it.id }.toSet()
 
         val members = bundle.members.filter { it.cellarId in knownCellars }
             .newerThan(chunked(bundle.members.ids(), dao::membersById).associate { it.id to it.updatedAt })

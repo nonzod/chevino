@@ -259,7 +259,7 @@ class SyncTest {
         val pairs = anna.duplicates.find()
         assertEquals(1, pairs.size)
         assertEquals("w-anna", pairs.single().keep.id.value) // id minore
-        anna.duplicates.merge(pairs.single())
+        anna.duplicates.merge(pairs.single().keep.id, pairs.single().drop.id)
         sync(anna, bruno)
 
         assertTrue(bruno.duplicates.find().isEmpty())
@@ -281,7 +281,7 @@ class SyncTest {
         bruno.wine("w-bruno", "Bartolo Mascarello", "Barolo", "Barolo DOCG")
         bruno.vintage("vb16", "w-bruno", 2016)
         sync(anna, bruno)
-        anna.duplicates.merge(anna.duplicates.find().single())
+        anna.duplicates.find().single().let { anna.duplicates.merge(it.keep.id, it.drop.id) }
 
         // Bruno, prima di ricevere l'unione, aggiunge una bevuta e un'annata al suo doppione.
         bruno.tasting("tb", "vb16", 8)

@@ -11,6 +11,7 @@ import app.chevino.core.data.db.toDomain
 import app.chevino.core.domain.DuplicatesRepository
 import app.chevino.core.model.DuplicatePair
 import app.chevino.core.model.TextNorm
+import app.chevino.core.model.WineId
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -35,14 +36,18 @@ class DuplicatesRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun merge(pair: DuplicatePair) {
-        val (keepId, dropId) = Duplicates.ordered(pair.keep.id.value, pair.drop.id.value)
-        db.withTransaction {
-            val drop = dao.winesById(listOf(dropId)).firstOrNull() ?: return@withTransaction
-            if (drop.mergedInto == keepId) return@withTransaction
-            dao.upsertWines(listOf(drop.copy(mergedInto = keepId, updatedAt = repair.clock.next())))
-            repair.run()
-        }
+    override suspend fun merge(keep: WineId, drop: WineId): WineId? = db.withTransaction {
+        val active = dao.winesById(listOf(keep.value, drop.value)).filter { !it.deleted && it.mergedInto == null }.associateBy { it.id }
+        val preferred = active[keep.value] ?: return@withTransaction null
+        val other = active[drop.value]?.takeIf { it.id != preferred.id } ?: return@withTransaction null
+        val (targetId, redirectId) = Duplicates.ordered(preferred.id, other.id)
+
+        val target = active.getValue(targetId)
+        val merged = Duplicates.combine(target, preferred, other)
+        if (merged != target) dao.upsertWines(listOf(merged.copy(updatedAt = repair.clock.next())))
+        dao.upsertWines(listOf(active.getValue(redirectId).copy(mergedInto = targetId, updatedAt = repair.clock.next())))
+        repair.run()
+        WineId(targetId)
     }
 }
 
@@ -123,6 +128,17 @@ object Duplicates {
     data class Candidate(val keep: WineEntity, val drop: WineEntity, val similarity: Double)
 
     fun ordered(a: String, b: String) = if (a <= b) a to b else b to a
+
+    /** [target] con i dati di [preferred], completati con quelli di [other] dove mancano; le note si tengono entrambe. */
+    fun combine(target: WineEntity, preferred: WineEntity, other: WineEntity): WineEntity {
+        fun text(field: (WineEntity) -> String) = field(preferred).ifBlank { field(other) }
+        return target.copy(
+            producer = text { it.producer }, name = text { it.name }, denomination = text { it.denomination },
+            region = text { it.region }, country = text { it.country }, grapes = text { it.grapes },
+            color = preferred.color ?: other.color, style = preferred.style ?: other.style,
+            notes = listOf(preferred.notes, other.notes).filter { it.isNotBlank() }.distinct().joinToString("\n\n"),
+        )
+    }
 
     fun findIn(wines: List<WineEntity>): List<Candidate> {
         val keyed = wines.map { it to TextNorm.key("${it.producer} ${it.name}") }.filter { it.second.isNotBlank() }

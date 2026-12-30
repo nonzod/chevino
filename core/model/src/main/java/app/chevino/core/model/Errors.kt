@@ -20,6 +20,9 @@ sealed interface CellarError : DomainError {
     /** Dimensioni o quantità fuori dai limiti. */
     data object InvalidSize : CellarError
 
+    /** Una cantina condivisa con qualcuno non può diventare personale: prima vanno tolti i membri. */
+    data object HasMembers : CellarError
+
     /** Cantina o portabottiglie non trovato (eliminato nel frattempo). */
     data object NotFound : CellarError
 }

@@ -212,7 +212,7 @@ interface CellarRepository {
     /** Disposizione delle bottiglie nei portabottiglie, per cantina. */
     fun observeLayouts(): Flow<Map<CellarId, CellarLayout>>
 
-    /** Crea la cantina personale al primo avvio, se l'utente non ne ha nessuna. */
+    /** Crea una cantina personale se l'utente non ha nessuna cantina (primo avvio). */
     suspend fun ensureDefaultCellar(defaultName: String)
 
     suspend fun createCellar(name: String, shared: Boolean): Outcome<CellarError, CellarId>
@@ -220,6 +220,12 @@ interface CellarRepository {
     suspend fun rename(id: CellarId, name: String): Outcome<CellarError, Unit>
 
     suspend fun delete(id: CellarId)
+
+    /**
+     * Rende la cantina condivisa o personale. [CellarError.HasMembers] se deve diventare personale
+     * ma è ancora condivisa con qualcuno.
+     */
+    suspend fun setShared(id: CellarId, shared: Boolean): Outcome<CellarError, Unit>
 
     suspend fun setMember(cellarId: CellarId, userId: UserId, member: Boolean)
 
@@ -287,6 +293,10 @@ interface SearchRepository {
 interface DuplicatesRepository {
     suspend fun find(): List<DuplicatePair>
 
-    /** Unisce il secondo vino nel primo: annate, foto, bevute e bottiglie passano a quello che resta. */
-    suspend fun merge(pair: DuplicatePair)
+    /**
+     * Unisce due vini: annate, foto, bevute e bottiglie finiscono in uno solo. I dati della scheda sono
+     * quelli di [keep], completati con quelli di [drop] dove mancano. Restituisce il vino che resta, che
+     * può avere l'id dell'uno o dell'altro; null se uno dei due non c'è più.
+     */
+    suspend fun merge(keep: WineId, drop: WineId): WineId?
 }

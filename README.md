@@ -39,11 +39,11 @@ Scatta l'etichetta, vota le bevute e tieni d'occhio la cantina. Tutto offline.
 | 📷 **Scatta l'etichetta** | Chevino legge produttore, nome, annata e denominazione direttamente sul telefono. |
 | ⭐ **Vota e racconta** | Mezze stelle, odori, sapori, recensione e luogo di ogni bevuta. |
 | 🍷 **Ogni annata, la sua storia** | Foto, bevute e media dei voti per annata. |
-| 🏠 **La tua cantina** | Quante bottiglie hai, dove e a che prezzo, anche in cantine condivise. |
+| 🏠 **La tua cantina** | Quante bottiglie hai, dove e a che prezzo, in cantine personali o condivise. |
 | 🔍 **Cerca inquadrando** | Punta la fotocamera su una bottiglia e scopri se l'hai già bevuta. |
 | 📊 **Statistiche** | Bevute per mese, voti, vini preferiti. |
-| 🤝 **Con gli amici** | Sincronizza vini e bevute con un telefono vicino, senza internet. |
-| 🔒 **Privato** | Nessun account, nessun server. Tutto resta sul telefono; backup in un file `.zip`. |
+| 🤝 **Con gli amici** | Sincronizza vini e bevute con un telefono vicino, senza internet, e unisci i vini doppi. |
+| 🔒 **Privato** | Nessun account, nessun server. Tutto resta sul telefono; backup in un file `.zip`, con un promemoria al mese. |
 
 ## 📱 Screenshot
 

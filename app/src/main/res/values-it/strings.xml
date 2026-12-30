@@ -118,7 +118,7 @@
     <string name="cellars_title">Cantine</string>
     <string name="cellar_personal">Personale · solo su questo telefono</string>
     <string name="cellar_shared">Condivisa</string>
-    <string name="cellar_new_shared">Nuova cantina condivisa</string>
+    <string name="cellar_new">Nuova cantina</string>
     <string name="cellar_name">Nome della cantina</string>
     <string name="cellar_rename">Rinomina</string>
     <string name="cellar_delete_title">Eliminare «%1$s»?</string>
@@ -324,4 +324,23 @@
         <item quantity="one">%d correzione da confermare.</item>
         <item quantity="other">%d correzioni da confermare.</item>
     </plurals>
+    <string name="cellar_kind_personal">Personale</string>
+    <string name="cellar_kind_personal_desc">Resta solo su questo telefono.</string>
+    <string name="cellar_kind_shared_desc">Si sincronizza con gli amici che scegli.</string>
+    <string name="cellar_share_switch">Condividi con gli amici</string>
+    <string name="cellar_share_locked">Per renderla personale togli prima gli amici.</string>
+    <string name="merge_title">Unisci a un altro vino</string>
+    <string name="merge_help">Se hai lo stesso vino due volte, scegli l\'altro qui sotto: annate, foto, bevute e bottiglie finiranno in una scheda sola.</string>
+    <string name="merge_similar">I più simili</string>
+    <string name="merge_all">Tutti gli altri</string>
+    <string name="merge_none">Non ci sono altri vini da unire.</string>
+    <string name="merge_confirm_title">Unire questi due vini?</string>
+    <string name="merge_choose">Quale scheda vuoi tenere? I campi vuoti si completano con quelli dell\'altra.</string>
+    <string name="merge_irreversible">Non si può annullare. Al prossimo sync i vini si uniscono anche dagli amici.</string>
+    <string name="merge_failed">Uno dei due vini non c\'è più.</string>
+    <string name="reminder_channel">Promemoria del backup</string>
+    <string name="reminder_title">Salva un backup</string>
+    <string name="reminder_body">I tuoi vini sono solo su questo telefono. Salva un backup e copialo sul computer o nel cloud, così non li perdi.</string>
+    <string name="reminder_open">Vai al backup</string>
+    <string name="reminder_later">Più tardi</string>
 </resources>

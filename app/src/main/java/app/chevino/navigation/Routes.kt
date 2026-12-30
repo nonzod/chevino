@@ -13,6 +13,7 @@ import kotlinx.serialization.Serializable
     val tastingId: String? = null,
     val vintageId: String? = null,
 )
+@Serializable data class MergeWineRoute(val wineId: String)
 @Serializable data class PhotoRoute(val sha256: String)
 @Serializable object CellarsRoute
 @Serializable object ScanRoute

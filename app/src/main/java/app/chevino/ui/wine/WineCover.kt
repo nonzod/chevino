@@ -72,6 +72,7 @@ internal fun WineCover(
     onMenuOpen: (Boolean) -> Unit,
     onBack: () -> Unit,
     onEdit: () -> Unit,
+    onMerge: () -> Unit,
     onDelete: () -> Unit,
     onOpenPhoto: (PhotoHash) -> Unit,
 ) {
@@ -159,6 +160,7 @@ internal fun WineCover(
             Box {
                 AppIconButton(Glyph.More, stringResource(R.string.detail_more), { onMenuOpen(true) }, background = buttonBg, border = buttonBorder)
                 AppDropdownMenu(expanded = menuOpen, onDismissRequest = { onMenuOpen(false) }) {
+                    AppMenuItem(stringResource(R.string.merge_title), icon = Glyph.Swap, onClick = { onMenuOpen(false); onMerge() })
                     AppMenuItem(stringResource(R.string.delete), icon = Glyph.Trash, onClick = { onMenuOpen(false); onDelete() })
                 }
             }

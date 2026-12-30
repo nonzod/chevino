@@ -6,15 +6,13 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
-import app.chevino.MainActivity
 import app.chevino.R
 import app.chevino.core.model.WineId
+import app.chevino.navigation.AppLinks
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -83,23 +81,12 @@ class LabelNotifications @Inject constructor(@ApplicationContext private val con
         if (manager.activeNotifications.none { it.id == DONE_ID && it.tag != wineId.value }) manager.cancel(SUMMARY_ID)
     }
 
-    private fun open(wineId: WineId?): PendingIntent {
-        val intent = Intent(context, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        // L'indirizzo distingue anche gli intent tra loro: gli extra da soli non bastano.
-        if (wineId != null) intent.data = Uri.Builder().scheme(SCHEME).authority("wine").appendPath(wineId.value).build()
-        return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-    }
+    private fun open(wineId: WineId?): PendingIntent = AppLinks.open(context, wineId?.let(AppLinks::wine))
 
     companion object {
         const val READING_ID = 7002
         private const val DONE_ID = 7003
         private const val SUMMARY_ID = 7004
         private const val GROUP = "label-done"
-        private const val SCHEME = "chevino"
-
-        /** Il vino da aprire, se [intent] viene da una notifica. */
-        fun wineFrom(intent: Intent?): WineId? =
-            intent?.data?.takeIf { it.scheme == SCHEME }?.lastPathSegment?.let(::WineId)
     }
 }

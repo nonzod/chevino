@@ -76,6 +76,7 @@ fun WineDetailScreen(
     onAddTasting: (wineId: WineId, vintageId: VintageId?) -> Unit,
     onOpenTasting: (wineId: WineId, tastingId: TastingId) -> Unit,
     onOpenPhoto: (PhotoHash) -> Unit,
+    onMerge: (WineId) -> Unit,
     viewModel: WineDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -152,6 +153,7 @@ fun WineDetailScreen(
                     onMenuOpen = { menuOpen = it },
                     onBack = onBack,
                     onEdit = { onEdit(wine.id) },
+                    onMerge = { onMerge(wine.id) },
                     onDelete = { confirmDeleteWine = true },
                     onOpenPhoto = onOpenPhoto,
                 )

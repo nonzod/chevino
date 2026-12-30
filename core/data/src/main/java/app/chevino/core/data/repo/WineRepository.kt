@@ -47,7 +47,8 @@ class WineRepositoryImpl @Inject constructor(
     override fun observeVintages(wineId: WineId): Flow<List<Vintage>> =
         dao.observeVintages(wineId.value).map { list -> list.map { it.toDomain() } }
 
-    override suspend fun getWine(id: WineId): Wine? = dao.get(id.value)?.takeIf { !it.deleted }?.toDomain()
+    override suspend fun getWine(id: WineId): Wine? =
+        dao.get(id.value)?.takeIf { !it.deleted && it.mergedInto == null }?.toDomain()
 
     /** Somiglianza = quota di parole del vino ritrovate nella bozza, più un bonus per la stessa denominazione. */
     override suspend fun findSimilar(draft: WineDraft, limit: Int, minScore: Double): List<ScoredWine> {

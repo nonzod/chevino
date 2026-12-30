@@ -92,8 +92,9 @@ fun WinesTab(
     }
 }
 
+/** Un vino in un elenco: copertina, nome, voto medio e tipo. */
 @Composable
-private fun WineRow(s: WineSummary, onClick: () -> Unit) {
+internal fun WineRow(s: WineSummary, onClick: () -> Unit) {
     val w = s.wine
     val title = w.name.ifBlank { w.producer }
     val subtitle = listOfNotNull(

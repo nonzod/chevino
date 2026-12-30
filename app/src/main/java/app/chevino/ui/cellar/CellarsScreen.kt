@@ -1,6 +1,7 @@
 package app.chevino.ui.cellar
 
 import app.chevino.ui.common.AppRule
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Scaffold
@@ -25,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -41,6 +45,8 @@ import app.chevino.ui.common.AppCheckbox
 import app.chevino.ui.common.AppDialog
 import app.chevino.ui.common.GlyphIcon
 import app.chevino.ui.common.AppIconButton
+import app.chevino.ui.common.AppRadio
+import app.chevino.ui.common.AppSwitch
 import app.chevino.ui.common.AppTextButton
 import app.chevino.ui.common.AppTextField
 import app.chevino.ui.common.AppTopBar
@@ -58,7 +64,7 @@ fun CellarsScreen(onBack: () -> Unit, viewModel: CellarsViewModel = hiltViewMode
         topBar = { AppTopBar(stringResource(R.string.cellars_title), onBack, backDescription = stringResource(R.string.back)) },
         floatingActionButton = {
             AppButton(
-                text = stringResource(R.string.cellar_new_shared),
+                text = stringResource(R.string.cellar_new),
                 onClick = { creating = true },
                 icon = Glyph.Plus,
                 height = 56.dp,
@@ -72,7 +78,7 @@ fun CellarsScreen(onBack: () -> Unit, viewModel: CellarsViewModel = hiltViewMode
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             items(state.cellars, key = { it.cellar.id.value }) { item ->
-                CellarCard(item, state.friends, viewModel)
+                CellarCard(item, state.friends, canDelete = state.cellars.size > 1, viewModel)
             }
             item {
                 Row(Modifier.padding(end = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -84,21 +90,21 @@ fun CellarsScreen(onBack: () -> Unit, viewModel: CellarsViewModel = hiltViewMode
     }
 
     if (creating) {
-        NameDialog(
-            title = stringResource(R.string.cellar_new_shared),
-            initial = "",
-            onConfirm = viewModel::createShared,
-            onDismiss = { creating = false },
-        )
+        NewCellarDialog(onConfirm = viewModel::create, onDismiss = { creating = false })
     }
 }
 
 @Composable
-private fun CellarCard(item: CellarItem, friends: List<User>, actions: CellarsActions) {
+private fun CellarCard(item: CellarItem, friends: List<User>, canDelete: Boolean, actions: CellarsActions) {
     val c = item.cellar
     var renaming by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
-    val memberIds = item.members.map { it.userId }.toSet()
+    val others = item.members.filter { !it.isSelf }
+    val memberIds = others.map { it.userId }.toSet()
+    // Un membro può non essere (ancora) tra gli amici: va mostrato lo stesso, per poterlo togliere.
+    val unknown = stringResource(R.string.author_unknown)
+    val people = friends.map { it.id to it.displayName } +
+        others.filter { m -> friends.none { it.id == m.userId } }.map { it.userId to (it.displayName ?: unknown) }
 
     AppCard(contentPadding = PaddingValues(2.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
         Row(
@@ -121,9 +127,26 @@ private fun CellarCard(item: CellarItem, friends: List<User>, actions: CellarsAc
                 }
             }
             AppIconButton(Glyph.Edit, stringResource(R.string.cellar_rename), { renaming = true }, background = Tokens.Background, shadow = 0.dp)
-            if (c.shared) {
+            // L'ultima cantina non si elimina: servirebbe subito un'altra.
+            if (canDelete) {
                 AppIconButton(Glyph.Trash, stringResource(R.string.delete), { deleting = true }, background = Tokens.Background, shadow = 0.dp)
             }
+        }
+        AppRule()
+        Row(
+            Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.cellar_share_switch), style = Tokens.Body)
+                if (others.isNotEmpty()) Text(stringResource(R.string.cellar_share_locked), style = Tokens.Secondary)
+            }
+            AppSwitch(
+                c.shared,
+                { actions.setShared(c.id, it) },
+                enabled = others.isEmpty() || !c.shared,
+            )
         }
         AppRule()
         RacksSection(item, actions)
@@ -135,18 +158,18 @@ private fun CellarCard(item: CellarItem, friends: List<User>, actions: CellarsAc
                     Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) { GlyphIcon(Glyph.Check, null, size = 12.dp, tint = Tokens.Primary) }
                     Text(stringResource(R.string.cellar_you), style = Tokens.Body)
                 }
-                if (friends.isEmpty()) {
+                if (people.isEmpty()) {
                     Text(stringResource(R.string.cellar_no_friends), style = Tokens.Secondary)
                 }
-                friends.forEach { f ->
-                    val checked = f.id in memberIds
+                people.forEach { (id, name) ->
+                    val checked = id in memberIds
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 44.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        AppCheckbox(checked, { actions.setMember(c.id, f.id, it) })
-                        Text(f.displayName, style = Tokens.Body)
+                        AppCheckbox(checked, { actions.setMember(c.id, id, it) })
+                        Text(name, style = Tokens.Body)
                     }
                 }
             }
@@ -255,5 +278,46 @@ private fun NameDialog(title: String, initial: String, onConfirm: (String) -> Un
             label = stringResource(R.string.cellar_name),
             modifier = Modifier.fillMaxWidth(),
         )
+    }
+}
+
+/** Nome e tipo della cantina nuova: personale o condivisa si decide subito (e si può cambiare dopo). */
+@Composable
+private fun NewCellarDialog(onConfirm: (name: String, shared: Boolean) -> Unit, onDismiss: () -> Unit) {
+    var name by rememberSaveable { mutableStateOf("") }
+    var shared by rememberSaveable { mutableStateOf(false) }
+    AppDialog(
+        title = stringResource(R.string.cellar_new),
+        onDismiss = onDismiss,
+        confirmLabel = stringResource(R.string.save),
+        onConfirm = { onConfirm(name, shared); onDismiss() },
+        confirmEnabled = name.isNotBlank(),
+        dismissLabel = stringResource(R.string.cancel),
+    ) {
+        AppTextField(
+            value = name,
+            onValueChange = { name = it.take(Cellar.MAX_NAME) },
+            label = stringResource(R.string.cellar_name),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Column(Modifier.selectableGroup()) {
+            KindOption(R.string.cellar_kind_personal, R.string.cellar_kind_personal_desc, !shared) { shared = false }
+            KindOption(R.string.cellar_shared, R.string.cellar_kind_shared_desc, shared) { shared = true }
+        }
+    }
+}
+
+@Composable
+private fun KindOption(@StringRes label: Int, @StringRes description: Int, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        AppRadio(selected, onClick = null)
+        Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+            Text(stringResource(label), style = Tokens.Body)
+            Text(stringResource(description), style = Tokens.Secondary)
+        }
     }
 }

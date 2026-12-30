@@ -47,6 +47,7 @@ class BackupTest {
         val dao = db.syncDao()
         return BackupRepositoryImpl(
             context, db, dao, MergeEngine(db, dao, clock, MergedWineRepair(dao, clock)), photos, identity, clock,
+            BackupReminderStoreImpl(context),
             appScope, Dispatchers.Unconfined,
         )
     }

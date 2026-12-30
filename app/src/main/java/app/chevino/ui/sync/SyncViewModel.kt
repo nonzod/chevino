@@ -45,7 +45,7 @@ class SyncViewModel @Inject constructor(
 
     fun merge(pair: DuplicatePair) {
         viewModelScope.launch {
-            duplicates.merge(pair)
+            duplicates.merge(pair.keep.id, pair.drop.id)
             refreshDuplicates()
         }
     }

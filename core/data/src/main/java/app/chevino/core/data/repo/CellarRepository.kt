@@ -84,7 +84,7 @@ class CellarRepositoryImpl @Inject constructor(
 
     override suspend fun ensureDefaultCellar(defaultName: String) {
         db.withTransaction {
-            if (dao.cellars(clock.selfId()).none { !it.shared }) createCellar(defaultName, shared = false)
+            if (dao.cellars(clock.selfId()).isEmpty()) createCellar(defaultName, shared = false)
         }
     }
 
@@ -109,6 +109,17 @@ class CellarRepositoryImpl @Inject constructor(
     override suspend fun delete(id: CellarId) {
         val c = dao.get(id.value) ?: return
         dao.upsert(c.copy(deleted = true, updatedAt = clock.next()))
+    }
+
+    override suspend fun setShared(id: CellarId, shared: Boolean): Outcome<CellarError, Unit> = atomic {
+        val c = dao.get(id.value)?.takeIf { !it.deleted } ?: fail(CellarError.NotFound)
+        if (c.shared == shared) return@atomic
+        val self = clock.selfId()
+        if (!shared && dao.otherMembers(id.value, self) > 0) fail(CellarError.HasMembers)
+        // Una cantina personale è di chi la tiene: senza, un ripristino da backup la scarterebbe.
+        dao.upsert(c.copy(shared = shared, createdBy = if (shared) c.createdBy else self, updatedAt = clock.next()))
+        // Condivisa si vede solo da membri.
+        setMember(id, UserId(self), true)
     }
 
     override suspend fun setMember(cellarId: CellarId, userId: UserId, member: Boolean) {

@@ -29,7 +29,8 @@ data class CellarsUiState(
 
 /** Azioni della schermata cantine: le schede ricevono questo, non il ViewModel. */
 interface CellarsActions {
-    fun createShared(name: String)
+    fun create(name: String, shared: Boolean)
+    fun setShared(id: CellarId, shared: Boolean)
     fun rename(id: CellarId, name: String)
     fun delete(id: CellarId)
     fun createRack(cellarId: CellarId, name: String, rows: Int, cols: Int)
@@ -60,7 +61,8 @@ class CellarsViewModel @Inject constructor(
     // Nomi e dimensioni sono già controllati dai dialoghi: un esito negativo (es. un sync ha messo
     // bottiglie fuori dalle nuove dimensioni) lascia tutto com'era e la lista mostra lo stato reale.
 
-    override fun createShared(name: String) = launch { repo.createCellar(name, shared = true) }
+    override fun create(name: String, shared: Boolean) = launch { repo.createCellar(name, shared) }
+    override fun setShared(id: CellarId, shared: Boolean) = launch { repo.setShared(id, shared) }
     override fun rename(id: CellarId, name: String) = launch { repo.rename(id, name) }
     override fun delete(id: CellarId) = launch { repo.delete(id) }
     override fun createRack(cellarId: CellarId, name: String, rows: Int, cols: Int) = launch { repo.createRack(cellarId, name, rows, cols) }

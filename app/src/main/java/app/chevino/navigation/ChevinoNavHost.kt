@@ -1,9 +1,10 @@
 package app.chevino.navigation
 
 import app.chevino.core.model.PhotoHash
-import app.chevino.core.model.WineId
 import app.chevino.ui.aimodel.AiModelScreen
 import app.chevino.ui.stats.StatsScreen
+import app.chevino.ui.backup.BackupReminderDialog
+import app.chevino.ui.backup.BackupReminderViewModel
 import app.chevino.ui.backup.BackupScreen
 import app.chevino.ui.sync.SyncScreen
 import androidx.compose.foundation.layout.Box
@@ -34,12 +35,18 @@ import app.chevino.ui.scan.ScanScreen
 import app.chevino.ui.settings.ProfileScreen
 import app.chevino.ui.settings.ThemeScreen
 import app.chevino.ui.tasting.TastingEditScreen
+import app.chevino.ui.wine.MergeWineScreen
 import app.chevino.ui.wine.WineDetailScreen
 import app.chevino.ui.wine.WineEditScreen
 
-/** [wineToOpen]: scheda da aprire sopra la schermata attuale (notifica toccata). */
+/** [routeToOpen]: schermata da aprire sopra quella attuale (notifica toccata, vedi [AppLinks]). */
 @Composable
-fun ChevinoNavHost(wineToOpen: WineId?, onWineOpened: () -> Unit, viewModel: StartViewModel = hiltViewModel()) {
+fun ChevinoNavHost(
+    routeToOpen: Any?,
+    onRouteOpened: () -> Unit,
+    viewModel: StartViewModel = hiltViewModel(),
+    reminder: BackupReminderViewModel = hiltViewModel(),
+) {
     val start by viewModel.state.collectAsStateWithLifecycle()
 
     when (start) {
@@ -68,6 +75,7 @@ fun ChevinoNavHost(wineToOpen: WineId?, onWineOpened: () -> Unit, viewModel: Sta
                         onAddWine = { nav.navigate(ScanRoute) },
                         onManageCellars = { nav.navigate(CellarsRoute) },
                     )
+                    BackupReminderDialog(reminder, onOpenBackup = { nav.navigate(BackupRoute) })
                 }
                 composable<ScanRoute> {
                     ScanScreen(
@@ -117,6 +125,14 @@ fun ChevinoNavHost(wineToOpen: WineId?, onWineOpened: () -> Unit, viewModel: Sta
                         onAddTasting = { wineId, vintageId -> nav.navigate(TastingEditRoute(wineId.value, vintageId = vintageId?.value)) },
                         onOpenTasting = { wineId, tastingId -> nav.navigate(TastingEditRoute(wineId.value, tastingId = tastingId.value)) },
                         onOpenPhoto = { nav.navigate(PhotoRoute(it.hex)) },
+                        onMerge = { nav.navigate(MergeWineRoute(it.value)) },
+                    )
+                }
+                composable<MergeWineRoute> {
+                    MergeWineScreen(
+                        onBack = { nav.popBackStack() },
+                        // La scheda di partenza può non esistere più: al suo posto quella del vino rimasto.
+                        onMerged = { id -> nav.navigate(WineDetailRoute(id.value)) { popUpTo<WineDetailRoute> { inclusive = true } } },
                     )
                 }
                 composable<TastingEditRoute> {
@@ -126,14 +142,17 @@ fun ChevinoNavHost(wineToOpen: WineId?, onWineOpened: () -> Unit, viewModel: Sta
                     PhotoScreen(PhotoHash(entry.toRoute<PhotoRoute>().sha256), onBack = { nav.popBackStack() })
                 }
             }
-            LaunchedEffect(wineToOpen) {
-                if (wineToOpen == null) return@LaunchedEffect
+            LaunchedEffect(routeToOpen) {
+                if (routeToOpen == null) return@LaunchedEffect
+                if (routeToOpen == BackupRoute) reminder.seen()
                 val current = nav.currentBackStackEntry
-                val alreadyOpen = current?.destination?.hasRoute<WineDetailRoute>() == true &&
-                    current.toRoute<WineDetailRoute>().wineId == wineToOpen.value
-                // Senza identità non ci sono vini da aprire.
-                if (start == StartState.Ready && !alreadyOpen) nav.navigate(WineDetailRoute(wineToOpen.value))
-                onWineOpened()
+                val alreadyOpen = when (routeToOpen) {
+                    is WineDetailRoute -> current?.destination?.hasRoute<WineDetailRoute>() == true && current.toRoute<WineDetailRoute>() == routeToOpen
+                    else -> current?.destination?.hasRoute(routeToOpen::class) == true
+                }
+                // Senza identità non c'è niente da aprire.
+                if (start == StartState.Ready && !alreadyOpen) nav.navigate(routeToOpen)
+                onRouteOpened()
             }
         }
     }

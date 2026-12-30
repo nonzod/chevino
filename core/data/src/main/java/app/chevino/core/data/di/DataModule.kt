@@ -2,6 +2,7 @@ package app.chevino.core.data.di
 
 import android.content.Context
 import androidx.room.Room
+import app.chevino.core.data.backup.BackupReminderStoreImpl
 import app.chevino.core.data.backup.BackupRepositoryImpl
 import app.chevino.core.data.db.ChevinoDatabase
 import app.chevino.core.data.db.RoomTransactionRunner
@@ -17,6 +18,7 @@ import app.chevino.core.data.repo.WineRepositoryImpl
 import app.chevino.core.data.search.SearchRepositoryImpl
 import app.chevino.core.data.stats.StatsRepositoryImpl
 import app.chevino.core.data.sync.DuplicatesRepositoryImpl
+import app.chevino.core.domain.BackupReminderStore
 import app.chevino.core.domain.BackupRepository
 import app.chevino.core.domain.CellarRepository
 import app.chevino.core.domain.DescriptorRepository
@@ -72,5 +74,6 @@ abstract class RepositoryModule {
     @Binds abstract fun stats(impl: StatsRepositoryImpl): StatsRepository
     @Binds abstract fun search(impl: SearchRepositoryImpl): SearchRepository
     @Binds abstract fun backup(impl: BackupRepositoryImpl): BackupRepository
+    @Binds abstract fun backupReminder(impl: BackupReminderStoreImpl): BackupReminderStore
     @Binds abstract fun duplicates(impl: DuplicatesRepositoryImpl): DuplicatesRepository
 }

@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.room.withTransaction
 import app.chevino.core.common.ApplicationScope
 import app.chevino.core.common.IoDispatcher
+import app.chevino.core.common.runCatchingCancellable
 import app.chevino.core.data.ChangeClock
 import app.chevino.core.data.db.ChevinoDatabase
 import app.chevino.core.data.db.SyncDao
@@ -16,6 +17,7 @@ import app.chevino.core.data.photo.PhotoStore
 import app.chevino.core.data.sync.MergeEngine
 import app.chevino.core.data.sync.NewerFormatException
 import app.chevino.core.data.sync.SyncBundle
+import app.chevino.core.domain.BackupReminderStore
 import app.chevino.core.domain.BackupRepository
 import app.chevino.core.model.BackupError
 import app.chevino.core.model.BackupResult
@@ -77,6 +79,7 @@ class BackupRepositoryImpl @Inject constructor(
     private val photos: PhotoStore,
     private val identity: IdentityStore,
     private val clock: ChangeClock,
+    private val reminder: BackupReminderStore,
     @ApplicationScope private val appScope: CoroutineScope,
     @IoDispatcher private val io: CoroutineDispatcher,
 ) : BackupRepository {
@@ -91,8 +94,12 @@ class BackupRepositoryImpl @Inject constructor(
             val out = context.contentResolver.openOutputStream(uri, "wt") ?: throw BackupFailure(BackupError.CannotOpen)
             out.use { export(it) }
         }
-        // Niente file a metà: se qualcosa è andato storto il documento creato si toglie.
-        if (result is Outcome.Failure) runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) }
+        when (result) {
+            // Niente file a metà: se qualcosa è andato storto il documento creato si toglie.
+            is Outcome.Failure -> runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) }
+            // Il prossimo promemoria tra un mese. Un errore qui non rende fallito il backup.
+            is Outcome.Success -> runCatchingCancellable { reminder.restart(System.currentTimeMillis()) }
+        }
         result
     }
 

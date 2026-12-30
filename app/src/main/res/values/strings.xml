@@ -120,7 +120,7 @@
     <string name="cellars_title">Cellars</string>
     <string name="cellar_personal">Personal · only on this phone</string>
     <string name="cellar_shared">Shared</string>
-    <string name="cellar_new_shared">New shared cellar</string>
+    <string name="cellar_new">New cellar</string>
     <string name="cellar_name">Cellar name</string>
     <string name="cellar_rename">Rename</string>
     <string name="cellar_delete_title">Delete “%1$s”?</string>
@@ -326,4 +326,23 @@
         <item quantity="one">%d correction to confirm.</item>
         <item quantity="other">%d corrections to confirm.</item>
     </plurals>
+    <string name="cellar_kind_personal">Personal</string>
+    <string name="cellar_kind_personal_desc">Stays on this phone only.</string>
+    <string name="cellar_kind_shared_desc">Syncs with the friends you choose.</string>
+    <string name="cellar_share_switch">Share with friends</string>
+    <string name="cellar_share_locked">To make it personal, remove your friends first.</string>
+    <string name="merge_title">Merge with another wine</string>
+    <string name="merge_help">If you have the same wine twice, choose the other one below: vintages, photos, tastings and bottles will end up in a single entry.</string>
+    <string name="merge_similar">Most similar</string>
+    <string name="merge_all">All the others</string>
+    <string name="merge_none">There are no other wines to merge.</string>
+    <string name="merge_confirm_title">Merge these two wines?</string>
+    <string name="merge_choose">Which entry do you want to keep? Empty fields are filled in from the other one.</string>
+    <string name="merge_irreversible">This cannot be undone. The wines are merged on your friends’ phones too at the next sync.</string>
+    <string name="merge_failed">One of the two wines is no longer there.</string>
+    <string name="reminder_channel">Backup reminder</string>
+    <string name="reminder_title">Save a backup</string>
+    <string name="reminder_body">Your wines are only on this phone. Save a backup and copy it to your computer or the cloud, so you don’t lose them.</string>
+    <string name="reminder_open">Go to backup</string>
+    <string name="reminder_later">Later</string>
 </resources>

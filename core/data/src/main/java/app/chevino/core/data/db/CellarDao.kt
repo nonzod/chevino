@@ -78,6 +78,10 @@ interface CellarDao {
     fun observeAllMembers(): Flow<List<MemberWithName>>
 
     @Query("SELECT * FROM cellar_members WHERE id = :id") suspend fun getMember(id: String): CellarMemberEntity?
+
+    @Query("SELECT COUNT(*) FROM cellar_members WHERE cellarId = :cellarId AND userId != :selfId AND deleted = 0")
+    suspend fun otherMembers(cellarId: String, selfId: String): Int
+
     @Upsert suspend fun upsertMember(member: CellarMemberEntity)
 
     @Query(
